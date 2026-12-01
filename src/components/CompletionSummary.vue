@@ -191,7 +191,7 @@ function hypothesisTone(status: string): string {
   overflow: hidden;
   background:
     radial-gradient(600px 240px at 85% -20%, rgba(61, 220, 151, 0.12), transparent 65%),
-    linear-gradient(120deg, rgba(255, 255, 255, 0.035), transparent 50%);
+    linear-gradient(120deg, rgba(0, 0, 0, 0.035), transparent 50%);
 }
 .summary-hero::after {
   content: "";
@@ -264,7 +264,7 @@ function hypothesisTone(status: string): string {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   padding: var(--space-4);
-  background: rgba(255, 255, 255, 0.014);
+  background: rgba(0, 0, 0, 0.014);
   min-width: 0;
 }
 .summary-panel-head {

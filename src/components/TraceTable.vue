@@ -695,7 +695,7 @@ function getShortEventLabel(row: TraceRow): string {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent 48%);
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.03), transparent 48%);
   animation: step-enter 180ms var(--ease-out);
 }
 
@@ -962,7 +962,7 @@ function getShortEventLabel(row: TraceRow): string {
   display: block;
   color: var(--color-muted-light);
   text-decoration: line-through;
-  text-decoration-color: rgba(240, 237, 230, 0.2);
+  text-decoration-color: rgba(20, 24, 36, 0.2);
   font-size: 0.78rem;
 }
 .var-after {

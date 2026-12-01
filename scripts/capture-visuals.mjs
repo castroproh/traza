@@ -5,6 +5,7 @@
  *
  * Alcance:
  *  - Pantallas estáticas (inicio, aprender, experimentar, progreso) en 3 resoluciones.
+ *  - Introducción rápida (onboarding) y recorrido guiado de 2 minutos en 3 resoluciones.
  *  - Flujo PACT completo (predicción → análisis → contraste → transferencia → resumen)
  *    para el patrón RANGE.
  *  - Predicción, análisis y reproducción de la traza para los otros tres patrones
@@ -101,8 +102,17 @@ async function shot(page, name) {
   console.log(`  ✓ ${name}`);
 }
 
+async function shotViewport(page, name) {
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: join(screenshotsDir, name), fullPage: false });
+  console.log(`  ✓ ${name}`);
+}
+
 async function resetSession(page) {
-  await page.evaluate(() => localStorage.clear()).catch(() => {});
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("traza:onboarding:v1", "seen");
+  }).catch(() => {});
   await page.goto(BASE_URL, { waitUntil: "networkidle" });
   await waitEngine(page);
 }
@@ -291,7 +301,27 @@ async function main() {
       await page.goto(BASE_URL, { waitUntil: "networkidle" });
       await waitEngine(page);
       await page.waitForTimeout(500);
+
+      const coach = page.getByTestId("onboarding-coach");
+      if (await coach.isVisible().catch(() => false)) {
+        await shotViewport(page, `00_onboarding_${vp.name}.png`);
+        await coach.getByRole("button", { name: "Saltar" }).click();
+        await page.waitForTimeout(250);
+      }
+
       await shot(page, `01_home_${vp.name}.png`);
+
+      // Recorrido guiado: primera y última escena, sin esperar los 2 minutos.
+      await page.getByTestId("open-demo").click();
+      await page.waitForTimeout(350);
+      await shotViewport(page, `11_demo_${vp.name}_01.png`);
+      for (let scene = 1; scene < 6; scene += 1) {
+        await page.locator(".demo-nav-next").click();
+        await page.waitForTimeout(250);
+      }
+      await shotViewport(page, `11_demo_${vp.name}_06.png`);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(250);
 
       await navigateScreen(page, "Aprender", isResponsive);
       await page.waitForTimeout(400);

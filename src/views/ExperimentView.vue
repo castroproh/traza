@@ -339,7 +339,7 @@ function cancelExecution(): void {
 .pact-practices {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
 }
 
 .pact-practices > summary {
@@ -480,7 +480,7 @@ function cancelExecution(): void {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
 }
 
 .sidebar-section h3 {

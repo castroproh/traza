@@ -16,6 +16,8 @@ import CodeWindow from "./components/CodeWindow.vue";
 import LearnView from "./views/LearnView.vue";
 import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
+import DemoTour from "./components/DemoTour.vue";
+import OnboardingCoach from "./components/OnboardingCoach.vue";
 
 type Screen = "home" | "learn" | "experiment" | "progress" | "session";
 
@@ -26,6 +28,44 @@ const screen = ref<Screen>(pact.session.value ? "session" : "home");
 const mobileNavOpen = ref(false);
 const showResume = ref(pact.resumed.value);
 const pendingPattern = ref<DiagnosisPatternId | null>(null);
+
+const ONBOARDING_KEY = "traza:onboarding:v1";
+const demoOpen = ref(false);
+const onboardingOpen = ref(false);
+
+function hasSeenOnboarding(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_KEY) === "seen";
+  } catch {
+    return true;
+  }
+}
+
+function markOnboardingSeen(): void {
+  try {
+    window.localStorage.setItem(ONBOARDING_KEY, "seen");
+  } catch {
+    // El recorrido funciona aunque el navegador bloquee el almacenamiento.
+  }
+}
+
+function openDemo(): void {
+  onboardingOpen.value = false;
+  markOnboardingSeen();
+  mobileNavOpen.value = false;
+  demoOpen.value = true;
+}
+
+function closeOnboarding(): void {
+  onboardingOpen.value = false;
+  markOnboardingSeen();
+}
+
+function startDemoPractice(): void {
+  demoOpen.value = false;
+  markOnboardingSeen();
+  handleNav("experiment");
+}
 
 const session = pact.session;
 const stage = pact.stage;
@@ -131,8 +171,18 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
   }
 }
 
-onMounted(() => window.addEventListener("beforeunload", handleBeforeUnload));
+onMounted(() => {
+  window.addEventListener("beforeunload", handleBeforeUnload);
+  if (!pact.session.value && !hasSeenOnboarding()) onboardingOpen.value = true;
+});
 onUnmounted(() => window.removeEventListener("beforeunload", handleBeforeUnload));
+
+watch(screen, (next) => {
+  if (next !== "home" && onboardingOpen.value) {
+    onboardingOpen.value = false;
+    markOnboardingSeen();
+  }
+});
 
 function handleSubmitPrediction(input: PredictionInput): void {
   pact.submitMainPrediction(input);
@@ -395,6 +445,19 @@ function dismissResume(): void {
 
         <div class="topbar-actions">
           <button
+            type="button"
+            class="btn btn-ghost btn-sm demo-open-btn"
+            data-testid="open-demo"
+            aria-label="Abrir recorrido guiado"
+            @click="openDemo"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <polygon points="10 8 16 12 10 16 10 8" />
+            </svg>
+            <span>Recorrido</span>
+          </button>
+          <button
             v-if="hasSession && screen !== 'session'"
             type="button"
             class="btn btn-primary btn-sm"
@@ -646,6 +709,9 @@ function dismissResume(): void {
         </section>
       </main>
     </div>
+
+    <DemoTour :open="demoOpen" @close="demoOpen = false" @start-practice="startDemoPractice" />
+    <OnboardingCoach :open="onboardingOpen" @close="closeOnboarding" />
   </div>
 </template>
 
@@ -668,8 +734,8 @@ function dismissResume(): void {
   padding: var(--space-5) var(--space-4);
   border-right: 1px solid var(--color-line);
   background:
-    linear-gradient(180deg, rgba(91, 124, 255, 0.045), transparent 22%),
-    rgba(6, 6, 8, 0.92);
+    linear-gradient(180deg, rgba(59, 91, 219, 0.05), transparent 22%),
+    rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(18px);
   overflow-y: auto;
   z-index: var(--z-sticky);
@@ -721,7 +787,7 @@ function dismissResume(): void {
 .brand-copy span {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.09em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--color-muted);
   white-space: nowrap;
@@ -936,8 +1002,15 @@ function dismissResume(): void {
   min-height: var(--header-height);
   padding: 0.65rem var(--space-6);
   border-bottom: 1px solid var(--color-line);
-  background: rgba(6, 6, 8, 0.78);
+  background: rgba(255, 255, 255, 0.82);
   backdrop-filter: blur(18px);
+}
+.demo-open-btn {
+  min-height: 36px;
+  color: var(--color-ink-soft);
+}
+.demo-open-btn:hover {
+  color: var(--color-ink);
 }
 .topbar-left {
   display: flex;
@@ -1117,7 +1190,7 @@ function dismissResume(): void {
   padding: var(--space-4);
   background:
     radial-gradient(420px 180px at 90% -20%, rgba(91, 124, 255, 0.12), transparent 65%),
-    rgba(255, 255, 255, 0.016);
+    rgba(0, 0, 0, 0.016);
   box-shadow: var(--shadow-lg);
 }
 .hero-code-card::before {
@@ -1164,7 +1237,7 @@ function dismissResume(): void {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.012);
+  background: rgba(0, 0, 0, 0.012);
 }
 .hero-glyph p {
   margin: 0;
@@ -1183,7 +1256,7 @@ function dismissResume(): void {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
 }
 
 .home-next-step h2,
@@ -1276,7 +1349,7 @@ function dismissResume(): void {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.028), transparent 48%);
+  background: linear-gradient(160deg, rgba(0, 0, 0, 0.028), transparent 48%);
   overflow: hidden;
   transition: border-color var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
   isolation: isolate;
@@ -1568,7 +1641,7 @@ function dismissResume(): void {
   box-shadow: 0 0 6px var(--color-brand);
 }
 .prediction-guide-card {
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(0, 0, 0, 0.02);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   padding: var(--space-4);
@@ -1592,7 +1665,7 @@ function dismissResume(): void {
   gap: 0.5rem;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  color: #3ddc97;
+  color: var(--color-success);
   background: rgba(61, 220, 151, 0.08);
   border: 1px solid rgba(61, 220, 151, 0.2);
   padding: var(--space-2) var(--space-3);
@@ -1828,6 +1901,20 @@ function dismissResume(): void {
 @media (max-width: 560px) {
   .topbar-actions .session-code {
     display: none;
+  }
+  .demo-open-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .demo-open-btn {
+    padding: 0.4rem;
   }
   .hero-copy h1 {
     font-size: clamp(2.3rem, 12vw, 3.3rem);

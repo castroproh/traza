@@ -346,7 +346,7 @@ function isLessonCompleted(lessonId: string): boolean {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
   transition: all var(--transition-base);
 }
 
@@ -410,7 +410,7 @@ function isLessonCompleted(lessonId: string): boolean {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.015), transparent);
 }
 
 .level-card-header {
@@ -496,7 +496,7 @@ function isLessonCompleted(lessonId: string): boolean {
 }
 
 .lesson-item:hover {
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
 }
 
 .lesson-item.completed {
@@ -524,7 +524,7 @@ function isLessonCompleted(lessonId: string): boolean {
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-muted);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(0, 0, 0, 0.04);
   border-radius: var(--radius-full);
 }
 
@@ -554,7 +554,7 @@ function isLessonCompleted(lessonId: string): boolean {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
 }
 
 .pact-session-header {

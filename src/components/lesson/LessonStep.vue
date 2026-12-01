@@ -703,7 +703,7 @@ defineExpose({
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 30%);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent 30%);
   transition: all var(--transition-base);
 }
 
@@ -734,7 +734,7 @@ defineExpose({
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(0, 0, 0, 0.03);
   border: 1px solid var(--color-line);
 }
 
@@ -833,7 +833,7 @@ defineExpose({
   padding: var(--space-4);
   border: 1px dashed var(--color-line-strong);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
   text-align: left;
 }
 
@@ -969,7 +969,7 @@ defineExpose({
   border: 1px dashed var(--color-line-strong);
   border-radius: var(--radius-md);
   text-align: center;
-  background: rgba(255, 255, 255, 0.01);
+  background: rgba(0, 0, 0, 0.01);
 }
 
 .execute-prompt p {
@@ -1016,7 +1016,7 @@ defineExpose({
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
 }
 
 .term-header {
@@ -1068,7 +1068,7 @@ defineExpose({
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(0, 0, 0, 0.015);
 }
 
 .suggestion-desc {

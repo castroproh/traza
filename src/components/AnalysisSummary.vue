@@ -510,7 +510,7 @@ function formatOutput(text: string | undefined): string {
   border-left: 2px solid var(--stage-accent);
   border-radius: var(--radius-sm);
   padding: var(--space-4);
-  background: linear-gradient(110deg, rgba(255, 255, 255, 0.035), transparent 55%);
+  background: linear-gradient(110deg, rgba(0, 0, 0, 0.035), transparent 55%);
 }
 .saved-head {
   display: flex;
@@ -597,7 +597,7 @@ function formatOutput(text: string | undefined): string {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
   padding: var(--space-4);
-  background: rgba(255, 255, 255, 0.014);
+  background: rgba(0, 0, 0, 0.014);
 }
 .run-head,
 .result-head {

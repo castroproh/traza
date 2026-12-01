@@ -432,7 +432,7 @@ function getConfidenceLabel(value: number): string {
   align-items: center;
   justify-content: center;
   background: rgba(61, 220, 151, 0.12);
-  color: #3ddc97;
+  color: var(--color-success);
   border: 1px solid rgba(61, 220, 151, 0.3);
   border-radius: var(--radius-md);
   box-shadow: 0 0 16px -4px rgba(61, 220, 151, 0.25);
@@ -452,7 +452,7 @@ function getConfidenceLabel(value: number): string {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #3ddc97;
+  color: var(--color-success);
   background: rgba(61, 220, 151, 0.1);
   border: 1px solid rgba(61, 220, 151, 0.25);
   padding: 3px 9px;
@@ -685,7 +685,7 @@ function getConfidenceLabel(value: number): string {
 /* ── Confidence Slider Enhancements ─────────────────────────────── */
 .field-confidence {
   padding: var(--space-3);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(0, 0, 0, 0.02);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
 }
@@ -751,8 +751,8 @@ function getConfidenceLabel(value: number): string {
     to right,
     var(--color-brand) 0%,
     var(--color-brand) var(--fill-percent, 50%),
-    rgba(255, 255, 255, 0.08) var(--fill-percent, 50%),
-    rgba(255, 255, 255, 0.08) 100%
+    rgba(0, 0, 0, 0.08) var(--fill-percent, 50%),
+    rgba(0, 0, 0, 0.08) 100%
   );
   outline: none;
   cursor: pointer;
@@ -839,11 +839,11 @@ function getConfidenceLabel(value: number): string {
 }
 .review-status.valid {
   background: rgba(61, 220, 151, 0.12);
-  color: #3ddc97;
+  color: var(--color-success);
 }
 .review-status.invalid {
   background: rgba(244, 193, 83, 0.12);
-  color: #f4c153;
+  color: var(--color-warning);
 }
 
 .review-grid {

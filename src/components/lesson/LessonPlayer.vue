@@ -506,7 +506,7 @@ onMounted(() => { void loadLesson(); });
 
 .phase-button:hover:not(:disabled) {
   color: var(--color-ink-soft);
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(0, 0, 0, 0.02);
 }
 
 .phase-button:disabled {
@@ -531,7 +531,7 @@ onMounted(() => { void loadLesson(); });
   width: 28px;
   height: 28px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(0, 0, 0, 0.04);
   border: 1px solid currentColor;
   font-family: var(--font-mono);
   font-size: var(--text-xs);

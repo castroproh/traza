@@ -216,7 +216,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, rgba(91, 124, 255, 0.1), rgba(255, 255, 255, 0.015));
+  background: linear-gradient(145deg, rgba(91, 124, 255, 0.1), rgba(0, 0, 0, 0.015));
 }
 
 .recommendation-label {
@@ -346,7 +346,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
 }
 
 .level-header {
@@ -389,7 +389,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(0, 0, 0, 0.03);
   padding: 0.25rem 0.6rem;
   border-radius: var(--radius-full);
 }
@@ -459,7 +459,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-muted);
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(0, 0, 0, 0.04);
   padding: 0.15rem 0.4rem;
   border-radius: var(--radius-xs);
 }
