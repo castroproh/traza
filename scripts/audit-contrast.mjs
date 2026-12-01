@@ -22,20 +22,20 @@ const ratio = (a, b) => {
 
 const themes = {
   claro: {
-    paper: "#f5f6fb", elevated: "#ffffff", ink: "#141824", "ink-soft": "#3c4356",
-    muted: "#5a6377", "muted-light": "#6a7286", brand: "#3b5bdb", "brand-ink": "#ffffff",
-    success: "#157a4e", "success-bg": "#e6f2ec", warning: "#8a5a0f", "warning-bg": "#f7efe0",
-    danger: "#c62f3e", "danger-bg": "#f8e7e9", "line-strong": "#8b93a6", code: "#0f1424", "code-text": "#e6ebf5",
+    paper: "#f4f1ea", elevated: "#fbfaf6", ink: "#14161b", "ink-soft": "#4b505c",
+    muted: "#4b505c", "muted-light": "#5f6473", brand: "#14161b", "brand-ink": "#f4f1ea",
+    success: "#0b6e5b", "success-bg": "#d7ebe4", warning: "#8a5a0f", "warning-bg": "#f3ead6",
+    danger: "#b4361a", "danger-bg": "#f6ddd4", "line-strong": "#8a8375", code: "#0f1424", "code-text": "#e6ebf5",
   },
   oscuro: {
-    paper: "#080a0f", elevated: "#0e1118", ink: "#edf0f6", "ink-soft": "#c6cdda",
-    muted: "#98a3b7", "muted-light": "#7d889c", brand: "#6f8dff", "brand-ink": "#071022",
-    success: "#4ade9f", "success-bg": "#0e2a22", warning: "#f5c15c", "warning-bg": "#2a2410",
-    danger: "#ff7b85", "danger-bg": "#2a1216", "line-strong": "#5a6782", code: "#05070b", "code-text": "#dbe2ef",
+    paper: "#0e1013", elevated: "#1a1d23", ink: "#ece9e1", "ink-soft": "#b5b9c4",
+    muted: "#b5b9c4", "muted-light": "#9aa0ad", brand: "#ece9e1", "brand-ink": "#0e1013",
+    success: "#4fd1b2", "success-bg": "#12302a", warning: "#f5c15c", "warning-bg": "#2a2410",
+    danger: "#ff8a68", "danger-bg": "#34180f", "line-strong": "#7a8290", code: "#05070b", "code-text": "#dbe2ef",
   },
 };
 
-// proyección = tema claro con tokens de presentación (mismos valores base, se documenta)
+// proyección = tema claro con tokens de presentación (mismos valores base)
 themes.proyeccion = themes.claro;
 
 const pairs = [
