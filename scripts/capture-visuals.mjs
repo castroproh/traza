@@ -26,7 +26,8 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
-const screenshotsDir = join(root, "screenshots");
+const THEME = process.env.THEME === "dark" ? "dark" : "light";
+const screenshotsDir = join(root, "screenshots", "before", THEME);
 mkdirSync(screenshotsDir, { recursive: true });
 
 const PORT = 4173;
@@ -293,8 +294,17 @@ async function main() {
       const context = await browser.newContext({
         viewport: { width: vp.width, height: vp.height },
         deviceScaleFactor: 2,
+        reducedMotion: "reduce",
       });
       const page = await context.newPage();
+      await page.addInitScript((theme) => {
+        try {
+          localStorage.setItem("traza:onboarding:v1", "seen");
+        } catch {
+          /* almacenamiento bloqueado */
+        }
+        if (theme === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      }, THEME);
       const isResponsive = vp.width <= 1024;
 
       // Pantallas estáticas
