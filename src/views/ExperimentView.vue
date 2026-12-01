@@ -6,6 +6,7 @@ import PythonEditor from "../components/PythonEditor.vue";
 import ConsoleView from "../components/core/ConsoleView.vue";
 import ExecutionControls from "../components/core/ExecutionControls.vue";
 import type { TraceSnapshot } from "../domain/types";
+import { copy } from "../ui/copy.es";
 import type { SourceRunReceipt } from "../engine/messages";
 import { describeProgramError } from "../engine/errors";
 import type { DiagnosisPatternId } from "../domain/diagnosis/hypotheses";
@@ -183,6 +184,10 @@ function cancelExecution(): void {
           Escribe código, ejecútalo y observa qué ocurre. 
           Elige un ejercicio de ejemplo o escribe el tuyo.
         </p>
+        <details class="lab-safety">
+          <summary>{{ copy.experiment.safetyTitle }}</summary>
+          <p>{{ copy.experiment.safetyBody }}</p>
+        </details>
       </div>
       <div class="header-actions">
         <select
@@ -676,5 +681,18 @@ function cancelExecution(): void {
     background: var(--surface);
     padding: var(--sp-3) 0;
   }
+}
+.lab-safety {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.lab-safety summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.lab-safety p {
+  margin: var(--space-2) 0 0;
+  max-width: 60ch;
 }
 </style>

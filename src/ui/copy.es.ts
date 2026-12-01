@@ -15,6 +15,10 @@ export const copy = {
     demoRunning: "Ejecutando…",
     demoResultLabel: "Lo que muestra",
   },
+  experiment: {
+    safetyTitle: "Seguridad del entorno",
+    safetyBody: "El código se ejecuta en tu navegador, en un Web Worker. Los límites de ejecución ayudan a controlar el funcionamiento, pero no representan aislamiento de seguridad absoluto. No utilices este entorno para ejecutar código de procedencia desconocida.",
+  },
   lessonPhases: {
     discover: "Descubrir",
     observe: "Observar",
