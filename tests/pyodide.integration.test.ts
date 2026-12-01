@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { EXERCISES, getExercise } from "../src/domain/exercises";
 import { parseEngineJson, type RawEngineResult } from "../src/domain/parseTrace";
+import { TRACE_LIMITS } from "../src/domain/limits";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const tracerSource = readFileSync(join(here, "../src/python/tracer.py"), "utf-8");
@@ -122,6 +123,46 @@ describe("Pyodide real: ejercicio suma-1-3", () => {
     expect(range.output.trim().split("\n")).toEqual(["0", "1", "2"]);
     const accumulator = runSource("mt-acc-inicial-01");
     expect(accumulator.output.trim()).toBe("16");
+  });
+});
+
+describe("Pyodide real: ejecución de fuente", () => {
+  it("ejecuta exactamente el código de la lección 0.1", () => {
+    const source = 'print("Hola mundo")';
+    const result = runCode(source);
+    expect(result.error).toBeUndefined();
+    expect(result.output).toBe("Hola mundo\n");
+    expect(result.snapshots.some((snapshot) => snapshot.line === 1 && snapshot.event === "line")).toBe(true);
+  });
+
+  it("ejecuta una edición y refleja las líneas de la fuente nueva", () => {
+    const source = 'print("Hola Ana")\nprint("Bienvenida")';
+    const result = runCode(source);
+    expect(result.error).toBeUndefined();
+    expect(result.output).toBe("Hola Ana\nBienvenida\n");
+    expect(result.snapshots.some((snapshot) => snapshot.line === 2 && snapshot.event === "line")).toBe(true);
+  });
+
+  it("rechaza fuente que excede el límite antes de parsearla", () => {
+    const result = runCode(" ".repeat(TRACE_LIMITS.maxSourceBytes + 1));
+    expect(result.errorKind).toBe("resource");
+    expect(result.error).toMatch(/16 KiB/);
+    expect(result.snapshots).toEqual([]);
+  });
+
+  it("acota stdout antes de guardarlo en memoria", () => {
+    const result = runCode('print("x" * 70000)');
+    expect(result.errorKind).toBe("resource");
+    expect(result.error).toMatch(/64 KiB/);
+    expect(new TextEncoder().encode(result.output).byteLength).toBeLessThanOrEqual(TRACE_LIMITS.maxOutputBytes);
+  });
+
+  it("devuelve errores de sintaxis y ejecución como resultados de fuente", () => {
+    const syntax = runCode("print(");
+    expect(syntax.errorKind).toBe("syntax");
+    const runtime = runCode("x = 1\ny = x / 0");
+    expect(runtime.errorKind).toBe("runtime");
+    expect(runtime.error).toMatch(/ZeroDivisionError/);
   });
 });
 

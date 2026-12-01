@@ -5,12 +5,12 @@ import { validateBank, validateMicrotest } from "../../src/domain/diagnosis/vali
 import type { DiagnosticMicrotest } from "../../src/domain/diagnosis/microtests";
 
 describe("banco de micropruebas (misión 0.6.0)", () => {
-  it("tiene 6 micropruebas por patrón (24 en total)", () => {
-    expect(microtestsByPattern("RANGE")).toHaveLength(6);
-    expect(microtestsByPattern("ACUMULADORES")).toHaveLength(6);
+  it("tiene 6 micropruebas base por patrón más 2 de discriminación añadidas (26 en total)", () => {
+    expect(microtestsByPattern("RANGE")).toHaveLength(7);
+    expect(microtestsByPattern("ACUMULADORES")).toHaveLength(7);
     expect(microtestsByPattern("CONDICIONALES")).toHaveLength(6);
     expect(microtestsByPattern("FUNCIONES")).toHaveLength(6);
-    expect(MICROTESTS).toHaveLength(24);
+    expect(MICROTESTS).toHaveLength(26);
   });
 
   it("usa prefijos estables cond- y func- en las nuevas micropruebas", () => {

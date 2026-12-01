@@ -5,12 +5,15 @@
  * - No usa importScripts(): se importa el paquete ESM `pyodide`.
  * - Los recursos del runtime (WASM, stdlib) se sirven desde `public/pyodide/`
  *   (copiados desde node_modules por scripts/copy-pyodide.mjs): carga LOCAL, sin CDN.
- * - Solo ejecuta ejercicios de EXERCISES. Un mensaje nunca trae código.
- * - Un Worker NO es un sandbox de seguridad (ver docs/ARQUITECTURA.md).
+ * - Conserva PACT por ID y admite fuente para actividades educativas: ambas
+ *   modalidades usan esta instancia de Pyodide y run_traced().
+ * - El Worker NO es un sandbox de seguridad; los límites acotan recursos, no
+ *   aíslan código hostil (ver docs/ARQUITECTURA.md).
  */
 import { loadPyodide, type PyodideInterface } from "pyodide";
 import tracerSource from "../python/tracer.py?raw";
 import { getExercise, isExerciseId } from "../domain/exercises";
+import { TRACE_LIMITS } from "../domain/limits";
 import { parseEngineJson } from "../domain/parseTrace";
 import type { ExecutionResult } from "../domain/types";
 import { isWorkerRequest, type WorkerResponse } from "./messages";
@@ -50,6 +53,26 @@ async function runExercise(exerciseId: string): Promise<ExecutionResult> {
   if (!isExerciseId(exerciseId)) throw new Error("Ejercicio desconocido.");
   const exercise = getExercise(exerciseId);
   if (!exercise) throw new Error("Ejercicio desconocido.");
+  return runSource(exercise.code);
+}
+
+function resourceResult(message: string): ExecutionResult {
+  return {
+    success: false,
+    output: "",
+    snapshots: [],
+    error: message,
+    errorKind: "resource",
+    durationMs: 0,
+  };
+}
+
+async function runSource(source: string): Promise<ExecutionResult> {
+  const sourceBytes = new TextEncoder().encode(source).byteLength;
+  if (sourceBytes > TRACE_LIMITS.maxSourceBytes) {
+    return resourceResult(`El código supera el límite de ${TRACE_LIMITS.maxSourceBytes / 1024} KiB.`);
+  }
+
   const pyodide = await getPyodide();
   const started = performance.now();
   const runTraced = pyodide.globals.get("run_traced") as ((source: string) => string) & {
@@ -57,7 +80,7 @@ async function runExercise(exerciseId: string): Promise<ExecutionResult> {
   };
   let json: string;
   try {
-    json = runTraced(exercise.code);
+    json = runTraced(source);
   } finally {
     runTraced.destroy();
   }
@@ -85,9 +108,31 @@ ctx.onmessage = (event) => {
     );
     return;
   }
-  runExercise(request.exerciseId).then(
-    (result) => send({ type: "result", requestId: request.requestId, result }),
-    (cause: unknown) =>
-      send({ type: "error", phase: "run", requestId: request.requestId, message: errorText(cause) }),
+  if (request.type === "run") {
+    runExercise(request.exerciseId).then(
+      (result) => send({ type: "result", requestId: request.requestId, result }),
+      (cause: unknown) =>
+        send({ type: "error", phase: "run", requestId: request.requestId, message: errorText(cause) }),
+    );
+    return;
+  }
+
+  runSource(request.source).then(
+    (result) => send({
+      type: "source-result",
+      requestId: request.requestId,
+      activityId: request.activityId,
+      codeVersion: request.codeVersion,
+      source: request.source,
+      result,
+    }),
+    (cause: unknown) => send({
+      type: "source-error",
+      requestId: request.requestId,
+      activityId: request.activityId,
+      codeVersion: request.codeVersion,
+      source: request.source,
+      message: errorText(cause),
+    }),
   );
 };

@@ -1,36 +1,197 @@
 <script setup lang="ts">
-import type { PACTStage } from "../domain/pact";
+import { computed } from "vue";
+import type { PactStage } from "../domain/pact/types";
 
-defineProps<{
-  stage: PACTStage;
-  accessible: Record<PACTStage, boolean>;
-}>();
+const props = defineProps<{ stage: PactStage }>();
 
-const emit = defineEmits<{ select: [stage: PACTStage] }>();
-const steps: { id: PACTStage; label: string }[] = [
-  { id: "prediction", label: "Predicción" },
-  { id: "analysis", label: "Análisis" },
-  { id: "contrast", label: "Contraste" },
-  { id: "transfer", label: "Transferencia" },
+const steps: { id: Exclude<PactStage, "completed">; label: string; short: string }[] = [
+  { id: "prediction", label: "Predicción", short: "Lo que crees" },
+  { id: "analysis", label: "Análisis", short: "Ver qué pasó" },
+  { id: "contrast", label: "Contraste", short: "Comparar pistas" },
+  { id: "transfer", label: "Transferencia", short: "Probar en otro caso" },
 ];
+
+const order = steps.map((step) => step.id);
+const currentIndex = computed(() => order.indexOf(props.stage as (typeof order)[number]));
+
+function stepStatus(stepId: PactStage): "completed" | "current" | "upcoming" {
+  if (stepId === props.stage) return "current";
+  const index = order.indexOf(stepId as (typeof order)[number]);
+  if (index === -1) return "completed";
+  if (currentIndex.value === -1 || currentIndex.value === 4) return "completed";
+  return index < currentIndex.value ? "completed" : "upcoming";
+}
+
+const progress = computed(() => {
+  if (props.stage === "completed") return 100;
+  const index = currentIndex.value === -1 ? 0 : currentIndex.value;
+  return Math.round(((index + 0.4) / order.length) * 100);
+});
 </script>
 
 <template>
-  <nav class="pact-progress" aria-label="Etapas PACT">
-    <ol>
-      <li v-for="(step, index) in steps" :key="step.id">
-        <button
-          type="button"
-          class="stage-button"
-          :class="{ current: stage === step.id, locked: !accessible[step.id] }"
-          :aria-current="stage === step.id ? 'step' : undefined"
-          :disabled="!accessible[step.id]"
-          @click="emit('select', step.id)"
-        >
-          <span class="stage-number">{{ index + 1 }}</span>
-          <span>{{ step.label }}</span>
-        </button>
+  <nav class="pact-progress" aria-label="Etapas del recorrido PACT" data-testid="stepper">
+    <div class="stepper-rail" aria-hidden="true">
+      <span class="stepper-rail-fill" :style="{ width: progress + '%' }"></span>
+    </div>
+    <ol class="progress-steps">
+      <li
+        v-for="(step, index) in steps"
+        :key="step.id"
+        class="progress-step"
+        :class="[stepStatus(step.id), `stage-${step.id}`]"
+        :aria-current="stage === step.id ? 'step' : undefined"
+      >
+        <span class="stage-circle" aria-hidden="true">
+          <svg
+            v-if="stepStatus(step.id) === 'completed'"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span v-else class="stage-number">{{ String(index + 1).padStart(2, "0") }}</span>
+        </span>
+        <span class="stage-copy">
+          <span class="stage-label">{{ step.label }}</span>
+          <span class="stage-short">{{ step.short }}</span>
+        </span>
       </li>
     </ol>
   </nav>
 </template>
+
+<style scoped>
+.pact-progress {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.stepper-rail {
+  position: absolute;
+  top: 21px;
+  left: 7%;
+  right: 7%;
+  height: 1px;
+  background: rgba(240, 237, 230, 0.1);
+  overflow: hidden;
+}
+.stepper-rail-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-signal), rgba(237, 61, 74, 0.22));
+  transition: width var(--transition-slow);
+}
+.progress-steps {
+  display: flex;
+  align-items: flex-start;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+.progress-step {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.2rem 0.4rem;
+}
+.stage-circle {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(240, 237, 230, 0.16);
+  border-radius: 50%;
+  background: var(--color-bg-deep);
+  color: var(--color-muted);
+  transition: all var(--transition-base);
+}
+.stage-number {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+}
+.stage-copy {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.stage-label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.stage-short {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-muted-light);
+  white-space: nowrap;
+}
+.progress-step.current .stage-circle {
+  border-color: var(--color-signal);
+  color: var(--color-signal-light);
+  box-shadow: 0 0 0 4px rgba(237, 61, 74, 0.08), 0 0 22px -6px rgba(237, 61, 74, 0.55);
+}
+.progress-step.current .stage-label {
+  color: var(--color-ink);
+}
+.progress-step.current .stage-short {
+  color: var(--color-signal-light);
+}
+.progress-step.completed .stage-circle {
+  border-color: rgba(61, 220, 151, 0.45);
+  color: var(--color-success);
+  background: rgba(61, 220, 151, 0.07);
+}
+.progress-step.completed .stage-label {
+  color: var(--color-ink-soft);
+}
+.progress-step.upcoming {
+  opacity: 0.55;
+}
+
+@media (max-width: 900px) {
+  .stage-copy {
+    display: none;
+  }
+  .progress-step {
+    gap: 0;
+  }
+  .stage-circle {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+  .stepper-rail {
+    top: 18px;
+    left: 10%;
+    right: 10%;
+  }
+}
+
+@media (max-width: 480px) {
+  .stage-circle {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+  .stage-number {
+    font-size: 0.54rem;
+  }
+  .stepper-rail {
+    top: 16px;
+  }
+}
+</style>

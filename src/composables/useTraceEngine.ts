@@ -2,10 +2,11 @@ import { onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import type { ExerciseId } from "../domain/exercises";
 import type { EngineStatus, ExecutionResult } from "../domain/types";
 import { createBrowserWorker } from "../engine/browserWorker";
-import { TraceEngineClient } from "../engine/client";
+import { EngineError, TraceEngineClient } from "../engine/client";
+import type { SourceRunInput, SourceRunReceipt } from "../engine/messages";
 import { describeError, describeProgramError } from "../engine/errors";
 
-export function useTraceEngine() {
+function createEngineRuntime() {
   const status = ref<EngineStatus>("idle");
   const result = shallowRef<ExecutionResult | null>(null);
   const errorMessage = ref<string | null>(null);
@@ -50,6 +51,40 @@ export function useTraceEngine() {
     }
   }
 
+  async function runSource(input: SourceRunInput): Promise<SourceRunReceipt | null> {
+    if (status.value === "running") return null;
+    status.value = "running";
+    errorMessage.value = null;
+    result.value = null;
+    try {
+      const receipt = await client.runSource(input);
+      result.value = receipt.result;
+      if (receipt.result.success) {
+        status.value = "success";
+      } else {
+        status.value = "error";
+        errorMessage.value = describeProgramError(
+          receipt.result.error ?? "",
+          receipt.result.errorKind,
+          receipt.result.errorLine,
+        );
+      }
+      return receipt;
+    } catch (cause) {
+      status.value = "error";
+      errorMessage.value = cause instanceof EngineError && cause.kind === "run"
+        ? cause.message
+        : describeError(cause);
+      return null;
+    }
+  }
+
+  function cancel(): void {
+    client.cancel();
+    status.value = "error";
+    errorMessage.value = "La ejecución se canceló. Python se volverá a cargar antes del siguiente intento.";
+  }
+
   /** Descarta el aviso de error de un programa cuando el error forma parte del resultado esperado. */
   function clearProgramError(): void {
     errorMessage.value = null;
@@ -65,10 +100,30 @@ export function useTraceEngine() {
     void initialize();
   }
 
-  onMounted(() => {
-    void initialize();
-  });
-  onBeforeUnmount(() => client.terminate());
+  function dispose(): void {
+    client.terminate();
+    result.value = null;
+    errorMessage.value = null;
+    status.value = "idle";
+  }
 
-  return { status, result, errorMessage, run, initialize, restart };
+  return { status, result, errorMessage, run, runSource, cancel, initialize, restart, clearProgramError, dispose };
+}
+
+const engineRuntime = createEngineRuntime();
+let mountedConsumers = 0;
+
+/** All app areas share one client, Worker and Pyodide runtime. */
+export function useTraceEngine() {
+  onMounted(() => {
+    mountedConsumers += 1;
+    void engineRuntime.initialize();
+  });
+  onBeforeUnmount(() => {
+    mountedConsumers = Math.max(0, mountedConsumers - 1);
+    if (mountedConsumers === 0) {
+      engineRuntime.dispose();
+    }
+  });
+  return engineRuntime;
 }

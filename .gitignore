@@ -7,3 +7,10 @@ __pycache__/
 test-results/
 playwright-report/
 blob-report/
+.aider*
+.qwen/
+.qwen/
+.qwen/
+screenshots/
+__pycache__/
+.DS_Store
