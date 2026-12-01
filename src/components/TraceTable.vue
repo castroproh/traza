@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import ExecutionControls from "./core/ExecutionControls.vue";
+import ControlStrip from "./ui/ControlStrip.vue";
 import { sourceLine } from "../domain/exercises";
 import {
   buildRows,
@@ -294,22 +295,22 @@ function getShortEventLabel(row: TraceRow): string {
       </div>
     </header>
 
-    <ExecutionControls
-      class="trace-controls"
-      data-testid="trace-controls"
-      :total-steps="rows.length"
-      :current-step="currentSequence"
-      :is-playing="isPlaying"
-      :can-step-back="currentSequence > 0"
-      :can-step-forward="currentSequence < lastSequence"
-      :speed="speed"
-      @play="play"
-      @pause="pause"
-      @step-back="previous"
-      @step-forward="next"
-      @jump-to="selectRow"
-      @speed-change="setSpeed"
-    />
+    <ControlStrip class="trace-controls" data-testid="trace-controls">
+      <ExecutionControls
+        :total-steps="rows.length"
+        :current-step="currentSequence"
+        :is-playing="isPlaying"
+        :can-step-back="currentSequence > 0"
+        :can-step-forward="currentSequence < lastSequence"
+        :speed="speed"
+        @play="play"
+        @pause="pause"
+        @step-back="previous"
+        @step-forward="next"
+        @jump-to="selectRow"
+        @speed-change="setSpeed"
+      />
+    </ControlStrip>
     <p id="trace-shortcuts" class="shortcut-hint">
       Con la traza enfocada: <kbd>←</kbd> <kbd>→</kbd> para recorrer ·
       <kbd>Espacio</kbd> para reproducir · <kbd>Inicio</kbd> <kbd>Fin</kbd> para los extremos
@@ -511,12 +512,12 @@ function getShortEventLabel(row: TraceRow): string {
   height: 8px;
   border-radius: 50%;
   background: var(--color-brand);
-  box-shadow: 0 0 14px rgba(111, 141, 255, 0.8);
+  box-shadow: 0 0 14px var(--rule);
 }
 
 .trace-led.playing {
   background: var(--color-success);
-  box-shadow: 0 0 14px rgba(74, 222, 159, 0.8);
+  box-shadow: 0 0 14px var(--rule);
   animation: pulse 1.4s ease-in-out infinite;
 }
 .trace-title h3 {
@@ -638,16 +639,16 @@ function getShortEventLabel(row: TraceRow): string {
   border: 1px solid var(--color-line);
   border-left: 2px solid var(--color-pattern-conditionals);
   border-radius: var(--radius-sm);
-  background: rgba(255, 181, 71, 0.035);
+  background: var(--paper-2);
   font-size: var(--text-xs);
 }
 .trace-return {
   border-left-color: var(--color-pattern-functions);
-  background: rgba(210, 155, 255, 0.04);
+  background: var(--paper-2);
 }
 .trace-globals {
   border-left-color: var(--color-line-strong);
-  background: rgba(240, 237, 230, 0.025);
+  background: var(--paper-2);
 }
 .signal-kicker {
   font-family: var(--font-mono);
@@ -695,7 +696,7 @@ function getShortEventLabel(row: TraceRow): string {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.03), transparent 48%);
+  background: var(--surface);
   animation: step-enter 180ms var(--ease-out);
 }
 
@@ -784,7 +785,7 @@ function getShortEventLabel(row: TraceRow): string {
   min-width: 4.6rem;
 }
 .step-details code {
-  background: rgba(240, 237, 230, 0.04);
+  background: var(--paper-2);
   border-radius: 2px;
   padding: 0.12em 0.34em;
   font-size: 0.84rem;
@@ -849,7 +850,7 @@ function getShortEventLabel(row: TraceRow): string {
   transition: background var(--transition-fast);
 }
 .trace tbody tr:hover {
-  background: rgba(240, 237, 230, 0.025);
+  background: var(--paper-2);
 }
 .trace tbody tr.current {
   background: var(--color-brand-lighter);
@@ -962,7 +963,7 @@ function getShortEventLabel(row: TraceRow): string {
   display: block;
   color: var(--color-muted-light);
   text-decoration: line-through;
-  text-decoration-color: rgba(20, 24, 36, 0.2);
+  text-decoration-color: var(--rule-strong);
   font-size: 0.78rem;
 }
 .var-after {
