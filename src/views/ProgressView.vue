@@ -10,7 +10,6 @@ const session = pact.session;
 const stage = pact.stage;
 
 const completedLessons = ref<string[]>([]);
-const totalTime = ref(0);
 
 onMounted(() => {
   // Load persisted progress
@@ -19,7 +18,6 @@ onMounted(() => {
     try {
       const data = JSON.parse(saved);
       completedLessons.value = data.completedLessons || [];
-      totalTime.value = data.totalTime || 0;
     } catch {
       // Ignore invalid data
     }
@@ -54,15 +52,6 @@ const levelLabels: Record<number, string> = {
   8: "Integración",
 };
 
-function formatTime(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  if (hours > 0) return `${hours}h ${minutes % 60}m`;
-  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
-  return `${seconds}s`;
-}
-
 const hasPactSession = computed(() => session.value !== null);
 const currentSession = computed(() => session.value!);
 const currentStage = computed(() => (stage.value ?? "prediction") as string);
@@ -80,7 +69,6 @@ const pactProgressPercent = computed(() => {
 function exportProgress(): void {
   const data = {
     completedLessons: completedLessons.value,
-    totalTime: totalTime.value,
     pactSession: session.value ? {
       patternId: session.value.patternId,
       stage: session.value.stage,
@@ -159,8 +147,8 @@ function isLessonCompleted(lessonId: string): boolean {
             </svg>
           </div>
           <div class="card-content">
-            <strong>{{ formatTime(totalTime) }}</strong>
-            <span>Tiempo total estimado</span>
+            <strong>{{ hasPactSession ? currentSession.patternId : "Sin sesión" }}</strong>
+            <span>{{ hasPactSession ? `Sesión PACT · ${currentStage}` : "Aún no hay recorrido PACT" }}</span>
           </div>
         </article>
         <article class="overview-card">
