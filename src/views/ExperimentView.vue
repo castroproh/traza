@@ -339,7 +339,7 @@ function cancelExecution(): void {
 .pact-practices {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(0, 0, 0, 0.015);
+  background: var(--paper-2);
 }
 
 .pact-practices > summary {
@@ -459,7 +459,7 @@ function cancelExecution(): void {
 .exercise-select:focus {
   border-color: var(--color-brand);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(91, 124, 255, 0.14);
+  box-shadow: 0 0 0 3px var(--paper-2);
 }
 
 .experiment-layout {
@@ -480,7 +480,7 @@ function cancelExecution(): void {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
+  background: var(--surface);
 }
 
 .sidebar-section h3 {
@@ -510,7 +510,7 @@ function cancelExecution(): void {
 }
 
 .btn-run.running {
-  background: linear-gradient(180deg, rgba(237, 61, 74, 0.18), rgba(237, 61, 74, 0.08));
+  background: var(--discrepancia-wash);
   border-color: var(--color-signal);
   color: var(--color-signal);
 }
@@ -560,7 +560,7 @@ function cancelExecution(): void {
 .history-item code {
   font-size: var(--text-xs);
   color: var(--color-brand);
-  background: rgba(91, 124, 255, 0.1);
+  background: var(--paper-2);
   padding: 0.1rem 0.3rem;
   border-radius: var(--radius-xs);
 }

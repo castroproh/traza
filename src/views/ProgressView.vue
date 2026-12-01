@@ -334,12 +334,12 @@ function isLessonCompleted(lessonId: string): boolean {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
+  background: var(--surface);
   transition: all var(--transition-base);
 }
 
 .overview-card:hover {
-  border-color: rgba(91, 124, 255, 0.3);
+  border-color: var(--rule-strong);
   transform: translateY(-1px);
   box-shadow: var(--shadow-md);
 }
@@ -350,7 +350,7 @@ function isLessonCompleted(lessonId: string): boolean {
   width: 48px;
   height: 48px;
   border-radius: var(--radius-md);
-  background: rgba(91, 124, 255, 0.12);
+  background: var(--paper-2);
   color: var(--color-brand);
   flex-shrink: 0;
 }
@@ -378,14 +378,14 @@ function isLessonCompleted(lessonId: string): boolean {
 .progress-bar-large {
   height: 8px;
   border-radius: var(--radius-full);
-  background: rgba(240, 237, 230, 0.08);
+  background: var(--paper-2);
   overflow: hidden;
 }
 
 .progress-fill-large {
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-brand), var(--color-signal));
+  background: var(--ink);
   transition: width var(--transition-slow);
 }
 
@@ -398,7 +398,7 @@ function isLessonCompleted(lessonId: string): boolean {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.015), transparent);
+  background: var(--surface);
 }
 
 .level-card-header {
@@ -408,7 +408,7 @@ function isLessonCompleted(lessonId: string): boolean {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--color-line);
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--paper-2);
   flex-wrap: wrap;
 }
 
@@ -424,7 +424,7 @@ function isLessonCompleted(lessonId: string): boolean {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-brand);
-  background: rgba(91, 124, 255, 0.1);
+  background: var(--paper-2);
   padding: 0.15rem 0.4rem;
   border-radius: var(--radius-full);
   width: fit-content;
@@ -446,14 +446,14 @@ function isLessonCompleted(lessonId: string): boolean {
   flex: 1;
   height: 6px;
   border-radius: var(--radius-full);
-  background: rgba(240, 237, 230, 0.08);
+  background: var(--paper-2);
   overflow: hidden;
 }
 
 .mini-fill {
   height: 100%;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-brand), var(--color-success));
+  background: var(--actual);
   transition: width var(--transition-slow);
 }
 
@@ -484,7 +484,7 @@ function isLessonCompleted(lessonId: string): boolean {
 }
 
 .lesson-item:hover {
-  background: rgba(0, 0, 0, 0.015);
+  background: var(--paper-2);
 }
 
 .lesson-item.completed {
@@ -512,7 +512,7 @@ function isLessonCompleted(lessonId: string): boolean {
   font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-muted);
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--paper-2);
   border-radius: var(--radius-full);
 }
 
@@ -542,7 +542,7 @@ function isLessonCompleted(lessonId: string): boolean {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), transparent);
+  background: var(--surface);
 }
 
 .pact-session-header {
@@ -569,15 +569,15 @@ function isLessonCompleted(lessonId: string): boolean {
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: rgba(91, 124, 255, 0.12);
+  background: var(--paper-2);
   color: var(--color-brand);
-  border: 1px solid rgba(91, 124, 255, 0.2);
+  border: 1px solid var(--rule-strong);
 }
 
 .pact-stage-badge.completed {
-  background: rgba(61, 220, 151, 0.12);
+  background: var(--actual-wash);
   color: var(--color-success);
-  border-color: rgba(61, 220, 151, 0.2);
+  border-color: var(--actual-wash);
 }
 
 .pact-progress-ring {
@@ -609,12 +609,12 @@ function isLessonCompleted(lessonId: string): boolean {
 }
 
 .pact-stage-item.done {
-  background: rgba(61, 220, 151, 0.06);
+  background: var(--actual-wash);
 }
 
 .pact-stage-item.current {
-  background: rgba(91, 124, 255, 0.08);
-  border: 1px solid rgba(91, 124, 255, 0.2);
+  background: var(--paper-2);
+  border: 1px solid var(--rule-strong);
 }
 
 .stage-dot {
@@ -629,12 +629,11 @@ function isLessonCompleted(lessonId: string): boolean {
 
 .pact-stage-item.done .stage-dot {
   background: var(--color-success);
-  box-shadow: 0 0 8px rgba(61, 220, 151, 0.6);
+  box-shadow: 0 0 8px var(--rule);
 }
 
 .pact-stage-item.current .stage-dot {
   background: var(--color-brand);
-  box-shadow: 0 0 10px rgba(91, 124, 255, 0.7);
   animation: pulse 2s ease-in-out infinite;
 }
 

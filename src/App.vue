@@ -1097,7 +1097,7 @@ function dismissResume(): void {
   font-family: var(--font-serif);
   font-style: italic;
   font-weight: 400;
-  color: var(--color-signal-light);
+  color: var(--discrepancia);
   letter-spacing: -0.02em;
 }
 .hero-lead {
@@ -1148,9 +1148,7 @@ function dismissResume(): void {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
-  background:
-    radial-gradient(420px 180px at 90% -20%, rgba(91, 124, 255, 0.12), transparent 65%),
-    rgba(0, 0, 0, 0.016);
+  background: var(--surface);
   box-shadow: var(--shadow-lg);
 }
 .hero-code-card::before {
@@ -1175,7 +1173,7 @@ function dismissResume(): void {
   padding: 0.6rem 0.7rem;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
-  background: rgba(0, 0, 0, 0.26);
+  background: var(--paper-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
 }
@@ -1185,10 +1183,10 @@ function dismissResume(): void {
   color: var(--color-muted-light);
 }
 .hero-console code {
-  color: var(--color-brand-light);
+  color: var(--actual);
 }
 .hero-console-arrow {
-  color: var(--color-signal);
+  color: var(--discrepancia);
 }
 .hero-glyph {
   display: grid;
@@ -1197,7 +1195,7 @@ function dismissResume(): void {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(0, 0, 0, 0.012);
+  background: var(--paper-2);
 }
 .hero-glyph p {
   margin: 0;
@@ -1216,7 +1214,7 @@ function dismissResume(): void {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(0, 0, 0, 0.015);
+  background: var(--surface);
 }
 
 .home-next-step h2,
@@ -1232,12 +1230,13 @@ function dismissResume(): void {
 }
 
 .home-session-resume {
-  border-color: rgba(237, 61, 74, 0.24);
+  border-color: var(--discrepancia);
+  background: var(--discrepancia-wash);
 }
 
 .home-session-resume .eyebrow {
   margin: 0;
-  color: var(--color-signal-light);
+  color: var(--discrepancia);
 }
 
 .workspace-learning-intro {
