@@ -1,4 +1,4 @@
-# Estado del proyecto — TRAZA 0.7.0 (recorrido PACT completo)
+# Estado del proyecto — TRAZA 0.8.0 (recorrido PACT + Laboratorio libre)
 
 Registro de lo que existe y de **cómo se verificó**. Última actualización: 2026-11-18.
 
@@ -70,13 +70,13 @@ Resultados de esta entrega:
 ```bash
 npm ci                 # OK (lockfile reproducible)
 npm run typecheck      # OK
-npm test               # 17 archivos, 144 pruebas aprobadas, 0 omitidas, 0 fallidas
+npm test               # 22 archivos, 232 pruebas aprobadas, 0 omitidas, 0 fallidas
 npm run build          # OK
 npm run test:e2e       # 11 pruebas aprobadas en Chromium con Pyodide real, 0 fallidas
 npm audit              # 0 vulnerabilidades
 ```
 
-Desglose de pruebas unitarias/de integración (17 archivos):
+Desglose de pruebas unitarias/de integración (22 archivos):
 
 - Dominio base y trazador: `compare`, `normalize`, `trace`, `client`, `session`.
 - Diagnóstico 0.6.0: `hypotheses`, `microtests`, `evidence`, `selection`, `profiles`, `pact-integration`.
@@ -130,7 +130,7 @@ terminación se hace a nivel de navegador con importaciones dinámicas reales de
 ## 5. Limitaciones y pendientes
 
 - Revisión pedagógica externa real: pendiente. No se han realizado revisiones ni estudios.
-- Solo dos patrones y ejercicios controlados; no hay código libre ni editor.
+- El recorrido PACT usa ejercicios controlados de la lista blanca; el Laboratorio libre ejecuta código del estudiante acotado por `TRACE_LIMITS` (no es aislamiento de seguridad).
 - El Worker **no es un sandbox**; ver riesgos en `docs/SEGURIDAD.md`.
 - No se rastrean funciones definidas por el estudiante, recursión, generadores ni bucles anidados.
 - El timeout de la interfaz no se puede provocar con los ejercicios actuales (son cortos); el

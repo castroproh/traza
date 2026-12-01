@@ -1,4 +1,6 @@
-# Arquitectura de TRAZA (0.7.0)
+# Arquitectura de TRAZA (0.8.0)
+
+> Tema visual: tema claro por defecto (tokens WCAG AA en `:root`); tema oscuro opcional con `[data-theme="dark"]`.
 
 ## Capas
 
@@ -93,7 +95,7 @@ Reglas de diseño:
 
 ## Persistencia
 
-- Clave: `traza:pact-session`. Esquema: `1`. Instrumento: `0.7.0`.
+- Clave: `traza:pact-session`. Esquema: `1`. Instrumento: `0.8.0`.
 - Se guarda la etapa, la predicción congelada, el análisis, las respuestas de contraste, las
   evaluaciones, los estados de hipótesis y la transferencia.
 - Al cargar se valida el esquema y la coherencia etapa/datos. Las evaluaciones de evidencia se
@@ -104,7 +106,7 @@ Reglas de diseño:
 
 ## Límites de ejecución actuales
 
-- El Worker ejecuta solo ejercicios de la lista blanca `EXERCISES`; el mensaje no puede traer código.
+- El Worker ejecuta ejercicios de la lista blanca `EXERCISES` (mensaje `run`, recorrido PACT) y código del estudiante (mensaje `run-source`, Laboratorio libre), acotado por `TRACE_LIMITS`. El Worker no es un sandbox.
 - `__builtins__` del programa se reducen a `print` y `range`: los `import` fallan.
 - Máximo 2000 eventos de traza (`TraceLimitError`), tiempo límite de 15 s en el cliente (termina el Worker).
 - La salida se captura con `redirect_stdout`.

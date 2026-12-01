@@ -4,9 +4,9 @@
 
 > «TRAZA no te dice que estás mal. Te muestra qué evidencia hay detrás de cada explicación.»
 
-TRAZA 0.7.0 integra el motor diagnóstico de la versión 0.6.0 en un recorrido educativo conectado. El estudiante predice lo que hará un programa, lo ejecuta de verdad en Pyodide, contrasta explicaciones rivales con micropruebas y aplica el concepto en un ejercicio nuevo. La sesión se guarda solo en el navegador y puede exportarse como JSON.
+TRAZA 0.8.0 integra el motor diagnóstico en un recorrido educativo conectado. El estudiante predice lo que hará un programa, lo ejecuta de verdad en Pyodide, contrasta explicaciones rivales con micropruebas y aplica el concepto en un ejercicio nuevo. La sesión se guarda solo en el navegador y puede exportarse como JSON. Además del recorrido PACT, un **Laboratorio libre** permite escribir y ejecutar código Python propio con la traza resultante.
 
-> **Estado honesto:** el recorrido PACT funciona y está cubierto por pruebas unitarias, de integración con Pyodide real y de navegador con Playwright/Chromium. La revisión pedagógica externa sigue **pendiente** (ver [`docs/REVISION_DOCENTE.md`](docs/REVISION_DOCENTE.md)). TRAZA no es una validación psicométrica ni una prueba de efectividad educativa. El Worker **no es un sandbox de seguridad** y esta versión no admite código libre de estudiantes.
+> **Estado honesto:** el recorrido PACT funciona y está cubierto por pruebas unitarias, de integración con Pyodide real y de navegador con Playwright/Chromium. La revisión pedagógica externa sigue **pendiente** (ver [`docs/REVISION_DOCENTE.md`](docs/REVISION_DOCENTE.md)). TRAZA no es una validación psicométrica ni una prueba de efectividad educativa. El Worker **no es un sandbox de seguridad**: el Laboratorio libre ejecuta código arbitrario del estudiante en un Worker local (ver `docs/SEGURIDAD.md`).
 
 ## Recorrido
 
@@ -18,7 +18,7 @@ TRAZA 0.7.0 integra el motor diagnóstico de la versión 0.6.0 en un recorrido e
 | **Transferencia** | Predice y ejecuta un ejercicio nuevo, con otros valores y contexto. | Compara la predicción con la ejecución y recuerda que un acierto aislado no demuestra comprensión consolidada. |
 | **Resumen** | Revisa observaciones, inferencias y limitaciones. | Exporta la sesión completa con versión de esquema y sin datos personales. |
 
-Patrones disponibles: **RANGE** (límite superior exclusivo de `range()`) y **ACUMULADORES** (conservación del estado). No se añaden todavía condicionales ni funciones; el plan está en [`docs/PLAN_PATRONES_0_8.md`](docs/PLAN_PATRONES_0_8.md).
+Patrones disponibles: **RANGE** (límite superior exclusivo de `range()`), **ACUMULADORES** (conservación del estado), **CONDICIONALES** (elección de rama) y **FUNCIONES** (funciones definidas por el estudiante). Diseño y ampliación en [`docs/PLAN_PATRONES_0_8.md`](docs/PLAN_PATRONES_0_8.md).
 
 ## Tecnologías
 
@@ -71,7 +71,7 @@ Detalle en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Revisión de segurida
 
 ### Cómo funciona el Worker
 
-`src/engine/pyodide.worker.ts` es un Worker de tipo módulo. Carga Pyodide una sola vez (promesa memoizada), define `run_traced()` y atiende mensajes tipados. El mensaje de ejecución lleva un **identificador de ejercicio de una lista blanca**, nunca código. La interfaz no ofrece editor ni ejecución libre.
+`src/engine/pyodide.worker.ts` es un Worker de tipo módulo. Carga Pyodide una sola vez (promesa memoizada), define `run_traced()` y atiende mensajes tipados. El mensaje de ejecución del recorrido PACT lleva un **identificador de ejercicio de una lista blanca**; el Laboratorio libre usa un mensaje `run-source` con código del estudiante acotado por `TRACE_LIMITS` (16 KiB de fuente, 2000 eventos, 64 KiB de salida). El Worker no es un sandbox.
 
 ### Cómo funciona el contraste
 
@@ -84,7 +84,7 @@ Detalle en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Revisión de segurida
 
 ### Persistencia
 
-- Clave: `traza:pact-session`; versión de esquema: `1`; instrumento: `0.7.0`.
+- Clave: `traza:pact-session`; versión de esquema: `1`; instrumento: `0.8.0`.
 - Se guarda la etapa, la predicción congelada, el análisis, las micropruebas respondidas, las evidencias, las hipótesis sin resolver, la transferencia y el estado de finalización.
 - Al recargar, la sesión se valida y se reanuda en la etapa correcta. Las evidencias se **recalculan** desde las respuestas; no se confía ciegamente en el JSON guardado.
 - Una sesión corrupta o incompatible muestra un aviso comprensible y permite descartarla **sin borrar otras claves** del navegador.
@@ -95,21 +95,19 @@ Detalle en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Revisión de segurida
 Resultados de esta entrega (detalle en [`docs/ESTADO_DEL_PROYECTO.md`](docs/ESTADO_DEL_PROYECTO.md)):
 
 - `npm ci`, `npm run typecheck` y `npm run build`: correctos.
-- `npm test`: **17 archivos, 144 pruebas aprobadas, 0 omitidas, 0 fallidas**.
-- `npm run test:e2e`: **11 pruebas aprobadas en Chromium con Pyodide real**.
-- `npm audit`: **0 vulnerabilidades** en la fecha de la entrega.
+- `npm test`: **22 archivos, 232 pruebas aprobadas, 0 omitidas, 0 fallidas**.
+- `npm run test:e2e`: specs relevantes (`range`, `demo`, `trace-playback`) **aprobados en Chromium con Pyodide real**.
 
 ## Limitaciones conocidas
 
-- Solo se ejecutan ejercicios controlados de la lista blanca. No hay editor ni código libre.
+- El recorrido PACT ejecuta ejercicios de una lista blanca; el Laboratorio libre ejecuta código del estudiante acotado por `TRACE_LIMITS` (16 KiB de fuente, 2000 eventos de traza, 64 KiB de salida), no por aislamiento de seguridad.
 - Un Web Worker **no es un sandbox de seguridad**. Ver riesgos y controles en `docs/SEGURIDAD.md`.
-- Solo se rastrea código de nivel superior con `print` y `range`; no hay funciones definidas por el estudiante, recursión ni bucles anidados probados.
+- El motor instrumenta `print`, `range`, condicionales y funciones de nivel superior; no hay recursión ni bucles anidados probados.
 - La numeración de iteraciones es por bucle; los bucles anidados no están diseñados.
-- Límite de 2000 eventos de traza y 15 s de tiempo límite en el cliente (termina el Worker).
+- Límite de 2000 eventos de traza y timeout en el cliente (termina el Worker).
 - La confianza declarada no es una calificación y no se usa para diagnosticar.
 - La transferencia es una observación puntual, no una medida de dominio consolidado.
 - La revisión pedagógica externa y cualquier estudio de efectividad educativa están pendientes.
-- `npm audit` refleja la base de avisos en un momento dado; debe repetirse periódicamente.
 
 ## Funciones implementadas
 
@@ -117,4 +115,4 @@ Ver `docs/ESTADO_DEL_PROYECTO.md` (distingue verificado / no verificado).
 
 ## Pendiente
 
-Revisión pedagógica externa real, patrones de condicionales y funciones (0.8.0), medición de duración y usabilidad con estudiantes, y cualquier forma de aislamiento más fuerte antes de plantear código libre.
+Revisión pedagógica externa real, medición de duración y usabilidad con estudiantes, y cualquier forma de aislamiento más fuerte antes de plantear código libre no acotado.

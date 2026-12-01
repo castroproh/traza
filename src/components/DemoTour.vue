@@ -358,7 +358,7 @@ onBeforeUnmount(() => {
 3
 4
 5</code></pre>
-                  <span class="mini-footnote">Web Worker + Pyodide · 2.3 ms</span>
+                  <span class="mini-footnote">Web Worker + Pyodide · ejecución local (vignette ilustrativa)</span>
                 </div>
               </div>
 
