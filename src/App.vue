@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { usePact } from "./composables/usePact";
 import { useTraceEngine } from "./composables/useTraceEngine";
 import { getExercise, microtestExerciseId } from "./domain/exercises";
@@ -128,6 +128,48 @@ watch(
   },
 );
 
+type Theme = "light" | "dark";
+const theme = ref<Theme>("light");
+const projector = ref(false);
+
+function applyTheme(next: Theme): void {
+  theme.value = next;
+  document.documentElement.dataset.theme = next;
+  try {
+    window.localStorage.setItem("traza:theme", next);
+  } catch {
+    // El tema funciona aunque el navegador bloquee el almacenamiento.
+  }
+}
+
+function toggleTheme(): void {
+  applyTheme(theme.value === "dark" ? "light" : "dark");
+}
+
+function applyProjector(on: boolean): void {
+  projector.value = on;
+  document.documentElement.dataset.presentation = on ? "true" : "false";
+  try {
+    window.localStorage.setItem("traza:presentation", on ? "1" : "0");
+  } catch {
+    // El modo proyector funciona aunque el navegador bloquee el almacenamiento.
+  }
+}
+
+function toggleProjector(): void {
+  applyProjector(!projector.value);
+}
+
+function focusMainHeading(): void {
+  const main = document.getElementById("main-content");
+  if (!main) return;
+  const heading = main.querySelector("h1, h2");
+  if (heading instanceof HTMLElement) {
+    heading.setAttribute("tabindex", "-1");
+    heading.focus();
+  }
+}
+
 function setScreen(next: Screen): void {
   screen.value = next;
   mobileNavOpen.value = false;
@@ -173,15 +215,30 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => {
   window.addEventListener("beforeunload", handleBeforeUnload);
+  let storedTheme: string | null = null;
+  let storedProjector: string | null = null;
+  try {
+    storedTheme = window.localStorage.getItem("traza:theme");
+    storedProjector = window.localStorage.getItem("traza:presentation");
+  } catch {
+    // Sin almacenamiento se usan las preferencias del sistema.
+  }
+  const prefersDark =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(storedTheme === "dark" || storedTheme === "light" ? (storedTheme as Theme) : prefersDark ? "dark" : "light");
+  applyProjector(storedProjector === "1");
   if (!pact.session.value && !hasSeenOnboarding()) onboardingOpen.value = true;
 });
 onUnmounted(() => window.removeEventListener("beforeunload", handleBeforeUnload));
 
-watch(screen, (next) => {
+watch(screen, async (next) => {
   if (next !== "home" && onboardingOpen.value) {
     onboardingOpen.value = false;
     markOnboardingSeen();
   }
+  await nextTick();
+  focusMainHeading();
 });
 
 function handleSubmitPrediction(input: PredictionInput): void {
@@ -271,6 +328,7 @@ function dismissResume(): void {
 
 <template>
   <div class="app-shell" :class="{ 'nav-open': mobileNavOpen }">
+    <a class="skip-link" href="#main-content">Saltar al contenido</a>
     <div v-if="mobileNavOpen" class="nav-scrim" aria-hidden="true" @click="mobileNavOpen = false"></div>
 
     <div v-if="pendingPattern" class="modal-scrim" @click.self="cancelPendingSession">
@@ -307,8 +365,13 @@ function dismissResume(): void {
       </div>
     </div>
 
-    <aside class="app-sidebar" :class="{ open: mobileNavOpen }" aria-label="Navegación principal">
-      <div class="sidebar-top">
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <button class="menu-button" type="button" aria-label="Abrir menú" @click="mobileNavOpen = true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
         <button class="brand" type="button" aria-label="Ir al inicio de TRAZA" @click="handleNav('home')">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 32 32" fill="none">
@@ -322,69 +385,27 @@ function dismissResume(): void {
             <span>laboratorio de lectura</span>
           </span>
         </button>
-        <button class="nav-close" type="button" aria-label="Cerrar menú" @click="mobileNavOpen = false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
+
+        <nav class="topnav" aria-label="Secciones principales">
+          <button type="button" class="nav-item" :class="{ active: screen === 'home' }" @click="handleNav('home')">Inicio</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'learn' }" @click="handleNav('learn')">Aprender</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'experiment' }" @click="handleNav('experiment')">Experimentar</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'progress' }" @click="handleNav('progress')">Mi Progreso</button>
+          <button
+            v-if="hasSession"
+            type="button"
+            class="nav-item nav-item--session"
+            :class="{ active: screen === 'session' }"
+            @click="handleNav('session')"
+          >
+            <span class="live-dot" aria-hidden="true"></span>
+            Sesión activa
+            <span class="nav-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
+          </button>
+        </nav>
       </div>
 
-      <nav class="side-nav" aria-label="Secciones principales">
-        <p class="side-label">Explorar</p>
-        <button type="button" class="side-link" :class="{ active: screen === 'home' }" @click="handleNav('home')">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M3 10.5 12 3l9 7.5" />
-            <path d="M5 9.5V21h14V9.5" />
-          </svg>
-          Inicio
-        </button>
-        <button type="button" class="side-link" :class="{ active: screen === 'learn' }" @click="handleNav('learn')">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M2 3l6.5 6.5a8.5 8.5 0 0 1 4 13.5M19 21l-6.5-6.5a8.5 8.5 0 0 1-4-13.5" />
-            <line x1="12" y1="12" x2="12.01" y2="12.01" />
-          </svg>
-          Aprender
-        </button>
-        <button type="button" class="side-link" :class="{ active: screen === 'experiment' }" @click="handleNav('experiment')">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M10 2v2" />
-            <path d="M14 2v2" />
-            <path d="M2 18h20" />
-            <path d="M6 6h.01" />
-            <path d="M18 14h.01" />
-            <path d="M14 10h.01" />
-            <path d="M6 14h.01" />
-            <path d="M18 6h.01" />
-            <path d="M2 12h20" />
-            <path d="M6 10h.01" />
-            <path d="M14 6h.01" />
-            <path d="M10 14h.01" />
-            <path d="M2 6h20" />
-          </svg>
-          Experimentar
-        </button>
-        <button type="button" class="side-link" :class="{ active: screen === 'progress' }" @click="handleNav('progress')">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-          </svg>
-          Mi Progreso
-        </button>
-
-        <button
-          v-if="hasSession"
-          type="button"
-          class="side-link side-link-session"
-          :class="{ active: screen === 'session' }"
-          @click="handleNav('session')"
-        >
-          <span class="live-dot" aria-hidden="true"></span>
-          Sesión activa
-          <span class="side-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-foot">
+      <div class="topbar-actions">
         <div
           class="engine-state"
           role="status"
@@ -392,7 +413,7 @@ function dismissResume(): void {
           :data-tone="engine.status.value === 'error' ? 'danger' : engine.status.value === 'ready' || engine.status.value === 'success' ? 'ok' : 'live'"
         >
           <span class="engine-dot" aria-hidden="true"></span>
-          <span>
+          <span class="engine-label">
             {{
               engine.status.value === "loading"
                 ? "Cargando Python"
@@ -406,73 +427,64 @@ function dismissResume(): void {
             }}
           </span>
         </div>
-        <p>Todo ocurre en tu navegador. Sin cuentas ni servidores.</p>
+
+        <button
+          type="button"
+          class="icon-btn"
+          :aria-label="theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
+          :aria-pressed="theme === 'dark'"
+          @click="toggleTheme"
+        >
+          <svg v-if="theme === 'dark'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5" />
+            <path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" />
+          </svg>
+          <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="icon-btn"
+          :aria-label="projector ? 'Desactivar modo proyector' : 'Activar modo proyector'"
+          :aria-pressed="projector"
+          @click="toggleProjector"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="12" rx="1.5" />
+            <path d="M8 20h8M12 16v4" />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm demo-open-btn"
+          data-testid="open-demo"
+          aria-label="Abrir recorrido guiado"
+          @click="openDemo"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polygon points="10 8 16 12 10 16 10 8" />
+          </svg>
+          <span>Recorrido</span>
+        </button>
+        <button
+          v-if="hasSession && screen !== 'session'"
+          type="button"
+          class="btn btn-primary btn-sm"
+          @click="handleNav('session')"
+        >
+          Continuar sesión
+          <svg class="btn-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M5 12h14M12 5l7 7-7 7" />
+          </svg>
+        </button>
+        <span v-if="screen === 'session' && session" class="session-code">{{ session.sessionId.slice(-6) }}</span>
       </div>
-    </aside>
+    </header>
 
-    <div class="app-frame">
-      <header class="app-topbar">
-        <div class="topbar-left">
-          <button class="menu-button" type="button" aria-label="Abrir menú" @click="mobileNavOpen = true">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          </button>
-          <div class="breadcrumbs" aria-label="Ubicación">
-            <span class="crumb-root">TRAZA</span>
-            <span class="crumb-sep" aria-hidden="true">/</span>
-            <span class="crumb">
-              {{
-                screen === "home"
-                  ? "Inicio"
-                  : screen === "learn"
-                    ? "Aprender"
-                    : screen === "experiment"
-                      ? "Experimentar"
-                      : screen === "progress"
-                        ? "Mi Progreso"
-                        : screen === "session"
-                          ? patternIdLabel
-                          : "Inicio"
-              }}
-            </span>
-            <template v-if="screen === 'session' && stage">
-              <span class="crumb-sep" aria-hidden="true">/</span>
-              <span class="crumb crumb-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
-            </template>
-          </div>
-        </div>
-
-        <div class="topbar-actions">
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm demo-open-btn"
-            data-testid="open-demo"
-            aria-label="Abrir recorrido guiado"
-            @click="openDemo"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <polygon points="10 8 16 12 10 16 10 8" />
-            </svg>
-            <span>Recorrido</span>
-          </button>
-          <button
-            v-if="hasSession && screen !== 'session'"
-            type="button"
-            class="btn btn-primary btn-sm"
-            @click="handleNav('session')"
-          >
-            Continuar sesión
-            <svg class="btn-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 12h14M12 5l7 7-7 7" />
-            </svg>
-          </button>
-          <span v-if="screen === 'session' && session" class="session-code">{{ session.sessionId.slice(-6) }}</span>
-        </div>
-      </header>
-
-      <main class="app-main">
+      <main id="main-content" class="app-main" tabindex="-1">
         <div v-if="sessionWarning" class="alert alert-warning session-warning" role="alert" data-testid="session-warning">
           <svg class="alert-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -708,7 +720,6 @@ function dismissResume(): void {
           </div>
         </section>
       </main>
-    </div>
 
     <DemoTour :open="demoOpen" @close="demoOpen = false" @start-practice="startDemoPractice" />
     <OnboardingCoach :open="onboardingOpen" @close="closeOnboarding" />
@@ -719,31 +730,27 @@ function dismissResume(): void {
 /* ═══ Shell ═════════════════════════════════════════════════════ */
 .app-shell {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  align-items: start;
-}
-
-.app-sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-4);
-  border-right: 1px solid var(--color-line);
-  background: var(--surface);
-  overflow-y: auto;
-  z-index: var(--z-sticky);
 }
 
-.sidebar-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+.skip-link {
+  position: fixed;
+  top: var(--sp-2);
+  left: var(--sp-2);
+  z-index: calc(var(--z-sticky) + 1);
+  transform: translateY(-200%);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-2);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--fs-14);
+  transition: transform var(--dur-fast) var(--ease-standard);
 }
+.skip-link:focus {
+  transform: translateY(0);
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -789,88 +796,94 @@ function dismissResume(): void {
   color: var(--color-muted);
   white-space: nowrap;
 }
-.nav-close {
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 56px;
+  padding: 0 var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--surface);
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.menu-button {
   display: none;
   width: 40px;
   height: 40px;
+  align-self: center;
   place-items: center;
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-2);
   background: transparent;
   color: var(--color-ink-soft);
   cursor: pointer;
 }
-
-.side-label {
-  margin: 0 0 0.4rem 0.55rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-  color: var(--color-muted-light);
-}
-.side-nav {
-  display: grid;
-  gap: 0.18rem;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-}
-.side-link {
+.topnav {
   display: flex;
+  align-items: stretch;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.nav-item {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-  width: 100%;
-  min-height: 40px;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3);
+  border: 0;
   background: transparent;
-  color: var(--color-ink-soft);
-  font-family: inherit;
-  font-size: var(--text-sm);
-  text-align: left;
+  color: var(--ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-14);
+  font-weight: 500;
   cursor: pointer;
-  transition: all var(--transition-fast);
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard);
 }
-.side-link svg {
-  flex: 0 0 17px;
-  color: var(--color-muted);
-  transition: color var(--transition-fast);
+.nav-item::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
 }
-.side-link:hover {
+.nav-item:hover {
+  color: var(--ink);
   background: var(--paper-2);
+}
+.nav-item.active {
   color: var(--ink);
 }
-.side-link:hover svg {
-  color: var(--ink);
+.nav-item.active::after {
+  background: var(--ink);
 }
-.side-link.active {
-  background: var(--paper-2);
-  border-color: var(--rule-strong);
-  color: var(--ink);
-  font-weight: 600;
+.nav-item:focus-visible {
+  outline: 2px solid var(--hipotesis);
+  outline-offset: -2px;
 }
-.side-link.active svg {
-  color: var(--ink);
+.nav-item--session {
+  color: var(--discrepancia);
 }
-.side-count {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted-light);
-}
-.side-link-session {
-  margin-top: 0.35rem;
-  border-color: var(--rule-strong);
-  background: var(--discrepancia-wash);
-}
-.side-link-session .side-stage {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+.nav-stage {
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-signal-light);
+  color: var(--ink-3);
 }
 .live-dot {
   width: 7px;
@@ -880,77 +893,19 @@ function dismissResume(): void {
   animation: pulse 2s ease-in-out infinite;
 }
 
-.side-patterns {
-  display: grid;
-  gap: 0.12rem;
-}
-.side-pattern {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  width: 100%;
-  min-height: 36px;
-  padding: 0.4rem 0.55rem;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--color-muted);
-  font-family: inherit;
-  font-size: var(--text-xs);
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-.side-pattern:hover {
-  color: var(--color-ink-soft);
-  background: rgba(240, 237, 230, 0.03);
-}
-.side-pattern-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pattern-color);
-  box-shadow: 0 0 8px -1px var(--pattern-color);
-  flex: 0 0 6px;
-}
-.side-pattern-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.side-pattern-index,
-.side-pattern-state {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted-light);
-}
-.side-pattern-state {
-  color: var(--color-success);
-}
-.side-pattern.is-active {
-  color: var(--color-ink);
-  background: var(--pattern-bg);
-}
-.side-pattern.is-done {
-  color: var(--color-ink-soft);
-}
-
-.sidebar-foot {
-  margin-top: auto;
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
-}
 .engine-state {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.45rem;
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-2);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-muted);
+  white-space: nowrap;
 }
 .engine-dot {
   width: 6px;
@@ -974,31 +929,28 @@ function dismissResume(): void {
 .engine-state[data-tone="danger"] .engine-dot {
   background: var(--color-danger);
 }
-.sidebar-foot p {
-  margin: 0.45rem 0 0;
-  font-size: 0.7rem;
-  line-height: 1.55;
-  color: var(--color-muted-light);
-}
 
-.app-frame {
-  min-width: 0;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
-.app-topbar {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--header-height);
-  padding: 0.65rem var(--space-6);
-  border-bottom: 1px solid var(--color-line);
-  background: var(--surface);
+.icon-btn:hover {
+  background: var(--paper-2);
+  color: var(--ink);
+}
+.icon-btn:focus-visible {
+  outline: 2px solid var(--hipotesis);
+  outline-offset: 2px;
 }
 .demo-open-btn {
   min-height: 36px;
@@ -1007,47 +959,60 @@ function dismissResume(): void {
 .demo-open-btn:hover {
   color: var(--color-ink);
 }
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
+
+@media (max-width: 1024px) {
+  .menu-button {
+    display: grid;
+  }
+  .topnav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    width: 260px;
+    max-width: 80vw;
+    padding: var(--sp-6) var(--sp-3);
+    background: var(--surface);
+    border-right: 1px solid var(--color-line);
+    transform: translateX(-100%);
+    transition: transform var(--dur-base) var(--ease-standard);
+  }
+  .nav-open .topnav {
+    transform: translateX(0);
+  }
+  .nav-item {
+    padding: var(--sp-3);
+    border-radius: var(--r-2);
+  }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-sticky) - 1);
+    background: rgba(20, 22, 27, 0.4);
+  }
 }
-.menu-button {
-  display: none;
-  width: 40px;
-  height: 40px;
-  place-items: center;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-ink-soft);
-  cursor: pointer;
-}
-.breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-  white-space: nowrap;
-}
-.crumb-root {
-  color: var(--color-muted-light);
-}
-.crumb-sep {
-  color: var(--color-muted-light);
-}
-.crumb {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.crumb-stage {
-  color: var(--color-signal-light);
+@media (max-width: 640px) {
+  .app-topbar {
+    height: 52px;
+    padding: 0 var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .brand-copy {
+    display: none;
+  }
+  .engine-label {
+    display: none;
+  }
+  .demo-open-btn span {
+    display: none;
+  }
+  .session-code {
+    display: none;
+  }
 }
 .topbar-actions {
   display: flex;
@@ -1798,40 +1763,6 @@ function dismissResume(): void {
   .prediction-code-col {
     position: static;
   }
-  .app-shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .app-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    height: 100dvh;
-    width: min(86vw, 310px);
-    transform: translateX(-105%);
-    transition: transform var(--transition-base);
-    box-shadow: var(--shadow-xl);
-    z-index: var(--z-modal);
-  }
-  .app-sidebar.open {
-    transform: translateX(0);
-  }
-  .nav-close {
-    display: grid;
-  }
-  .nav-scrim {
-    position: fixed;
-    inset: 0;
-    z-index: calc(var(--z-modal) - 1);
-    background: rgba(0, 0, 0, 0.6);
-    backdrop-filter: blur(3px);
-  }
-  .menu-button {
-    display: grid;
-  }
-  .app-topbar {
-    padding-inline: var(--space-4);
-  }
   .pattern-grid {
     grid-template-columns: 1fr;
   }
@@ -1865,9 +1796,6 @@ function dismissResume(): void {
 @media (max-width: 760px) {
   .app-main {
     padding: var(--space-4) var(--space-4) var(--space-12);
-  }
-  .breadcrumbs {
-    font-size: var(--text-xs);
   }
   .hero-stats {
     grid-template-columns: 1fr 1fr;
