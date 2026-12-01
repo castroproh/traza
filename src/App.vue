@@ -733,10 +733,7 @@ function dismissResume(): void {
   gap: var(--space-5);
   padding: var(--space-5) var(--space-4);
   border-right: 1px solid var(--color-line);
-  background:
-    linear-gradient(180deg, rgba(59, 91, 219, 0.05), transparent 22%),
-    rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(18px);
+  background: var(--surface);
   overflow-y: auto;
   z-index: var(--z-sticky);
 }
@@ -765,9 +762,9 @@ function dismissResume(): void {
   flex: 0 0 36px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(91, 124, 255, 0.3);
-  border-radius: 9px;
-  background: rgba(91, 124, 255, 0.08);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--paper-2);
 }
 .brand-mark svg {
   width: 26px;
@@ -841,19 +838,20 @@ function dismissResume(): void {
   transition: color var(--transition-fast);
 }
 .side-link:hover {
-  background: rgba(240, 237, 230, 0.035);
-  color: var(--color-ink);
+  background: var(--paper-2);
+  color: var(--ink);
 }
 .side-link:hover svg {
-  color: var(--color-brand-light);
+  color: var(--ink);
 }
 .side-link.active {
-  background: linear-gradient(90deg, rgba(91, 124, 255, 0.14), rgba(91, 124, 255, 0.02));
-  border-color: rgba(91, 124, 255, 0.16);
-  color: var(--color-ink);
+  background: var(--paper-2);
+  border-color: var(--rule-strong);
+  color: var(--ink);
+  font-weight: 600;
 }
 .side-link.active svg {
-  color: var(--color-brand-light);
+  color: var(--ink);
 }
 .side-count {
   margin-left: auto;
@@ -863,8 +861,8 @@ function dismissResume(): void {
 }
 .side-link-session {
   margin-top: 0.35rem;
-  border-color: rgba(237, 61, 74, 0.18);
-  background: rgba(237, 61, 74, 0.05);
+  border-color: var(--rule-strong);
+  background: var(--discrepancia-wash);
 }
 .side-link-session .side-stage {
   margin-left: auto;
@@ -878,8 +876,7 @@ function dismissResume(): void {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--color-signal);
-  box-shadow: 0 0 10px rgba(237, 61, 74, 0.9);
+  background: var(--discrepancia);
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -966,7 +963,6 @@ function dismissResume(): void {
 }
 .engine-state[data-tone="ok"] .engine-dot {
   background: var(--color-success);
-  box-shadow: 0 0 8px rgba(61, 220, 151, 0.8);
 }
 .engine-state[data-tone="live"] .engine-dot {
   background: var(--color-warning);
@@ -1002,8 +998,7 @@ function dismissResume(): void {
   min-height: var(--header-height);
   padding: 0.65rem var(--space-6);
   border-bottom: 1px solid var(--color-line);
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(18px);
+  background: var(--surface);
 }
 .demo-open-btn {
   min-height: 36px;
@@ -1089,15 +1084,15 @@ function dismissResume(): void {
   gap: var(--space-3);
   margin-bottom: var(--space-4);
   padding: 0.65rem 0.85rem;
-  border: 1px solid rgba(91, 124, 255, 0.24);
-  border-left: 2px solid var(--color-brand);
-  border-radius: var(--radius-sm);
-  background: rgba(91, 124, 255, 0.055);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--hipotesis);
+  border-radius: var(--r-2);
+  background: var(--hipotesis-wash);
 }
 .resume-icon {
   display: grid;
   place-items: center;
-  color: var(--color-brand-light);
+  color: var(--hipotesis);
 }
 .resume-banner p {
   margin: 0;

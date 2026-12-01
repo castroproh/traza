@@ -87,6 +87,9 @@
   --r-1: 3px;
   --r-2: 6px;
 
+  /* Shell */
+  --sidebar-width: 215px;
+
   /* Alias de tokens heredados → nueva paleta */
   --color-bg: var(--paper);
   --color-bg-deep: var(--paper-2);
