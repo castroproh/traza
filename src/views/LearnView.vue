@@ -3,6 +3,7 @@ import { ref, computed } from "vue";
 import { getAllLessons, registerLesson } from "../content/lessons";
 import { lesson01 } from "../content/lessons/0.1";
 import LessonPlayer from "../components/lesson/LessonPlayer.vue";
+import { plural } from "../ui/copy.es";
 
 // Register lessons
 registerLesson(lesson01);
@@ -92,7 +93,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
                 <span class="level-number">Nivel {{ level }}</span>
                 <h2>{{ levelLabels[level] || `Nivel ${level}` }}</h2>
               </div>
-              <span class="level-count">{{ lessonsByLevel[level]?.length || 0 }} lecciones</span>
+              <span class="level-count">{{ plural(lessonsByLevel[level]?.length || 0, "lección", "lecciones") }}</span>
             </header>
             <div class="lesson-grid">
               <article
@@ -122,15 +123,10 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
         </template>
         </nav>
 
-        <section class="future-topics" aria-labelledby="future-topics-title">
-          <div>
-            <h3 id="future-topics-title">Temas que vendrán</h3>
-            <p>Son parte del recorrido previsto, pero todavía no se pueden abrir.</p>
-          </div>
-          <ul>
-            <li v-for="topic in futureTopics" :key="topic"><span aria-hidden="true">·</span>{{ topic }}<small>Aún no disponible</small></li>
-          </ul>
-        </section>
+        <p class="future-topics" id="future-topics-title">
+          <span class="future-topics__label">Temas que vendrán:</span>
+          {{ futureTopics.join(" · ") }} <span class="future-topics__note">Aún no disponible</span>
+        </p>
       </section>
 
       <aside class="supplementary-practice">
@@ -522,6 +518,75 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   .supplementary-practice {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+.lesson-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.lesson-card {
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  background: transparent;
+}
+.lesson-card:last-child {
+  border-bottom: 0;
+}
+.lesson-card-link {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-2);
+}
+.lesson-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+}
+.lesson-card h3 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--fs-18);
+}
+.lesson-desc {
+  display: none;
+}
+.lesson-card-footer {
+  flex: 0 0 auto;
+}
+.lesson-concept-badge {
+  color: var(--ink-3);
+}
+.future-topics {
+  display: block;
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.future-topics__label {
+  font-family: var(--font-code);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  margin-right: var(--sp-2);
+}
+.future-topics__note {
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .lesson-card-link {
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+  }
+  .lesson-card h3 {
+    flex-basis: 100%;
   }
 }
 </style>

@@ -28,6 +28,7 @@ const allLessons = getAllLessons();
 const totalLessons = allLessons.length;
 const completedCount = computed(() => completedLessons.value.length);
 const progressPercent = computed(() => totalLessons > 0 ? Math.round((completedCount.value / totalLessons) * 100) : 0);
+const hasAnyProgress = computed(() => completedCount.value > 0 || session.value !== null);
 
 const lessonsByLevel = computed(() => {
   const grouped: Record<number, typeof allLessons> = {};
@@ -123,7 +124,10 @@ function isLessonCompleted(lessonId: string): boolean {
 
     <section class="progress-overview" aria-labelledby="overview-title">
       <h2 id="overview-title">Resumen global</h2>
-      <div class="overview-cards">
+      <div v-if="!hasAnyProgress" class="empty-state">
+        <p>Aún no hay progreso guardado. Completa una lección o abre una práctica PACT y aquí verás tus datos reales.</p>
+      </div>
+      <div v-else class="overview-cards">
         <article class="overview-card">
           <div class="card-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -164,7 +168,7 @@ function isLessonCompleted(lessonId: string): boolean {
           </div>
         </article>
       </div>
-      <div class="progress-bar-large" role="progressbar" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
+      <div v-if="hasAnyProgress" class="progress-bar-large" role="progressbar" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
         <div class="progress-fill-large" :style="{ width: progressPercent + '%' }"></div>
       </div>
     </section>
@@ -695,5 +699,12 @@ function isLessonCompleted(lessonId: string): boolean {
     flex-direction: column;
     align-items: flex-start;
   }
+}
+.empty-state {
+  padding: var(--sp-6);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  text-align: center;
 }
 </style>

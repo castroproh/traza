@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
 import { usePact } from "./composables/usePact";
 import { useTraceEngine } from "./composables/useTraceEngine";
 import { getExercise, microtestExerciseId } from "./domain/exercises";
@@ -18,6 +18,8 @@ import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
 import DemoTour from "./components/DemoTour.vue";
 import OnboardingCoach from "./components/OnboardingCoach.vue";
+import { copy } from "./ui/copy.es";
+import type { SourceRunReceipt } from "./engine/messages";
 
 type Screen = "home" | "learn" | "experiment" | "progress" | "session";
 
@@ -105,6 +107,17 @@ const pendingPatternName = computed(
 );
 const activePatternAccent = computed(() => patternVisual.value?.accent ?? "var(--color-brand)");
 const firstProgramCode = 'print("Hola mundo")';
+const homeRun = shallowRef<SourceRunReceipt | null>(null);
+const homeOutput = computed(() => homeRun.value?.result.output ?? "");
+
+async function runHomeDemo(): Promise<void> {
+  const receipt = await engine.runSource({
+    activityId: "home:demo",
+    codeVersion: 1,
+    source: firstProgramCode,
+  });
+  if (receipt) homeRun.value = receipt;
+}
 const activePracticeIntro = computed(() => {
   const introductions: Record<string, string> = {
     RANGE: "Un rango genera una secuencia de números. Observa cuál aparece primero y en qué punto deja de repetir.",
@@ -382,7 +395,7 @@ function dismissResume(): void {
           </span>
           <span class="brand-copy">
             <strong>TRAZA</strong>
-            <span>laboratorio de lectura</span>
+            <span>{{ copy.brandSubtitle }}</span>
           </span>
         </button>
 
@@ -522,21 +535,18 @@ function dismissResume(): void {
         <section v-if="screen === 'home'" class="view view-home" aria-labelledby="home-title">
           <div class="home-hero">
             <div class="hero-copy">
-              <p class="eyebrow">Un laboratorio para aprender paso a paso</p>
-              <h1 id="home-title">Tu primer programa empieza <em>aquí.</em></h1>
-              <p class="hero-lead">
-                Python es un lenguaje para darle instrucciones a la computadora. No necesitas experiencia:
-                empezaremos mostrando un mensaje y veremos juntos qué sucede.
-              </p>
+              <p class="eyebrow">{{ copy.home.eyebrow }}</p>
+              <h1 id="home-title">{{ copy.home.title }}</h1>
+              <p class="hero-lead">{{ copy.home.subtitle }}</p>
               <div class="hero-actions">
-                <button type="button" class="btn btn-primary btn-lg" @click="handleNav('learn')">
-                  Empezar a aprender
+                <button type="button" class="btn btn-primary btn-lg" @click="handleNav('experiment')">
+                  {{ copy.home.primary }}
                   <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>
                 </button>
-                <button type="button" class="btn btn-ghost btn-lg" @click="handleNav('experiment')">
-                  Ir a Experimentar
+                <button type="button" class="btn btn-ghost btn-lg" @click="handleNav('learn')">
+                  {{ copy.home.secondary }}
                 </button>
               </div>
             </div>
@@ -550,8 +560,19 @@ function dismissResume(): void {
                   :show-copy="false"
                 />
                 <div class="hero-console" aria-label="Resultado del programa">
-                  <span class="hero-console-label">Lo que muestra</span>
-                  <code>Hola mundo</code>
+                  <span class="hero-console-label">{{ copy.home.demoResultLabel }}</span>
+                  <code v-if="homeOutput">{{ homeOutput }}</code>
+                  <template v-else>
+                    <span class="hero-console-hint">{{ copy.home.demoHint }}</span>
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      :disabled="engine.status.value === 'running' || engine.status.value === 'loading'"
+                      @click="runHomeDemo"
+                    >
+                      {{ engine.status.value === 'running' ? copy.home.demoRunning : copy.home.demoRun }}
+                    </button>
+                  </template>
                 </div>
               </div>
             </div>
@@ -1184,6 +1205,25 @@ function dismissResume(): void {
 }
 .hero-console code {
   color: var(--actual);
+}
+.hero-console-hint {
+  color: var(--color-muted);
+}
+.hero-copy {
+  animation: rise-in var(--dur-slow) var(--ease-enter) both;
+}
+.hero-visual {
+  animation: rise-in var(--dur-slow) var(--ease-enter) 80ms both;
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .hero-console-arrow {
   color: var(--discrepancia);

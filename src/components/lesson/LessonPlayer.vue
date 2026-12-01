@@ -6,6 +6,7 @@ import { LESSON_PHASES, type LessonDefinition, type LessonPhase } from "../../co
 import type { ExecutionResult } from "../../domain/types";
 import type { SourceRunReceipt } from "../../engine/messages";
 import { describeProgramError } from "../../engine/errors";
+import { copy } from "../../ui/copy.es";
 
 interface Props { lessonId: string }
 const props = defineProps<Props>();
@@ -295,7 +296,7 @@ onMounted(() => { void loadLesson(); });
               <span v-else-if="item.index === currentPhaseIndex" class="phase-dot"></span>
               <span v-else class="phase-number">{{ item.index + 1 }}</span>
             </span>
-            <span class="phase-label">{{ item.phase }}</span>
+            <span class="phase-label">{{ copy.lessonPhases[item.phase] ?? item.phase }}</span>
           </button>
           <span v-if="item.index < phases.length - 1" class="phase-connector" :class="{ completed: phaseCompleted[item.phase] ?? false }" aria-hidden="true"></span>
         </li>

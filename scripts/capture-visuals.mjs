@@ -27,7 +27,8 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 const THEME = process.env.THEME === "dark" ? "dark" : "light";
-const screenshotsDir = join(root, "screenshots", "before", THEME);
+const STAGE = process.env.STAGE === "after" ? "after" : "before";
+const screenshotsDir = join(root, "screenshots", STAGE, THEME);
 mkdirSync(screenshotsDir, { recursive: true });
 
 const PORT = 4173;
@@ -92,7 +93,7 @@ async function navigateScreen(page, screenName, isResponsive) {
       await page.waitForTimeout(350);
     }
   }
-  await page.locator(`.side-nav button.side-link:has-text("${screenName}")`).click();
+  await page.locator(`.topnav .nav-item:has-text("${screenName}")`).click();
   await page.waitForTimeout(400);
 }
 

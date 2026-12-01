@@ -202,6 +202,7 @@ function cancelExecution(): void {
         >
           Cargar ejemplo
         </button>
+        <p class="load-hint">Elige un ejemplo para cargarlo en el editor; si prefieres, escribe tu propio código.</p>
       </div>
     </header>
 
@@ -261,6 +262,9 @@ function cancelExecution(): void {
       </aside>
 
       <main class="experiment-main">
+        <div v-if="!output && status !== 'running'" class="empty-state">
+          <p>Escribe código a la izquierda y pulsa Ejecutar (Ctrl+Enter) para ver aquí el resultado real de Python.</p>
+        </div>
         <ConsoleView
           :key="codeVersion"
           :output="output"
@@ -298,8 +302,8 @@ function cancelExecution(): void {
       </main>
     </div>
 
-    <details class="pact-practices">
-      <summary>Prácticas guiadas PACT para profundizar</summary>
+    <section class="pact-practices">
+      <summary class="pact-practices__summary">Prácticas guiadas PACT para profundizar</summary>
       <div class="pact-practices-intro">
         <h2>¿Ya probaste tus primeras instrucciones?</h2>
         <p>
@@ -322,7 +326,7 @@ function cancelExecution(): void {
           </button>
         </article>
       </div>
-    </details>
+    </section>
   </div>
 </template>
 
@@ -637,7 +641,40 @@ function cancelExecution(): void {
   }
   
   .sidebar-section:first-child {
-    grid-column: span 1;
+    position: static;
+  }
+}
+
+.pact-practices__summary {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--color-line);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
+  list-style: none;
+}
+.pact-practices__summary::-webkit-details-marker {
+  display: none;
+}
+.load-hint {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+.empty-state {
+  padding: var(--sp-6);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .run-area {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    background: var(--surface);
+    padding: var(--sp-3) 0;
   }
 }
 </style>
