@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { computed } from "vue";
 import { usePact } from "../composables/usePact";
 import { PACT_STAGE_PRESENTATION } from "../components/patternMeta";
 import { getAllLessons } from "../content/lessons";
@@ -9,26 +9,8 @@ const pact = usePact();
 const session = pact.session;
 const stage = pact.stage;
 
-const completedLessons = ref<string[]>([]);
-
-onMounted(() => {
-  // Load persisted progress
-  const saved = localStorage.getItem("traza2-progress");
-  if (saved) {
-    try {
-      const data = JSON.parse(saved);
-      completedLessons.value = data.completedLessons || [];
-    } catch {
-      // Ignore invalid data
-    }
-  }
-});
-
 const allLessons = getAllLessons();
-const totalLessons = allLessons.length;
-const completedCount = computed(() => completedLessons.value.length);
-const progressPercent = computed(() => totalLessons > 0 ? Math.round((completedCount.value / totalLessons) * 100) : 0);
-const hasAnyProgress = computed(() => completedCount.value > 0 || session.value !== null);
+const hasAnyProgress = computed(() => session.value !== null);
 
 const lessonsByLevel = computed(() => {
   const grouped: Record<number, typeof allLessons> = {};
@@ -69,7 +51,6 @@ const pactProgressPercent = computed(() => {
 
 function exportProgress(): void {
   const data = {
-    completedLessons: completedLessons.value,
     pactSession: session.value ? {
       patternId: session.value.patternId,
       stage: session.value.stage,
@@ -87,21 +68,6 @@ function exportProgress(): void {
 }
 
 // Methods for template
-function levelPercent(level: number): number {
-  const lessons = lessonsByLevel.value[level] || [];
-  if (lessons.length === 0) return 0;
-  const completed = lessons.filter(l => completedLessons.value.includes(l.id)).length;
-  return Math.round((completed / lessons.length) * 100);
-}
-
-function levelCompleted(level: number): number {
-  const lessons = lessonsByLevel.value[level] || [];
-  return lessons.filter(l => completedLessons.value.includes(l.id)).length;
-}
-
-function isLessonCompleted(lessonId: string): boolean {
-  return completedLessons.value.includes(lessonId);
-}
 </script>
 
 <template>
@@ -131,21 +97,6 @@ function isLessonCompleted(lessonId: string): boolean {
         <article class="overview-card">
           <div class="card-icon" aria-hidden="true">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-          </div>
-          <div class="card-content">
-            <strong>{{ completedCount }} / {{ totalLessons }}</strong>
-            <span>Lecciones completadas</span>
-          </div>
-        </article>
-        <article class="overview-card">
-          <div class="card-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
@@ -155,21 +106,6 @@ function isLessonCompleted(lessonId: string): boolean {
             <span>{{ hasPactSession ? `Sesión PACT · ${currentStage}` : "Aún no hay recorrido PACT" }}</span>
           </div>
         </article>
-        <article class="overview-card">
-          <div class="card-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-          </div>
-          <div class="card-content">
-            <strong>{{ progressPercent }}%</strong>
-            <span>Progreso total</span>
-          </div>
-        </article>
-      </div>
-      <div v-if="hasAnyProgress" class="progress-bar-large" role="progressbar" :aria-valuenow="progressPercent" aria-valuemin="0" aria-valuemax="100">
-        <div class="progress-fill-large" :style="{ width: progressPercent + '%' }"></div>
       </div>
     </section>
 
@@ -187,10 +123,7 @@ function isLessonCompleted(lessonId: string): boolean {
               <h3>{{ levelLabels[level] || `Nivel ${level}` }}</h3>
             </div>
             <div class="level-progress-mini">
-              <div class="mini-bar" role="progressbar" :aria-valuenow="levelPercent(level)" aria-valuemin="0" aria-valuemax="100">
-                <div class="mini-fill" :style="{ width: levelPercent(level) + '%' }"></div>
-              </div>
-              <span class="mini-text">{{ levelCompleted(level) }} / {{ lessonsByLevel[level]?.length || 0 }}</span>
+              <span class="mini-text">{{ lessonsByLevel[level]?.length || 0 }} lecciones</span>
             </div>
           </header>
           <ul class="lesson-list">
@@ -198,13 +131,9 @@ function isLessonCompleted(lessonId: string): boolean {
               v-for="lesson in lessonsByLevel[level]" 
               :key="lesson.id"
               class="lesson-item"
-              :class="{ completed: isLessonCompleted(lesson.id) }"
             >
               <span class="lesson-status" aria-hidden="true">
-                <svg v-if="isLessonCompleted(lesson.id)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span v-else class="lesson-number">{{ lesson.id }}</span>
+                <span class="lesson-number">{{ lesson.id }}</span>
               </span>
               <div class="lesson-info">
                 <span class="lesson-title">{{ lesson.title }}</span>
