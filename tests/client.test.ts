@@ -3,6 +3,7 @@ import { EngineError, TraceEngineClient, type WorkerLike } from "../src/engine/c
 import { describeError, describeProgramError } from "../src/engine/errors";
 import { isWorkerRequest, type WorkerRequest, type WorkerResponse } from "../src/engine/messages";
 import type { ExecutionResult } from "../src/domain/types";
+import { TRACE_LIMITS } from "../src/domain/limits";
 
 class FakeWorker implements WorkerLike {
   posted: WorkerRequest[] = [];
@@ -35,6 +36,9 @@ describe("mensajes tipados", () => {
   it("reconoce solicitudes válidas y rechaza el resto", () => {
     expect(isWorkerRequest({ type: "init" })).toBe(true);
     expect(isWorkerRequest({ type: "run", requestId: 1, exerciseId: "suma-1-3" })).toBe(true);
+    expect(isWorkerRequest({ type: "run-source", requestId: 2, activityId: "lesson:0.1:execute", codeVersion: 1, source: 'print("Hola mundo")' })).toBe(true);
+    expect(isWorkerRequest({ type: "run-source", requestId: 2, activityId: "", codeVersion: 1, source: "x" })).toBe(false);
+    expect(isWorkerRequest({ type: "run-source", requestId: 2, activityId: "lesson:0.1:execute", codeVersion: 0, source: "x" })).toBe(false);
     expect(isWorkerRequest({ type: "run", requestId: 0, exerciseId: "suma-1-3" })).toBe(false);
     expect(isWorkerRequest({ type: "run", requestId: Number.MAX_SAFE_INTEGER + 1, exerciseId: "suma-1-3" })).toBe(false);
     expect(isWorkerRequest({ type: "run" })).toBe(false);
@@ -79,6 +83,56 @@ describe("TraceEngineClient", () => {
     expect(request).toEqual({ type: "run", requestId: 1, exerciseId: "suma-1-3" });
     workers[0]?.reply({ type: "result", requestId: 1, result: okResult });
     await expect(pending).resolves.toEqual(okResult);
+  });
+
+  it("envía la fuente exacta con actividad y versión y valida el recibo correlacionado", async () => {
+    const client = new TraceEngineClient(factory);
+    const input = { activityId: "lesson:0.1:execute", codeVersion: 3, source: 'print("Hola mundo")' };
+    const pending = client.runSource(input);
+    workers[0]?.reply({ type: "status", status: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    const request = workers[0]?.posted.find((message) => message.type === "run-source");
+    expect(request).toEqual({ type: "run-source", requestId: 1, ...input });
+    workers[0]?.reply({ type: "source-result", requestId: 1, ...input, result: { ...okResult, output: "Hola mundo\n" } });
+    await expect(pending).resolves.toEqual({ ...input, requestId: 1, result: { ...okResult, output: "Hola mundo\n" } });
+  });
+
+  it("rechaza un recibo que pertenece a otra versión de código", async () => {
+    const client = new TraceEngineClient(factory);
+    const input = { activityId: "lesson:0.1:check", codeVersion: 2, source: 'print("Mi nombre es Ana")' };
+    const pending = client.runSource(input);
+    const assertion = expect(pending).rejects.toMatchObject({ kind: "run", message: /no corresponde/ });
+    workers[0]?.reply({ type: "status", status: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    workers[0]?.reply({ type: "source-result", requestId: 1, ...input, codeVersion: 1, result: okResult });
+    await assertion;
+    expect(workers[0]?.terminated).toBe(true);
+  });
+
+  it("rechaza código demasiado grande antes de crear el Worker", async () => {
+    const client = new TraceEngineClient(factory);
+    await expect(client.runSource({
+      activityId: "experiment:workspace",
+      codeVersion: 1,
+      source: "x".repeat(TRACE_LIMITS.maxSourceBytes + 1),
+    })).rejects.toMatchObject({ kind: "run", message: /16 KiB/ });
+    expect(workers).toHaveLength(0);
+  });
+
+  it("termina y permite reintentar una fuente cuyo Worker supera el timeout", async () => {
+    const client = new TraceEngineClient(factory, { runTimeoutMs: 1000 });
+    const pending = client.runSource({ activityId: "experiment:workspace", codeVersion: 1, source: "while True: pass" });
+    const assertion = expect(pending).rejects.toMatchObject({ kind: "timeout" });
+    workers[0]?.reply({ type: "status", status: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(1001);
+    await assertion;
+    expect(workers[0]?.terminated).toBe(true);
+    const retry = client.runSource({ activityId: "experiment:workspace", codeVersion: 1, source: 'print("otra vez")' });
+    workers[1]?.reply({ type: "status", status: "ready" });
+    await vi.advanceTimersByTimeAsync(0);
+    workers[1]?.reply({ type: "source-result", requestId: 2, activityId: "experiment:workspace", codeVersion: 1, source: 'print("otra vez")', result: okResult });
+    await expect(retry).resolves.toMatchObject({ requestId: 2, result: okResult });
   });
 
   it("rechaza si falla la inicialización y permite reintentar con un Worker nuevo", async () => {

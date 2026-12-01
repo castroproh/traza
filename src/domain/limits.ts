@@ -7,6 +7,10 @@
  * acotan el coste, no garantizan aislamiento.
  */
 export const TRACE_LIMITS = {
+  /** Máximo de código fuente aceptado por ejecución (bytes UTF-8). */
+  maxSourceBytes: 16_384,
+  /** Máximo de salida stdout retenida por ejecución (bytes UTF-8). */
+  maxOutputBytes: 65_536,
   /** Máximo de eventos (snapshots) que se devuelven al navegador. */
   maxSnapshots: 2000,
   /** Tiempo máximo de una ejecución antes de terminar el Worker. */

@@ -30,8 +30,9 @@ booleano real y devuelve el mismo valor. La rama ejecutada se determina
 comparando la siguiente linea observada con los rangos reales del AST; si no
 puede determinarse, se informa "none" y no se inventa una rama.
 
-Alcance: solo ejecuta ejercicios controlados de la lista blanca. NO es un
-sandbox de seguridad (ver docs/SEGURIDAD.md).
+Alcance: TRAZA aplica límites de fuente, salida y trazas para uso educativo.
+Pyodide/Worker no es un sandbox de seguridad para ejecutar código hostil
+(ver docs/SEGURIDAD.md).
 """
 
 import ast
@@ -44,6 +45,8 @@ from contextlib import redirect_stdout
 
 FILENAME = "<traza>"
 MAX_SNAPSHOTS = 2000
+MAX_SOURCE_BYTES = 16_384
+MAX_OUTPUT_BYTES = 65_536
 MAX_CALL_DEPTH = 8
 MAX_CALLS = 200
 MAX_STR = 200
@@ -57,6 +60,29 @@ SAFE_BUILTINS = {"print": print, "range": range}
 
 class TraceLimitError(Exception):
     """Se supero el limite de eventos, llamadas o profundidad."""
+
+
+class OutputLimitError(Exception):
+    """La salida del programa supero el limite de bytes permitido."""
+
+
+class LimitedStringIO(io.StringIO):
+    """Búfer de stdout con límite aplicado antes de almacenar cada escritura."""
+
+    def __init__(self, max_bytes):
+        super().__init__()
+        self.max_bytes = max_bytes
+        self.written_bytes = 0
+
+    def write(self, text):
+        remaining = self.max_bytes - self.written_bytes
+        if len(text) > remaining:
+            raise OutputLimitError("La salida supero el limite de 64 KiB")
+        encoded_bytes = len(text.encode("utf-8"))
+        if encoded_bytes > remaining:
+            raise OutputLimitError("La salida supero el limite de 64 KiB")
+        self.written_bytes += encoded_bytes
+        return super().write(text)
 
 
 def normalize(value, depth=0):
@@ -395,14 +421,29 @@ class Tracer:
         return self.local_trace
 
 
+def _error_line(exc):
+    """Última línea del código del estudiante en la traza del error."""
+    tb = exc.__traceback__
+    line = None
+    while tb is not None:
+        if tb.tb_frame.f_code.co_filename == FILENAME:
+            line = tb.tb_lineno
+        tb = tb.tb_next
+    return line
+
+
 def run_traced(source):
     """Ejecuta `source` con seguimiento y devuelve un JSON (str)."""
     snapshots = []
     output = ""
     error = None
+    error_kind = None
+    error_line = None
     started = time.perf_counter()
     tracer = None
     try:
+        if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
+            raise TraceLimitError("El codigo supera el limite de 16 KiB")
         tree = ast.parse(source, FILENAME)
         loops = find_loops(tree)
         conditions = find_conditionals(tree, source)
@@ -413,7 +454,7 @@ def run_traced(source):
             "__name__": "__traza__",
             "__traza_cond__": make_condition_recorder(tracer),
         }
-        buffer = io.StringIO()
+        buffer = LimitedStringIO(MAX_OUTPUT_BYTES)
         previous = sys.gettrace()
         try:
             with redirect_stdout(buffer):
@@ -426,17 +467,25 @@ def run_traced(source):
             output = buffer.getvalue()
     except SyntaxError as exc:
         error = "SyntaxError: %s (linea %s)" % (exc.msg, exc.lineno)
-    except TraceLimitError as exc:
+        error_kind = "syntax"
+        error_line = exc.lineno
+    except (TraceLimitError, OutputLimitError) as exc:
         error = "TraceLimitError: %s" % exc
+        error_kind = "resource"
     except Exception as exc:  # noqa: BLE001 - se informa al estudiante
         error = "%s: %s" % (type(exc).__name__, exc)
+        error_kind = "runtime"
+        error_line = _error_line(exc)
     if tracer is not None:
         snapshots = tracer.snapshots
-    return json.dumps(
-        {
-            "output": output,
-            "snapshots": snapshots,
-            "error": error,
-            "pythonMs": round((time.perf_counter() - started) * 1000, 3),
-        }
-    )
+    result = {
+        "output": output,
+        "snapshots": snapshots,
+        "error": error,
+        "pythonMs": round((time.perf_counter() - started) * 1000, 3),
+    }
+    if error is not None:
+        result["errorKind"] = error_kind
+        if error_line is not None:
+            result["errorLine"] = error_line
+    return json.dumps(result)

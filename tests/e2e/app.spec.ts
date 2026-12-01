@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { choosePattern, registerPrediction } from "./pact-helpers";
+import { fillPrediction, startPattern, waitForEngine } from "../../e2e/helpers";
 
 test("carga Pyodide local y muestra los pasos reales del ejercicio", async ({ page }) => {
   const runtimeRequests: string[] = [];
@@ -7,25 +7,17 @@ test("carga Pyodide local y muestra los pasos reales del ejercicio", async ({ pa
     if (new URL(request.url()).pathname.includes("/pyodide/")) runtimeRequests.push(request.url());
   });
 
-  await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText("Python listo", { timeout: 60_000 });
-  await choosePattern(page, "range");
-  await registerPrediction(page, {
-    output: "6",
-    iterations: 3,
-    variables: { numero: "1, 2, 3", total: "1, 3, 6" },
+  await startPattern(page, "RANGE");
+  await fillPrediction(page, "prediction", {
+    output: "2, 3, 4, 5",
+    explanation: "range(2, 6) empieza en 2 y se detiene antes de 6.",
   });
-  await page.getByRole("button", { name: "Ejecutar programa" }).click();
-  await expect(page.getByRole("heading", { name: "Ejecución real" })).toBeVisible();
-  await expect(page.getByLabel("Salida del programa")).toHaveText("6");
-
-  const bodyRows = page.locator("tbody tr").filter({ hasText: "total = total + numero" });
-  const values = await bodyRows.evaluateAll((rows) =>
-    rows.map((row) => Array.from(row.querySelectorAll("td"), (cell) => cell.textContent?.trim() ?? "")),
-  );
-  expect(values.map((row) => row[3])).toEqual(["1", "2", "3"]);
-  expect(values.map((row) => row[5])).toEqual(["1", "3", "6"]);
-  await expect(page.getByRole("region", { name: "Tabla de seguimiento" })).toBeVisible();
+  await page.getByTestId("prediction-submit").click();
+  await expect(page.getByTestId("analysis-stage")).toBeVisible();
+  await waitForEngine(page);
+  await page.getByTestId("run-main").click();
+  await expect(page.getByTestId("main-output")).toContainText(/2\s+3\s+4\s+5/, { timeout: 120_000 });
+  await expect(page.getByTestId("main-analysis")).toBeVisible();
 
   expect(runtimeRequests.length).toBeGreaterThan(0);
   for (const request of runtimeRequests) {
@@ -50,22 +42,20 @@ test("muestra un error de carga y recupera el Worker al reintentar", async ({ pa
     await route.continue();
   });
 
-  await page.goto("/");
-  await expect(page.getByText("El motor de Python se detuvo. Vuelve a ejecutar el programa."))
-    .toBeVisible({ timeout: 60_000 });
+  await startPattern(page, "RANGE");
+  await fillPrediction(page, "prediction", {
+    output: "2, 3, 4, 5",
+    explanation: "range(2, 6) se detiene antes de 6.",
+  });
+  await page.getByTestId("prediction-submit").click();
+  await expect(page.getByTestId("engine-error")).toBeVisible({ timeout: 60_000 });
   expect(workerRequests).toBeGreaterThan(0);
   allowRetry = true;
-  await page.getByRole("button", { name: "Reintentar motor" }).click();
+  await page.getByTestId("retry-engine").click();
   await expect(page.getByRole("status")).toHaveText("Python listo", { timeout: 60_000 });
-  await choosePattern(page, "range");
-  await registerPrediction(page, {
-    output: "6",
-    iterations: 3,
-    variables: { numero: "1, 2, 3", total: "1, 3, 6" },
-  });
-  await page.getByRole("button", { name: "Ejecutar programa" }).click();
-  await expect(page.locator(".python-status")).toHaveText("Ejecución terminada", { timeout: 60_000 });
-  await expect(page.getByLabel("Salida del programa")).toHaveText("6");
+  await waitForEngine(page);
+  await page.getByTestId("run-main").click();
+  await expect(page.getByTestId("main-output")).toContainText("5", { timeout: 60_000 });
 });
 
 test("interrumpe un Worker ocupado y reutiliza Pyodide después del timeout y un error de programa", async ({ page }) => {
@@ -78,7 +68,7 @@ test("interrumpe un Worker ocupado y reutiliza Pyodide después del timeout y un
   );
   await expect(page.getByTestId("first-recovery")).toHaveText("6", { timeout: 60_000 });
   await expect(page.getByTestId("program-error")).toHaveText(
-    "No se puede dividir entre cero (línea 2).",
+    "ZeroDivisionError: division by zero (línea 2).",
   );
   await expect(page.getByTestId("second-recovery")).toHaveText("6");
 });

@@ -8,6 +8,7 @@ describe("normalizeValue", () => {
     expect(normalizeValue(true)).toBe(true);
     expect(normalizeValue(null)).toBeNull();
   });
+  
 
   it("marca como no compatibles NaN, Infinity, undefined, funciones y símbolos", () => {
     for (const bad of [NaN, Infinity, -Infinity, undefined, () => 1, Symbol("x")]) {

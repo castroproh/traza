@@ -14,7 +14,9 @@ export type E2EPattern = keyof typeof START_BUTTONS;
 
 export async function startPattern(page: Page, pattern: E2EPattern): Promise<void> {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Elige un patrón para comenzar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Tu primer programa empieza/ })).toBeVisible();
+  await page.getByRole("button", { name: "Experimentar", exact: true }).click();
+  await page.locator(".pact-practices > summary").click();
   await page.getByTestId(START_BUTTONS[pattern]).click();
   await expect(page.getByTestId("prediction-stage")).toBeVisible();
 }
@@ -85,7 +87,7 @@ export async function submitRangeMainPrediction(page: Page): Promise<void> {
     iterations: "1, 2, 3, 4",
   });
   await page.getByTestId("prediction-submit").click();
-  await expect(page.getByTestId("analysis-stage")).toBeVisible();
+  await expect(page.getByTestId("analysis-summary-range-principal")).toBeVisible();
 }
 
 export async function submitAccumulatorMainPrediction(page: Page): Promise<void> {
@@ -96,7 +98,26 @@ export async function submitAccumulatorMainPrediction(page: Page): Promise<void>
     iterations: "1, 2, 3",
   });
   await page.getByTestId("prediction-submit").click();
-  await expect(page.getByTestId("analysis-stage")).toBeVisible();
+  // Debug: check what test-ids are in the DOM
+  const testIds = await page.evaluate(() => {
+    const elements = document.querySelectorAll('[data-testid]');
+    return Array.from(elements).map(el => el.getAttribute('data-testid'));
+  });
+  console.log('Test IDs in DOM after click:', testIds);
+  // Debug: check main content
+  const mainContent = await page.evaluate(() => {
+    const main = document.querySelector('main.page');
+    return main ? main.innerHTML.substring(0, 2000) : 'no main';
+  });
+  console.log('Main content:', mainContent);
+  // Debug: check for analysis-summary element
+  const analysisElements = await page.evaluate(() => {
+    const elements = document.querySelectorAll('.analysis-summary, [class*="analysis"]');
+    return Array.from(elements).map(el => ({ class: el.className, testid: el.getAttribute('data-testid') }));
+  });
+  console.log('Analysis elements:', analysisElements);
+  // Wait for stage transition to analysis
+  await page.waitForSelector('[data-testid="analysis-summary-suma-1-3"]', { state: 'visible', timeout: 10000 });
 }
 
 export async function chooseContrastOption(page: Page, name: string): Promise<void> {

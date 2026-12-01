@@ -13,13 +13,32 @@ for (const viewport of VIEWPORTS) {
   }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Elige un patrón para comenzar" })).toBeVisible();
-    await expect(page.getByTestId("start-range")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Tu primer programa empieza/ })).toBeVisible();
 
     const overflowStart = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflowStart).toBeLessThanOrEqual(1);
+
+    if (viewport.width <= 1024) await page.getByRole("button", { name: "Abrir menú" }).click();
+    await page.getByRole("button", { name: "Aprender", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Aprende Python desde cero" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tu primera instrucción", exact: true })).toBeVisible();
+    await expect(page.getByText("100%", { exact: true })).toHaveCount(0);
+    const overflowLearn = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflowLearn).toBeLessThanOrEqual(1);
+
+    await page.getByRole("button", { name: "Ver prácticas complementarias" }).click();
+    await expect(page.getByRole("heading", { name: "Laboratorio libre" })).toBeVisible();
+    await page.locator(".pact-practices > summary").click();
+    await expect(page.getByTestId("start-range")).toBeVisible();
+
+    const overflowExperiment = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflowExperiment).toBeLessThanOrEqual(1);
 
     await page.getByTestId("start-range").click();
     await expect(page.getByTestId("prediction-stage")).toBeVisible();

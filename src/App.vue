@@ -1,652 +1,1863 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import AnalysisSummary from "./components/AnalysisSummary.vue";
-import DiagnosticPanel from "./components/DiagnosticPanel.vue";
-import PredictionForm from "./components/PredictionForm.vue";
-import TraceTable from "./components/TraceTable.vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { usePact } from "./composables/usePact";
 import { useTraceEngine } from "./composables/useTraceEngine";
-import { buildBankExportJson } from "./domain/diagnosis/export";
-import { evidenceStateLabel } from "./domain/pact/summary";
+import { getExercise, microtestExerciseId } from "./domain/exercises";
 import { PATTERNS, type DiagnosisPatternId } from "./domain/diagnosis/hypotheses";
-import { getExercise, microtestExerciseId, type ExerciseId } from "./domain/exercises";
-import type { PredictionInput, PactStage } from "./domain/pact/types";
+import type { PredictionInput } from "./domain/pact/types";
+import { PATTERN_PRESENTATION, PACT_STAGE_PRESENTATION } from "./components/patternMeta";
+import PredictionForm from "./components/PredictionForm.vue";
+import AnalysisSummary from "./components/AnalysisSummary.vue";
+import DiagnosticPanel from "./components/DiagnosticPanel.vue";
+import PACTProgress from "./components/PACTProgress.vue";
+import TransferStage from "./components/TransferStage.vue";
+import CompletionSummary from "./components/CompletionSummary.vue";
+import CodeWindow from "./components/CodeWindow.vue";
+import LearnView from "./views/LearnView.vue";
+import ExperimentView from "./views/ExperimentView.vue";
+import ProgressView from "./views/ProgressView.vue";
+
+type Screen = "home" | "learn" | "experiment" | "progress" | "session";
 
 const pact = usePact();
 const engine = useTraceEngine();
 
+const screen = ref<Screen>(pact.session.value ? "session" : "home");
+const mobileNavOpen = ref(false);
+const showResume = ref(pact.resumed.value);
+const pendingPattern = ref<DiagnosisPatternId | null>(null);
+
 const session = pact.session;
 const stage = pact.stage;
-const summary = pact.summary;
-const mainDefinition = pact.mainExercise;
-const transferDefinition = pact.transferExercise;
-
-const lastRunExerciseId = ref<ExerciseId | null>(null);
-const runningKind = ref<"main" | "contrast" | "transfer" | null>(null);
-const bankJson = computed(() => buildBankExportJson());
-
+const pattern = computed(() =>
+  session.value ? PATTERNS.find((item) => item.id === session.value?.patternId) ?? null : null,
+);
+const patternVisual = computed(() =>
+  pattern.value ? PATTERN_PRESENTATION[pattern.value.id as DiagnosisPatternId] : null,
+);
+const mainExercise = pact.mainExercise;
+const transferExercise = pact.transferExercise;
 const mainCode = computed(() =>
-  mainDefinition.value ? getExercise(mainDefinition.value.exerciseId)?.code ?? "" : "",
+  mainExercise.value ? getExercise(mainExercise.value.exerciseId)?.code ?? "" : "",
 );
 const transferCode = computed(() =>
-  transferDefinition.value ? getExercise(transferDefinition.value.exerciseId)?.code ?? "" : "",
+  transferExercise.value ? getExercise(transferExercise.value.exerciseId)?.code ?? "" : "",
 );
 
-const liveMainResult = computed(() =>
-  lastRunExerciseId.value !== null && lastRunExerciseId.value === session.value?.mainExerciseId
-    ? engine.result.value
-    : null,
+const stagePresentation = computed(
+  () =>
+    PACT_STAGE_PRESENTATION.find((item) => item.id === stage.value) ?? PACT_STAGE_PRESENTATION[0],
 );
-const liveTransferResult = computed(() =>
-  lastRunExerciseId.value !== null && lastRunExerciseId.value === session.value?.transfer?.exerciseId
-    ? engine.result.value
-    : null,
+const stageIndex = computed(() =>
+  PACT_STAGE_PRESENTATION.findIndex((item) => item.id === stage.value),
+);
+const stageNumber = computed(() =>
+  stage.value === "completed" ? "05" : String(Math.max(stageIndex.value + 1, 1)).padStart(2, "0"),
 );
 
-const busy = computed(() => engine.status.value === "running" || engine.status.value === "loading");
-const canRun = computed(() => !busy.value);
+const summary = pact.summary;
+const exportJson = computed(() => pact.exportJson());
+const hasSession = computed(() => session.value !== null);
+const sessionWarning = computed(() => pact.loadMessage.value);
+const patternIdLabel = computed(() => pattern.value?.id ?? "TRAZA");
+const pendingPatternName = computed(
+  () => PATTERNS.find((item) => item.id === pendingPattern.value)?.name ?? "",
+);
+const activePatternAccent = computed(() => patternVisual.value?.accent ?? "var(--color-brand)");
+const firstProgramCode = 'print("Hola mundo")';
+const activePracticeIntro = computed(() => {
+  const introductions: Record<string, string> = {
+    RANGE: "Un rango genera una secuencia de números. Observa cuál aparece primero y en qué punto deja de repetir.",
+    ACUMULADORES: "Un acumulador guarda un total. En cada vuelta, Python usa el valor anterior para actualizarlo.",
+    CONDICIONALES: "Una condición es una pregunta que puede responderse sí o no. Python comprueba la respuesta y elige qué instrucciones ejecutar.",
+    FUNCIONES: "Una función es un grupo de instrucciones con nombre. Puede recibir datos y devolver un resultado para usarlo después.",
+  };
+  return introductions[pattern.value?.id ?? ""] ?? "Lee el ejemplo y sigue las instrucciones paso a paso.";
+});
 
-const engineStatusText = computed(() => {
-  switch (engine.status.value) {
-    case "idle":
-    case "loading":
-      return "Cargando Python…";
-    case "ready":
-      return "Python listo";
-    case "running":
-      return "Ejecutando en Python…";
-    case "success":
-      return "Ejecución terminada";
-    case "error":
-      return "Hubo un problema con el motor";
+watch(
+  () => pact.session.value?.stage,
+  (next) => {
+    if (next) screen.value = "session";
+  },
+);
+watch(
+  () => pact.resumed.value,
+  (next) => {
+    if (next) showResume.value = true;
+  },
+);
+
+function setScreen(next: Screen): void {
+  screen.value = next;
+  mobileNavOpen.value = false;
+}
+
+function handleNav(target: "home" | "learn" | "experiment" | "progress" | "session"): void {
+  if (target === "session") {
+    setScreen("session");
+    return;
   }
-});
+  setScreen(target);
+}
 
-const stageOrder = ["prediction", "analysis", "contrast", "transfer"] as const;
-const stageCopy: Record<Exclude<PactStage, "completed">, { purpose: string; instruction: string }> = {
-  prediction: {
-    purpose: "Anticipa qué hará el programa antes de ejecutarlo.",
-    instruction: "Escribe tu resultado, tu razonamiento y tu confianza. La predicción se guarda tal como la envíes.",
-  },
-  analysis: {
-    purpose: "Ejecuta el programa real y compara lo observado con tu predicción.",
-    instruction: "Ejecuta cuando estés listo. Después revisa la salida, las iteraciones y el primer punto de divergencia.",
-  },
-  contrast: {
-    purpose: "Distingue explicaciones rivales con micropruebas ejecutadas de verdad.",
-    instruction: "Responde cada microprueba y compruébala con Python. La evidencia puede apoyar, contradecir o quedar insuficiente.",
-  },
-  transfer: {
-    purpose: "Aplica el concepto en un ejercicio nuevo, sin pistas.",
-    instruction: "Predice, ejecuta y compara. Un acierto aislado no se interpreta como dominio consolidado.",
-  },
-};
-
-const stepper = computed(() => {
-  const current = stage.value === "completed" ? stageOrder.length : stageOrder.indexOf(stage.value as (typeof stageOrder)[number]);
-  return stageOrder.map((item, index) => ({
-    id: item,
-    label: item === "prediction" ? "Predicción" : item === "analysis" ? "Análisis" : item === "contrast" ? "Contraste" : "Transferencia",
-    state: index < current ? "done" : index === current ? "current" : "pending",
-  }));
-});
-
-const activeStageCopy = computed(() =>
-  stage.value && stage.value !== "completed" ? stageCopy[stage.value] : null,
-);
-
-const patternButtonIds: Record<DiagnosisPatternId, string> = {
-  RANGE: "start-range",
-  ACUMULADORES: "start-accumulators",
-  CONDICIONALES: "start-condicionales",
-  FUNCIONES: "start-funciones",
-};
-
-const patternButtonLabels: Record<DiagnosisPatternId, string> = {
-  RANGE: "Comenzar con range()",
-  ACUMULADORES: "Comenzar con acumuladores",
-  CONDICIONALES: "Comenzar con condicionales",
-  FUNCIONES: "Comenzar con funciones",
-};
-
-function startPattern(patternId: DiagnosisPatternId): void {
-  lastRunExerciseId.value = null;
+function performStartSession(patternId: DiagnosisPatternId): void {
   pact.startSession(patternId);
+  showResume.value = false;
+  pendingPattern.value = null;
+  setScreen("session");
 }
 
-function restartSession(): void {
-  lastRunExerciseId.value = null;
-  pact.restartSession();
+function startSession(patternId: DiagnosisPatternId): void {
+  if (session.value && session.value.stage !== "completed") {
+    pendingPattern.value = patternId;
+    return;
+  }
+  performStartSession(patternId);
 }
 
-function discardSaved(): void {
-  lastRunExerciseId.value = null;
-  pact.discardSavedSession();
+function confirmPendingSession(): void {
+  if (pendingPattern.value) performStartSession(pendingPattern.value);
 }
 
-async function runExercise(id: ExerciseId, kind: "main" | "contrast" | "transfer") {
-  runningKind.value = kind;
-  try {
-    return await engine.run(id);
-  } finally {
-    runningKind.value = null;
+function cancelPendingSession(): void {
+  pendingPattern.value = null;
+}
+
+function handleBeforeUnload(event: BeforeUnloadEvent): void {
+  if (session.value && session.value.stage !== "completed") {
+    event.preventDefault();
+    event.returnValue = "";
   }
 }
 
-async function runMain(): Promise<void> {
-  const current = session.value;
-  if (!current || current.stage !== "analysis" || !current.prediction || current.analysis) return;
-  const result = await runExercise(current.mainExerciseId, "main");
-  if (!result) return;
-  lastRunExerciseId.value = current.mainExerciseId;
-  if (result.success) pact.recordMainAnalysis(result);
-}
+onMounted(() => window.addEventListener("beforeunload", handleBeforeUnload));
+onUnmounted(() => window.removeEventListener("beforeunload", handleBeforeUnload));
 
-async function runContrast(microtestId: string, response: string): Promise<void> {
-  const current = session.value;
-  if (!current || current.stage !== "contrast") return;
-  const result = await runExercise(microtestExerciseId(microtestId), "contrast");
-  if (!result?.success) return;
-  pact.answerContrast({ microtestId, response, observedOutput: result.output });
-}
-
-async function runTransfer(): Promise<void> {
-  const current = session.value;
-  const transfer = current?.transfer;
-  if (!current || current.stage !== "transfer" || !transfer?.prediction || transfer.analysis) return;
-  const result = await runExercise(transfer.exerciseId, "transfer");
-  if (!result) return;
-  lastRunExerciseId.value = transfer.exerciseId;
-  if (result.success) pact.recordTransferResult(result);
-}
-
-function submitMainPrediction(input: PredictionInput): void {
+function handleSubmitPrediction(input: PredictionInput): void {
   pact.submitMainPrediction(input);
+  showResume.value = false;
 }
 
-function submitTransferPrediction(input: PredictionInput): void {
+async function handleRunMain(): Promise<void> {
+  const exercise = mainExercise.value;
+  if (!exercise || !session.value) return;
+  const result = await engine.run(exercise.exerciseId);
+  if (!result) return;
+  if (pact.stage.value === "analysis" && !pact.session.value?.analysis) {
+    pact.recordMainAnalysis(result);
+  }
+}
+
+async function handleRetrace(): Promise<void> {
+  const exercise = mainExercise.value;
+  if (!exercise) return;
+  await engine.run(exercise.exerciseId);
+}
+
+async function handleContrastCheck(microtestId: string, response: string): Promise<void> {
+  const result = await engine.run(microtestExerciseId(microtestId));
+  if (!result) return;
+  pact.answerContrast({
+    microtestId,
+    response,
+    observedOutput: result.output,
+  });
+  if (!result.success) engine.clearProgramError();
+}
+
+function handleFinishContrast(): void {
+  pact.finishContrast();
+}
+
+function handleTransferPredict(input: PredictionInput): void {
   pact.submitTransferPrediction(input);
 }
 
-function exportSession(): void {
-  const json = pact.exportJson();
-  const current = session.value;
-  if (!json || !current) return;
-  const blob = new Blob([json], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `traza-${current.patternId.toLowerCase()}-${current.sessionId.slice(-8)}.json`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+async function handleRunTransfer(): Promise<void> {
+  const exercise = transferExercise.value;
+  if (!exercise) return;
+  const result = await engine.run(exercise.exerciseId);
+  if (!result) return;
+  if (pact.session.value?.transfer && !pact.session.value.transfer.analysis) {
+    pact.recordTransferResult(result);
+  }
+  if (!result.success) engine.clearProgramError();
 }
 
-function formatState(value: string): string {
-  if (value === "supported") return "apoyada";
-  if (value === "contradicted") return "contradicha";
-  return "sin resolver";
+function handleCompleteSession(): void {
+  pact.finishSession();
 }
+
+function handleRetryEngine(): void {
+  void engine.initialize();
+}
+
+function handleRestartEngine(): void {
+  engine.restart();
+}
+
+function handleRestartSession(): void {
+  pact.restartSession();
+  showResume.value = false;
+  setScreen("session");
+}
+
+function handleBackToPatterns(): void {
+  pact.discardSavedSession();
+  showResume.value = false;
+  setScreen("home");
+}
+
+function handleChangePattern(): void {
+  setScreen("experiment");
+}
+
+function dismissResume(): void {
+  showResume.value = false;
+}
+
 </script>
 
 <template>
-  <main class="page">
-    <header class="masthead">
-      <div>
-        <h1>TRAZA</h1>
-        <p class="tagline">Laboratorio de diagnóstico contrastivo del razonamiento algorítmico</p>
-      </div>
-      <span class="version">0.8.0 · PACT</span>
-    </header>
+  <div class="app-shell" :class="{ 'nav-open': mobileNavOpen }">
+    <div v-if="mobileNavOpen" class="nav-scrim" aria-hidden="true" @click="mobileNavOpen = false"></div>
 
-    <p v-if="pact.persistenceWarning.value" class="alert" role="alert" data-testid="persistence-warning">
-      {{ pact.persistenceWarning.value }}
-    </p>
-    <p v-if="pact.error.value" class="alert" role="alert" data-testid="action-error">{{ pact.error.value }}</p>
-
-    <section v-if="!session" class="start" aria-labelledby="inicio">
-      <h2 id="inicio">Elige un patrón para comenzar</h2>
-      <p class="hint">
-        El recorrido tiene cuatro etapas conectadas: predices, ejecutas Python de verdad, contrastas
-        explicaciones rivales y aplicas el concepto en un ejercicio nuevo.
-      </p>
-
-      <p v-if="pact.loadMessage.value" class="alert warn" role="alert" data-testid="session-warning">
-        {{ pact.loadMessage.value }}
-        <button type="button" class="btn btn-small" data-testid="discard-session" @click="discardSaved">
-          Descartar la sesión guardada
-        </button>
-      </p>
-
-      <div class="pattern-cards">
-        <article v-for="pattern in PATTERNS" :key="pattern.id" class="pattern-card">
-          <h3>{{ pattern.name }}</h3>
-          <p>{{ pattern.concept }}</p>
-          <p class="muted">{{ pattern.description }}</p>
-          <button
-            type="button"
-            class="btn btn-primary"
-            :data-testid="patternButtonIds[pattern.id as DiagnosisPatternId]"
-            @click="startPattern(pattern.id as DiagnosisPatternId)"
-          >
-            {{ patternButtonLabels[pattern.id as DiagnosisPatternId] }}
-          </button>
-        </article>
-      </div>
-
-      <details class="technical">
-        <summary>Vista técnica y banco de micropruebas</summary>
-        <p>
-          El instrumento es determinista y no usa IA generativa. Las micropruebas se ejecutan desde una
-          lista blanca del Worker; nunca se envía código libre a Python.
+    <div v-if="pendingPattern" class="modal-scrim" @click.self="cancelPendingSession">
+      <div
+        class="session-guard"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="session-guard-title"
+        aria-describedby="session-guard-description"
+        data-testid="session-guard-dialog"
+      >
+        <div class="guard-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </div>
+        <h2 id="session-guard-title">Reemplazar la sesión en curso</h2>
+        <p id="session-guard-description">
+          Tienes una sesión de <strong>{{ pattern?.name ?? patternIdLabel }}</strong> en la etapa
+          <strong>{{ stagePresentation.label.toLowerCase() }}</strong>. Si continúas, el progreso
+          actual se reemplaza por una nueva sesión de
+          <strong>{{ pendingPatternName }}</strong>.
         </p>
-        <pre class="json-block" aria-label="Banco de micropruebas en JSON">{{ bankJson }}</pre>
-      </details>
-    </section>
+        <div class="guard-actions">
+          <button type="button" class="btn btn-secondary" data-testid="session-guard-cancel" @click="cancelPendingSession">
+            Cancelar y conservar
+          </button>
+          <button type="button" class="btn btn-signal" data-testid="session-guard-confirm" @click="confirmPendingSession">
+            Comenzar otra sesión
+          </button>
+        </div>
+      </div>
+    </div>
 
-    <template v-else>
-      <p v-if="pact.resumed.value" class="alert ok" role="status" data-testid="resume-banner">
-        Sesión recuperada. Continúas en la etapa «{{ stage }}». Tus respuestas anteriores se conservan.
-      </p>
-      <p v-if="pact.loadMessage.value" class="alert warn" role="alert" data-testid="session-warning">
-        {{ pact.loadMessage.value }}
-      </p>
+    <aside class="app-sidebar" :class="{ open: mobileNavOpen }" aria-label="Navegación principal">
+      <div class="sidebar-top">
+        <button class="brand" type="button" aria-label="Ir al inicio de TRAZA" @click="handleNav('home')">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <rect width="32" height="32" rx="8" fill="currentColor" opacity="0.15" />
+              <path d="M7 16.5 12.6 22 25 9.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M7 9.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.45" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>TRAZA</strong>
+            <span>laboratorio de lectura</span>
+          </span>
+        </button>
+        <button class="nav-close" type="button" aria-label="Cerrar menú" @click="mobileNavOpen = false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
 
-      <nav class="stepper" aria-label="Etapas del recorrido PACT" data-testid="stepper">
-        <ol>
-          <li v-for="item in stepper" :key="item.id" :class="`step-${item.state}`" :data-testid="`stage-${item.id}`">
-            <span class="step-number" aria-hidden="true">{{ item.state === "done" ? "✓" : stepper.indexOf(item) + 1 }}</span>
-            <span class="step-label">{{ item.label }}</span>
-            <span class="sr-only">{{ item.state === "current" ? "etapa actual" : item.state === "done" ? "completada" : "pendiente" }}</span>
-          </li>
-          <li v-if="stage === 'completed'" class="step-done" data-testid="stage-completed">
-            <span class="step-number" aria-hidden="true">✓</span>
-            <span class="step-label">Completado</span>
-          </li>
-        </ol>
+      <nav class="side-nav" aria-label="Secciones principales">
+        <p class="side-label">Explorar</p>
+        <button type="button" class="side-link" :class="{ active: screen === 'home' }" @click="handleNav('home')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+          </svg>
+          Inicio
+        </button>
+        <button type="button" class="side-link" :class="{ active: screen === 'learn' }" @click="handleNav('learn')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M2 3l6.5 6.5a8.5 8.5 0 0 1 4 13.5M19 21l-6.5-6.5a8.5 8.5 0 0 1-4-13.5" />
+            <line x1="12" y1="12" x2="12.01" y2="12.01" />
+          </svg>
+          Aprender
+        </button>
+        <button type="button" class="side-link" :class="{ active: screen === 'experiment' }" @click="handleNav('experiment')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M10 2v2" />
+            <path d="M14 2v2" />
+            <path d="M2 18h20" />
+            <path d="M6 6h.01" />
+            <path d="M18 14h.01" />
+            <path d="M14 10h.01" />
+            <path d="M6 14h.01" />
+            <path d="M18 6h.01" />
+            <path d="M2 12h20" />
+            <path d="M6 10h.01" />
+            <path d="M14 6h.01" />
+            <path d="M10 14h.01" />
+            <path d="M2 6h20" />
+          </svg>
+          Experimentar
+        </button>
+        <button type="button" class="side-link" :class="{ active: screen === 'progress' }" @click="handleNav('progress')">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+          </svg>
+          Mi Progreso
+        </button>
+
+        <button
+          v-if="hasSession"
+          type="button"
+          class="side-link side-link-session"
+          :class="{ active: screen === 'session' }"
+          @click="handleNav('session')"
+        >
+          <span class="live-dot" aria-hidden="true"></span>
+          Sesión activa
+          <span class="side-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
+        </button>
       </nav>
 
-      <div v-if="activeStageCopy" class="stage-intro">
-        <h2>{{ stepper.find((item) => item.state === "current")?.label }}</h2>
-        <p><strong>Propósito:</strong> {{ activeStageCopy.purpose }}</p>
-        <p class="hint">{{ activeStageCopy.instruction }}</p>
-      </div>
-
-      <!-- ------------------------------------------------------ PREDICCIÓN -->
-      <section v-if="stage === 'prediction'" class="block" aria-labelledby="prediccion" data-testid="prediction-stage">
-        <div v-if="mainDefinition" class="exercise-card">
-          <h2 id="prediccion">{{ mainDefinition.title }}</h2>
-          <p>{{ mainDefinition.purpose }}</p>
-          <pre class="code" aria-label="Código del ejercicio (solo lectura)"><code><span
-              v-for="(text, i) in mainCode.split('\n')" :key="i" class="code-line"><span class="ln">{{ i + 1 }}</span>{{ text }}
-            </span></code></pre>
-          <PredictionForm
-            :exercise="mainDefinition"
-            test-id-prefix="prediction"
-            submit-label="Guardar predicción y continuar al análisis"
-            @submit="submitMainPrediction"
-          />
+      <div class="sidebar-foot">
+        <div
+          class="engine-state"
+          role="status"
+          aria-live="polite"
+          :data-tone="engine.status.value === 'error' ? 'danger' : engine.status.value === 'ready' || engine.status.value === 'success' ? 'ok' : 'live'"
+        >
+          <span class="engine-dot" aria-hidden="true"></span>
+          <span>
+            {{
+              engine.status.value === "loading"
+                ? "Cargando Python"
+                : engine.status.value === "running"
+                  ? "Ejecutando"
+                  : engine.status.value === "error"
+                    ? "Motor con error"
+                    : engine.status.value === "ready" || engine.status.value === "success"
+                      ? "Python listo"
+                      : "Motor en espera"
+            }}
+          </span>
         </div>
-      </section>
+        <p>Todo ocurre en tu navegador. Sin cuentas ni servidores.</p>
+      </div>
+    </aside>
 
-      <!-- --------------------------------------------------------- ANÁLISIS -->
-      <section v-else-if="stage === 'analysis'" class="block" aria-labelledby="analisis" data-testid="analysis-stage">
-        <div v-if="mainDefinition" class="exercise-card">
-          <h2 id="analisis">{{ mainDefinition.title }}</h2>
-          <pre class="code" aria-label="Código del ejercicio (solo lectura)"><code><span
-              v-for="(text, i) in mainCode.split('\n')" :key="i" class="code-line"><span class="ln">{{ i + 1 }}</span>{{ text }}
-            </span></code></pre>
+    <div class="app-frame">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button class="menu-button" type="button" aria-label="Abrir menú" @click="mobileNavOpen = true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <div class="breadcrumbs" aria-label="Ubicación">
+            <span class="crumb-root">TRAZA</span>
+            <span class="crumb-sep" aria-hidden="true">/</span>
+            <span class="crumb">
+              {{
+                screen === "home"
+                  ? "Inicio"
+                  : screen === "learn"
+                    ? "Aprender"
+                    : screen === "experiment"
+                      ? "Experimentar"
+                      : screen === "progress"
+                        ? "Mi Progreso"
+                        : screen === "session"
+                          ? patternIdLabel
+                          : "Inicio"
+              }}
+            </span>
+            <template v-if="screen === 'session' && stage">
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <span class="crumb crumb-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
+            </template>
+          </div>
+        </div>
 
-          <PredictionForm :exercise="mainDefinition" :prediction="session.prediction" test-id-prefix="prediction" />
+        <div class="topbar-actions">
+          <button
+            v-if="hasSession && screen !== 'session'"
+            type="button"
+            class="btn btn-primary btn-sm"
+            @click="handleNav('session')"
+          >
+            Continuar sesión
+            <svg class="btn-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </button>
+          <span v-if="screen === 'session' && session" class="session-code">{{ session.sessionId.slice(-6) }}</span>
+        </div>
+      </header>
 
-          <div v-if="!session.analysis" class="run-panel">
-            <button
-              type="button"
-              class="btn btn-primary"
-              :disabled="!canRun || runningKind === 'main'"
-              data-testid="run-main"
-              @click="runMain"
-            >
-              {{ busy ? "Espera a que Python esté listo…" : "Ejecutar programa" }}
-            </button>
-            <p :class="`status s-${engine.status.value}`" role="status" aria-live="polite">
-              <span class="dot" aria-hidden="true"></span>{{ engineStatusText }}
-            </p>
+      <main class="app-main">
+        <div v-if="sessionWarning" class="alert alert-warning session-warning" role="alert" data-testid="session-warning">
+          <svg class="alert-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div class="alert-content">
+            <p class="alert-title">No se pudo recuperar la sesión guardada</p>
+            <p class="alert-message">{{ sessionWarning }}</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-testid="discard-session" @click="handleBackToPatterns">
+            Descartar sesión
+          </button>
+        </div>
+
+        <div v-if="showResume && hasSession && screen === 'session'" class="resume-banner" data-testid="resume-banner" role="status">
+          <span class="resume-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+            </svg>
+          </span>
+          <p><strong>Sesión recuperada.</strong> Continúas en la etapa de {{ stagePresentation.label.toLowerCase() }}.</p>
+          <button type="button" class="btn btn-ghost btn-sm" @click="dismissResume">Ocultar</button>
+        </div>
+
+        <div v-if="pact.error.value" class="alert alert-danger app-error" role="alert">
+          <div class="alert-content">{{ pact.error.value }}</div>
+        </div>
+        <div v-if="pact.persistenceWarning.value" class="alert alert-warning app-error" role="status">
+          <div class="alert-content">{{ pact.persistenceWarning.value }}</div>
+        </div>
+
+        <!-- ═══ INICIO ═══════════════════════════════════════════════ -->
+        <section v-if="screen === 'home'" class="view view-home" aria-labelledby="home-title">
+          <div class="home-hero">
+            <div class="hero-copy">
+              <p class="eyebrow">Un laboratorio para aprender paso a paso</p>
+              <h1 id="home-title">Tu primer programa empieza <em>aquí.</em></h1>
+              <p class="hero-lead">
+                Python es un lenguaje para darle instrucciones a la computadora. No necesitas experiencia:
+                empezaremos mostrando un mensaje y veremos juntos qué sucede.
+              </p>
+              <div class="hero-actions">
+                <button type="button" class="btn btn-primary btn-lg" @click="handleNav('learn')">
+                  Empezar a aprender
+                  <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </button>
+                <button type="button" class="btn btn-ghost btn-lg" @click="handleNav('experiment')">
+                  Ir a Experimentar
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <div class="hero-code-card">
+                <CodeWindow
+                  :code="firstProgramCode"
+                  title="mi_primer_programa.py"
+                  hint="Una instrucción que muestra un mensaje."
+                  :show-copy="false"
+                />
+                <div class="hero-console" aria-label="Resultado del programa">
+                  <span class="hero-console-label">Lo que muestra</span>
+                  <code>Hola mundo</code>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <p v-if="engine.errorMessage.value" class="alert" role="alert" data-testid="engine-error">
-            {{ engine.errorMessage.value }}
-            <button type="button" class="btn btn-small" data-testid="retry-engine" @click="engine.restart()">
-              Reintentar motor
-            </button>
-          </p>
+          <section class="home-next-step" aria-labelledby="home-next-title">
+            <div>
+              <p class="eyebrow">Tu recorrido</p>
+              <h2 id="home-next-title">Una idea nueva en cada lección.</h2>
+              <p>Observa el ejemplo, predice qué ocurrirá y ejecútalo para comprobarlo.</p>
+            </div>
+            <button type="button" class="btn btn-primary" @click="handleNav('learn')">Ver mi primera lección</button>
+          </section>
 
-          <template v-if="session.analysis">
-            <pre class="output" aria-label="Salida real del programa" data-testid="main-output"><code>{{ session.analysis.observedOutput || "(el programa no mostró nada)" }}</code></pre>
+          <section v-if="hasSession" class="home-session-resume" aria-label="Sesión PACT en curso">
+            <div>
+              <p class="eyebrow">Práctica avanzada en curso</p>
+              <h2>{{ pattern?.name }}</h2>
+              <p>Puedes continuar donde te quedaste cuando quieras.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" @click="handleNav('session')">Continuar sesión</button>
+          </section>
+        </section>
+
+        <!-- ═══ APRENDER ═════════════════════════════════════════ -->
+        <section v-else-if="screen === 'learn'" class="view view-learn" aria-labelledby="learn-title">
+          <LearnView @open-experiment="handleNav('experiment')" />
+        </section>
+
+        <!-- ═══ EXPERIMENTAR ═══════════════════════════════════ -->
+        <section v-else-if="screen === 'experiment'" class="view view-experiment" aria-labelledby="experiment-title">
+          <ExperimentView @start-pact="startSession" />
+        </section>
+
+        <!-- ═══ MI PROGRESO ═══════════════════════════════════ -->
+        <section v-else-if="screen === 'progress'" class="view view-progress" aria-labelledby="progress-title">
+          <ProgressView />
+        </section>
+
+        <!-- ═══ SESIÓN / WORKSPACE ══════════════════════════════════ -->
+        <section v-else-if="screen === 'session' && session" class="view view-session" aria-labelledby="session-title">
+          <header class="workspace-head" :class="`pattern-${patternVisual?.slug ?? 'range'}`" :style="{ '--pattern-accent': activePatternAccent }">
+            <div class="workspace-title">
+              <p class="eyebrow">Práctica guiada · {{ stage === "completed" ? "Completada" : `Etapa ${stageNumber} de 04` }}</p>
+              <h1 id="session-title">{{ pattern?.name }}</h1>
+              <p class="workspace-sub">
+                {{ stage === "completed" ? "Lectura final de la evidencia registrada." : stagePresentation.description }}
+              </p>
+              <p class="workspace-learning-intro">{{ activePracticeIntro }}</p>
+            </div>
+            <div class="workspace-actions">
+              <span class="stage-pill">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
+              <button type="button" class="btn btn-secondary btn-sm" @click="handleChangePattern">Elegir otra práctica</button>
+              <button v-if="stage !== 'completed'" type="button" class="btn btn-ghost btn-sm" @click="handleRestartSession">Reiniciar</button>
+            </div>
+          </header>
+
+          <PACTProgress v-if="stage && stage !== 'completed'" :stage="stage" class="workspace-stepper" />
+
+          <div class="workspace-body">
+            <div v-if="stage === 'prediction' && mainExercise" class="stage-shell stage-shell-prediction" data-testid="prediction-stage">
+              <div class="prediction-laboratory-layout">
+                <aside class="prediction-code-col">
+                  <div class="lab-col-header">
+                    <span class="file-tag">
+                      <span class="dot" aria-hidden="true"></span>
+                      programa.py
+                    </span>
+                    <span class="badge badge-brand">{{ patternIdLabel }}</span>
+                  </div>
+                  <CodeWindow
+                    :code="mainCode"
+                    title="programa.py"
+                    hint="Lee atentamente cada instrucción antes de predecir."
+                  />
+                  <div class="prediction-guide-card">
+                    <h4>Antes de ejecutar</h4>
+                    <p>{{ mainExercise.purpose }}</p>
+                    <div class="guide-note">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                      </svg>
+                      Escribe lo que crees que pasará. Después verás el resultado real de Python para compararlo.
+                    </div>
+                  </div>
+                </aside>
+
+                <div class="prediction-form-col">
+                  <div class="stage-intro">
+                    <div>
+                      <span class="stage-kicker">Antes de ejecutar</span>
+                      <h2>{{ mainExercise.title }}</h2>
+                    </div>
+                    <span class="stage-hint">Inmutable al enviar</span>
+                  </div>
+                  <PredictionForm
+                    :exercise="mainExercise"
+                    :code="mainCode"
+                    test-id-prefix="prediction"
+                    submit-label="Guardar lo que creo y ejecutar"
+                    @submit="handleSubmitPrediction"
+                  />
+                </div>
+              </div>
+            </div>
 
             <AnalysisSummary
+              v-else-if="stage === 'analysis' && mainExercise && session.prediction"
+              :exercise-id="mainExercise.exerciseId"
+              :title="mainExercise.title"
+              :code="mainCode"
+              :purpose="mainExercise.purpose"
               :prediction="session.prediction"
               :analysis="session.analysis"
-              heading="Comparación con la ejecución real"
-              test-id-prefix="main"
+              :result="engine.result.value"
+              :status="engine.status.value"
+              :engine-error="engine.errorMessage.value"
+              :accent="activePatternAccent"
+              @run="handleRunMain"
+              @complete="pact.goToContrast"
+              @retry-engine="handleRetryEngine"
+              @restart-engine="handleRestartEngine"
+              @retrace="handleRetrace"
             />
 
-            <section v-if="liveMainResult && liveMainResult.snapshots.length" class="trace" aria-labelledby="seguimiento">
-              <h3 id="seguimiento">Seguimiento real de la ejecución</h3>
-              <p class="hint">
-                Cada fila es un paso que Python registró de verdad. «Antes» es el valor antes de la
-                instrucción y «después» al terminar.
-              </p>
-              <TraceTable :snapshots="liveMainResult.snapshots" :code="mainCode" />
-            </section>
-            <p v-else class="hint">
-              La tabla de seguimiento no se conserva al recargar. El resultado y la comparación sí se recuperan.
-            </p>
-
-            <div class="actions">
-              <button type="button" class="btn btn-primary" data-testid="go-contrast" @click="pact.goToContrast()">
-                Continuar al contraste
-              </button>
-            </div>
-          </template>
-        </div>
-      </section>
-
-      <!-- --------------------------------------------------------- CONTRASTE -->
-      <section v-else-if="stage === 'contrast'" class="block" aria-labelledby="contraste" data-testid="contrast-stage-wrap">
-        <h2 id="contraste" class="sr-only">Contraste</h2>
-        <DiagnosticPanel
-          :pattern-name="PATTERNS.find((pattern) => pattern.id === session?.patternId)?.name ?? session?.patternId ?? ''"
-          :hypotheses="pact.hypotheses.value"
-          :selection="pact.selection.value"
-          :microtest="pact.currentMicrotest.value"
-          :contrast="session?.contrast ?? { answers: [], evaluations: [], statuses: {}, unresolved: [], resolved: false, completed: false, completedAt: null }"
-          :can-complete="pact.canCompleteContrast.value"
-          :engine-status="engine.status.value"
-          :engine-error="engine.errorMessage.value"
-          @check="runContrast"
-          @complete="pact.finishContrast()"
-          @retry-engine="engine.restart()"
-        />
-      </section>
-
-      <!-- ----------------------------------------------------- TRANSFERENCIA -->
-      <section v-else-if="stage === 'transfer'" class="block" aria-labelledby="transferencia" data-testid="transfer-stage">
-        <div v-if="transferDefinition && session.transfer" class="exercise-card">
-          <h2 id="transferencia">{{ transferDefinition.title }}</h2>
-          <p>{{ transferDefinition.purpose }}</p>
-          <pre class="code" aria-label="Código de transferencia (solo lectura)"><code><span
-              v-for="(text, i) in transferCode.split('\n')" :key="i" class="code-line"><span class="ln">{{ i + 1 }}</span>{{ text }}
-            </span></code></pre>
-
-          <PredictionForm
-            v-if="!session.transfer.prediction"
-            :exercise="transferDefinition"
-            test-id-prefix="transfer"
-            submit-label="Guardar predicción de transferencia"
-            @submit="submitTransferPrediction"
-          />
-          <PredictionForm
-            v-else
-            :exercise="transferDefinition"
-            :prediction="session.transfer.prediction"
-            test-id-prefix="transfer"
-          />
-
-          <div v-if="session.transfer.prediction && !session.transfer.analysis" class="run-panel">
-            <button
-              type="button"
-              class="btn btn-primary"
-              :disabled="!canRun || runningKind === 'transfer'"
-              data-testid="run-transfer"
-              @click="runTransfer"
-            >
-              {{ busy ? "Espera a que Python esté listo…" : "Ejecutar y comparar" }}
-            </button>
-            <p :class="`status s-${engine.status.value}`" role="status" aria-live="polite">
-              <span class="dot" aria-hidden="true"></span>{{ engineStatusText }}
-            </p>
-          </div>
-
-          <p v-if="engine.errorMessage.value" class="alert" role="alert" data-testid="engine-error">
-            {{ engine.errorMessage.value }}
-            <button type="button" class="btn btn-small" data-testid="retry-engine" @click="engine.restart()">
-              Reintentar motor
-            </button>
-          </p>
-
-          <template v-if="session.transfer.analysis">
-            <pre class="output" aria-label="Salida real de la transferencia" data-testid="transfer-output"><code>{{ session.transfer.analysis.observedOutput || "(el programa no mostró nada)" }}</code></pre>
-            <AnalysisSummary
-              :prediction="session.transfer.prediction"
-              :analysis="session.transfer.analysis"
-              heading="Comparación de la transferencia"
-              test-id-prefix="transfer"
+            <DiagnosticPanel
+              v-else-if="stage === 'contrast'"
+              :pattern-name="pattern?.name ?? ''"
+              :hypotheses="pact.hypotheses.value"
+              :selection="pact.selection.value"
+              :microtest="pact.currentMicrotest.value"
+              :contrast="session.contrast"
+              :can-complete="pact.canCompleteContrast.value"
+              :engine-status="engine.status.value"
+              :engine-error="engine.errorMessage.value"
+              @check="handleContrastCheck"
+              @complete="handleFinishContrast"
+              @retry-engine="handleRetryEngine"
             />
-            <p v-if="session.transfer.evidence" class="transfer-evidence" :class="session.transfer.evidence.correct ? 'ok' : 'warn'" data-testid="transfer-evidence">
-              {{ session.transfer.evidence.note }}
-            </p>
-            <section v-if="liveTransferResult && liveTransferResult.snapshots.length" class="trace" aria-labelledby="seguimiento-transfer">
-              <h3 id="seguimiento-transfer">Seguimiento real de la transferencia</h3>
-              <TraceTable :snapshots="liveTransferResult.snapshots" :code="transferCode" />
-            </section>
-            <div class="actions">
-              <button type="button" class="btn btn-primary" data-testid="complete-session" @click="pact.finishSession()">
-                Finalizar recorrido
-              </button>
-            </div>
-          </template>
-        </div>
-      </section>
 
-      <!-- --------------------------------------------------------- COMPLETADO -->
-      <section v-else-if="stage === 'completed' && summary" class="block" aria-labelledby="resumen" data-testid="session-summary">
-        <h2 id="resumen">Resumen de tu recorrido</h2>
-        <p class="hint">
-          Este resumen distingue observaciones (lo que se registró) de inferencias (lo que la evidencia
-          permite decir). No es una etiqueta sobre ti.
-        </p>
+            <TransferStage
+              v-else-if="stage === 'transfer' && transferExercise"
+              :exercise="transferExercise"
+              :code="transferCode"
+              :prediction="session.transfer?.prediction ?? null"
+              :analysis="session.transfer?.analysis ?? null"
+              :result="engine.result.value"
+              :status="engine.status.value"
+              :engine-error="engine.errorMessage.value"
+              :accent="activePatternAccent"
+              @submit="handleTransferPredict"
+              @run="handleRunTransfer"
+              @complete="handleCompleteSession"
+              @retry-engine="handleRetryEngine"
+            />
 
-        <div class="summary-grid">
-          <article>
-            <h3>Patrón trabajado</h3>
-            <p><strong>{{ summary.patternName }}</strong></p>
-            <p class="muted">{{ summary.patternConcept }}</p>
-          </article>
-          <article>
-            <h3>Predicción inicial</h3>
-            <p v-if="summary.prediction"><code>{{ summary.prediction.expectedOutput }}</code></p>
-            <p v-if="summary.prediction" class="muted">Confianza: {{ summary.prediction.confidence }}/100 (no es calificación)</p>
-          </article>
-          <article>
-            <h3>Resultado de la ejecución</h3>
-            <pre v-if="summary.analysis" class="summary-output">{{ summary.analysis.observedOutput }}</pre>
-          </article>
-        </div>
-
-        <section class="summary-section" aria-labelledby="microresumen">
-          <h3 id="microresumen">Micropruebas y evidencias</h3>
-          <p v-if="summary.microtests.length === 0" class="muted">No se respondieron micropruebas.</p>
-          <ul class="microtest-summary">
-            <li v-for="microtest in summary.microtests" :key="microtest.id">
-              <strong>{{ microtest.objective }}</strong>
-              <p>Tu predicción: <code>{{ microtest.response }}</code> · salida real: <code>{{ microtest.observedOutput || "(sin salida)" }}</code></p>
-              <ul>
-                <li v-for="evaluation in microtest.evaluations" :key="`${microtest.id}-${evaluation.hypothesisId}`">
-                  {{ evaluation.hypothesisTitle }} → {{ evidenceStateLabel(evaluation.state) }}
-                </li>
-              </ul>
-            </li>
-          </ul>
-        </section>
-
-        <section class="summary-section" aria-labelledby="hipresumen">
-          <h3 id="hipresumen">Hipótesis</h3>
-          <table class="summary-table">
-            <thead>
-              <tr><th>Hipótesis</th><th>Estado de la evidencia</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="hypothesis in summary.hypotheses" :key="hypothesis.id">
-                <td>{{ hypothesis.title }} <span class="muted">({{ hypothesis.id }})</span></td>
-                <td><span class="status-badge" :class="`st-${hypothesis.status}`">{{ formatState(hypothesis.status) }}</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="muted">
-            Apoyadas: {{ summary.supported.join(", ") || "ninguna" }} ·
-            Contradichas: {{ summary.contradicted.join(", ") || "ninguna" }} ·
-            Sin resolver: {{ summary.unresolved.join(", ") || "ninguna" }}
-          </p>
-        </section>
-
-        <section v-if="summary.transfer" class="summary-section" aria-labelledby="transresumen">
-          <h3 id="transresumen">Transferencia</h3>
-          <p><strong>{{ summary.transfer.title }}</strong></p>
-          <p v-if="summary.transfer.prediction">Tu predicción: <code>{{ summary.transfer.prediction.expectedOutput }}</code></p>
-          <pre v-if="summary.transfer.analysis" class="summary-output">{{ summary.transfer.analysis.observedOutput }}</pre>
-          <p v-if="summary.transfer.evidenceNote" class="transfer-evidence" data-testid="summary-transfer-evidence">
-            {{ summary.transfer.evidenceNote }}
-          </p>
-        </section>
-
-        <div class="summary-columns">
-          <section class="summary-section">
-            <h3>Observaciones</h3>
-            <ul>
-              <li v-for="(item, index) in summary.observations" :key="`obs-${index}`">{{ item }}</li>
-            </ul>
-          </section>
-          <section class="summary-section">
-            <h3>Inferencias prudentes</h3>
-            <ul>
-              <li v-for="(item, index) in summary.inferences" :key="`inf-${index}`">{{ item }}</li>
-            </ul>
-          </section>
-        </div>
-
-        <section class="summary-section">
-          <h3>Limitaciones de interpretación</h3>
-          <ul>
-            <li v-for="(item, index) in summary.limitations" :key="`lim-${index}`">{{ item }}</li>
-          </ul>
-        </section>
-
-        <div class="actions">
-          <button type="button" class="btn btn-primary" data-testid="export-session" @click="exportSession">
-            Exportar sesión (JSON)
-          </button>
-          <button type="button" class="btn" data-testid="restart-session" @click="restartSession">
-            Iniciar otra sesión
-          </button>
-        </div>
-
-        <details class="technical">
-          <summary>Vista técnica de la sesión</summary>
-          <p>
-            Identificador local no personal: <code>{{ session?.sessionId }}</code> ·
-            Esquema: {{ session.schemaVersion }} · Instrumento: {{ session.instrumentVersion }}
-          </p>
-          <p>
-            La exportación incluye la sesión completa y el resumen, con versión de esquema y sin datos personales.
-          </p>
-          <pre class="json-block" data-testid="session-json">{{ pact.exportJson() }}</pre>
-        </details>
-      </section>
-
-      <section class="block">
-        <details class="technical">
-          <summary>Vista técnica del motor</summary>
-          <p>
-            Estado del motor: <strong>{{ engineStatusText }}</strong>. El Worker ejecuta únicamente
-            identificadores de ejercicios de la lista blanca; un Worker no es un sandbox de seguridad.
-          </p>
-          <div class="actions">
-            <button type="button" class="btn btn-small" data-testid="restart-engine" @click="engine.restart()">
-              Reiniciar motor voluntariamente
-            </button>
-            <button type="button" class="btn btn-small" data-testid="discard-pact" @click="discardSaved">
-              Eliminar sesión local
-            </button>
+            <CompletionSummary
+              v-else-if="stage === 'completed' && summary"
+              :summary="summary"
+              :export-json="exportJson"
+              :session-id="session.sessionId"
+              @back="handleBackToPatterns"
+              @restart="handleRestartSession"
+            />
           </div>
-        </details>
-      </section>
-    </template>
-
-    <footer class="footer">
-      <p>
-        TRAZA 0.8.0 · Sin cuentas, sin ranking y sin recogida de datos personales. La sesión se guarda
-        solo en este navegador.
-      </p>
-    </footer>
-  </main>
+        </section>
+      </main>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.masthead { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
-.version { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
-.start { display: grid; gap: 1rem; }
-.pattern-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
-.pattern-card { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 1rem; display: flex; flex-direction: column; gap: 0.35rem; }
-.pattern-card h3 { margin: 0; font-family: var(--serif); }
-.pattern-card p { margin: 0; }
-.pattern-card .btn { margin-top: auto; align-self: flex-start; }
-.stepper { margin: 1.25rem 0 1.5rem; }
-.stepper ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; margin: 0; padding: 0; }
-.stepper li { display: flex; align-items: center; gap: 0.45rem; padding: 0.5rem 0.55rem; border: 1px solid var(--line); background: var(--surface); color: var(--muted); border-radius: 4px; font-size: 0.92rem; }
-.stepper .step-current { border-color: var(--accent); color: var(--ink); font-weight: 700; background: #eef4fb; }
-.stepper .step-done { color: var(--ok); border-color: #b9d8c4; background: #f3faf5; }
-.step-number { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--line); color: var(--ink); font-size: 0.8rem; font-weight: 700; flex: none; }
-.step-current .step-number { background: var(--accent); color: var(--accent-ink); }
-.step-done .step-number { background: var(--ok); color: #fff; }
-.stage-intro h2 { margin-bottom: 0.25rem; }
-.stage-intro p { margin: 0.25rem 0; }
-.exercise-card { border-top: 1px solid var(--line); padding-top: 1rem; }
-.run-panel { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
-.trace { margin-top: 1rem; }
-.trace h3 { font-family: var(--serif); }
-.transfer-evidence { border-left: 4px solid var(--accent); background: #eef4fb; padding: 0.75rem 1rem; }
-.transfer-evidence.ok { border-left-color: var(--ok); background: #eef7f1; }
-.transfer-evidence.warn { border-left-color: #b26a00; background: #fdf3e3; }
-.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1rem 0; }
-.summary-grid article { border: 1px solid var(--line); background: var(--surface); border-radius: 4px; padding: 0.85rem 1rem; }
-.summary-grid h3 { margin-top: 0; font-family: var(--serif); font-size: 1.05rem; }
-.summary-grid p { margin: 0.25rem 0; }
-.summary-output {
-  font-family: var(--mono);
-  background: #f4f1ea;
-  border-radius: 3px;
-  padding: 0.35rem 0.5rem;
-  margin: 0.35rem 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+/* ═══ Shell ═════════════════════════════════════════════════════ */
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  align-items: start;
 }
-.summary-section { margin: 1.5rem 0; }
-.summary-section h3 { font-family: var(--serif); }
-.summary-table { width: 100%; border-collapse: collapse; background: var(--surface); }
-.summary-table th, .summary-table td { border-bottom: 1px solid var(--line); padding: 0.5rem 0.65rem; text-align: left; }
-.summary-table thead th { background: #f1eee6; }
-.summary-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.25rem; }
-.microtest-summary { padding-left: 1.15rem; }
-.microtest-summary > li { margin-bottom: 0.75rem; }
-.microtest-summary code { font-family: var(--mono); background: #f4f1ea; padding: 0.1rem 0.35rem; }
-.status-badge { display: inline-block; font-size: 0.82rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; }
-.st-supported { background: #e3f3e8; color: var(--ok); }
-.st-contradicted { background: var(--danger-bg); color: var(--danger); }
-.st-insufficient { background: #f1eee6; color: var(--muted); }
-.technical { border-top: 1px dashed var(--line); padding-top: 0.75rem; margin-top: 1rem; }
-.technical summary { cursor: pointer; font-weight: 600; }
-.json-block { font-family: var(--mono); font-size: 0.8rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0.75rem; max-height: 22rem; overflow: auto; white-space: pre-wrap; }
-.footer { border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1rem; color: var(--muted); font-size: 0.9rem; }
-.footer p { margin: 0; }
-@media (max-width: 700px) {
-  .stepper ol { grid-template-columns: repeat(2, 1fr); }
-  .masthead { align-items: flex-start; flex-direction: column; }
+
+.app-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-4);
+  border-right: 1px solid var(--color-line);
+  background:
+    linear-gradient(180deg, rgba(91, 124, 255, 0.045), transparent 22%),
+    rgba(6, 6, 8, 0.92);
+  backdrop-filter: blur(18px);
+  overflow-y: auto;
+  z-index: var(--z-sticky);
 }
-@media (max-width: 480px) {
-  .stepper ol { grid-template-columns: 1fr; }
-  .btn { width: 100%; }
-  .btn-small { width: auto; }
+
+.sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-brand-light);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(91, 124, 255, 0.3);
+  border-radius: 9px;
+  background: rgba(91, 124, 255, 0.08);
+}
+.brand-mark svg {
+  width: 26px;
+  height: 26px;
+}
+.brand-copy {
+  display: grid;
+  gap: 0.1rem;
+  line-height: 1;
+}
+.brand-copy strong {
+  font-family: var(--font-display);
+  font-size: 1.22rem;
+  letter-spacing: 0.09em;
+  color: var(--color-ink);
+}
+.brand-copy span {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.nav-close {
+  display: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+
+.side-label {
+  margin: 0 0 0.4rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--color-muted-light);
+}
+.side-nav {
+  display: grid;
+  gap: 0.18rem;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.side-link svg {
+  flex: 0 0 17px;
+  color: var(--color-muted);
+  transition: color var(--transition-fast);
+}
+.side-link:hover {
+  background: rgba(240, 237, 230, 0.035);
+  color: var(--color-ink);
+}
+.side-link:hover svg {
+  color: var(--color-brand-light);
+}
+.side-link.active {
+  background: linear-gradient(90deg, rgba(91, 124, 255, 0.14), rgba(91, 124, 255, 0.02));
+  border-color: rgba(91, 124, 255, 0.16);
+  color: var(--color-ink);
+}
+.side-link.active svg {
+  color: var(--color-brand-light);
+}
+.side-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-muted-light);
+}
+.side-link-session {
+  margin-top: 0.35rem;
+  border-color: rgba(237, 61, 74, 0.18);
+  background: rgba(237, 61, 74, 0.05);
+}
+.side-link-session .side-stage {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-signal-light);
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-signal);
+  box-shadow: 0 0 10px rgba(237, 61, 74, 0.9);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.side-patterns {
+  display: grid;
+  gap: 0.12rem;
+}
+.side-pattern {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0.4rem 0.55rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.side-pattern:hover {
+  color: var(--color-ink-soft);
+  background: rgba(240, 237, 230, 0.03);
+}
+.side-pattern-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pattern-color);
+  box-shadow: 0 0 8px -1px var(--pattern-color);
+  flex: 0 0 6px;
+}
+.side-pattern-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side-pattern-index,
+.side-pattern-state {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--color-muted-light);
+}
+.side-pattern-state {
+  color: var(--color-success);
+}
+.side-pattern.is-active {
+  color: var(--color-ink);
+  background: var(--pattern-bg);
+}
+.side-pattern.is-done {
+  color: var(--color-ink-soft);
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+.engine-state {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.engine-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-muted);
+}
+.engine-state[data-tone="ok"] {
+  color: var(--color-success);
+}
+.engine-state[data-tone="ok"] .engine-dot {
+  background: var(--color-success);
+  box-shadow: 0 0 8px rgba(61, 220, 151, 0.8);
+}
+.engine-state[data-tone="live"] .engine-dot {
+  background: var(--color-warning);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.engine-state[data-tone="danger"] {
+  color: var(--color-danger);
+}
+.engine-state[data-tone="danger"] .engine-dot {
+  background: var(--color-danger);
+}
+.sidebar-foot p {
+  margin: 0.45rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.55;
+  color: var(--color-muted-light);
+}
+
+.app-frame {
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--header-height);
+  padding: 0.65rem var(--space-6);
+  border-bottom: 1px solid var(--color-line);
+  background: rgba(6, 6, 8, 0.78);
+  backdrop-filter: blur(18px);
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.menu-button {
+  display: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.crumb-root {
+  color: var(--color-muted-light);
+}
+.crumb-sep {
+  color: var(--color-muted-light);
+}
+.crumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb-stage {
+  color: var(--color-signal-light);
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.session-code {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--color-muted-light);
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  padding: 0.22rem 0.4rem;
+}
+
+.app-main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) var(--space-16);
+  min-width: 0;
+}
+
+.session-warning {
+  margin-bottom: var(--space-4);
+}
+.app-error {
+  margin-bottom: var(--space-4);
+}
+.resume-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(91, 124, 255, 0.24);
+  border-left: 2px solid var(--color-brand);
+  border-radius: var(--radius-sm);
+  background: rgba(91, 124, 255, 0.055);
+}
+.resume-icon {
+  display: grid;
+  place-items: center;
+  color: var(--color-brand-light);
+}
+.resume-banner p {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+.resume-banner strong {
+  color: var(--color-ink);
+}
+.resume-banner .btn {
+  margin-left: auto;
+}
+
+/* ═══ Home ═════════════════════════════════════════════════════ */
+.view {
+  min-width: 0;
+}
+.view-home {
+  display: grid;
+  gap: clamp(3rem, 6vw, 6rem);
+}
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: center;
+  padding-top: var(--space-6);
+}
+.hero-copy h1 {
+  margin: 0.7rem 0 0;
+  font-size: clamp(2.6rem, 5.6vw, 5.1rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  max-width: 13ch;
+}
+.hero-copy h1 em {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-signal-light);
+  letter-spacing: -0.02em;
+}
+.hero-lead {
+  max-width: 38rem;
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+  color: var(--color-ink-soft);
+}
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-6);
+}
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-line);
+  max-width: 34rem;
+}
+.hero-stats dt {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-ink);
+  letter-spacing: -0.03em;
+}
+.hero-stats dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.hero-visual {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.hero-code-card {
+  position: relative;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background:
+    radial-gradient(420px 180px at 90% -20%, rgba(91, 124, 255, 0.12), transparent 65%),
+    rgba(255, 255, 255, 0.016);
+  box-shadow: var(--shadow-lg);
+}
+.hero-code-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(180deg, transparent, black 40%, transparent);
+}
+.hero-console {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.26);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+.hero-console-label {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted-light);
+}
+.hero-console code {
+  color: var(--color-brand-light);
+}
+.hero-console-arrow {
+  color: var(--color-signal);
+}
+.hero-glyph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.012);
+}
+.hero-glyph p {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+  color: var(--color-muted);
+}
+
+.home-next-step,
+.home-session-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.home-next-step h2,
+.home-session-resume h2 {
+  margin: 0.25rem 0;
+  font-size: var(--text-xl);
+}
+
+.home-next-step p:not(.eyebrow),
+.home-session-resume p:not(.eyebrow) {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.home-session-resume {
+  border-color: rgba(237, 61, 74, 0.24);
+}
+
+.home-session-resume .eyebrow {
+  margin: 0;
+  color: var(--color-signal-light);
+}
+
+.workspace-learning-intro {
+  max-width: 64ch;
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--pattern-accent);
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.patterns-block {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-line);
+}
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+}
+.header-copy .eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+.header-copy h2 {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+  letter-spacing: -0.03em;
+}
+.header-copy p {
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-soft);
+  max-width: 52rem;
+}
+.section-meta {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.meta-chip {
+  padding: 0.34rem 0.55rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.pattern-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.028), transparent 48%);
+  overflow: hidden;
+  transition: border-color var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
+  isolation: isolate;
+}
+.pattern-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--pattern-color) 42%, transparent);
+  box-shadow: 0 26px 60px -38px var(--pattern-color);
+}
+.pattern-card.completed {
+  border-color: rgba(61, 220, 151, 0.28);
+}
+.pattern-card-glow {
+  position: absolute;
+  top: -40%;
+  right: -20%;
+  width: 60%;
+  height: 70%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pattern-color), transparent 68%);
+  opacity: 0.09;
+  pointer-events: none;
+  z-index: -1;
+}
+.pattern-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pattern-index {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--pattern-color);
+}
+.pattern-badge {
+  padding: 0.22rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--pattern-color) 34%, transparent);
+  border-radius: 2px;
+  background: var(--pattern-bg);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  color: var(--pattern-color);
+}
+.pattern-card-header .badge {
+  margin-left: auto;
+}
+.pattern-glyph-wrap {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+}
+.pattern-card-body {
+  display: grid;
+  gap: 0.45rem;
+}
+.pattern-card-body h3 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.025em;
+}
+.pattern-tagline {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--pattern-color);
+  font-weight: var(--font-weight-medium);
+}
+.pattern-desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-ink-soft);
+}
+.pattern-concept {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0.35rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border-left: 2px solid var(--pattern-color);
+  background: var(--pattern-bg);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--color-ink-soft);
+}
+.pattern-concept strong {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pattern-color);
+}
+.pattern-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+.pattern-tags span {
+  padding: 0.18rem 0.38rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+.pattern-card-footer {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+.pattern-exercises {
+  display: grid;
+  gap: 0.22rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-muted);
+}
+.pattern-exercises span::before {
+  content: "→";
+  margin-right: 0.4rem;
+  color: var(--pattern-color);
+  opacity: 0.7;
+}
+
+.home-method {
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-line);
+}
+.method-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+.method-rail li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-right: 1px solid var(--color-line);
+}
+.method-rail li:last-child {
+  border-right: 0;
+}
+.method-index {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  color: var(--color-signal);
+}
+.method-rail h3 {
+  font-size: var(--text-base);
+}
+.method-rail p {
+  margin: 0.25rem 0 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-relaxed);
+  color: var(--color-muted);
+}
+
+/* ═══ Páginas internas ══════════════════════════════════════════ */
+.page-head {
+  max-width: 58rem;
+  margin-bottom: var(--space-10);
+}
+.page-head h1 {
+  margin: 0.65rem 0 0;
+  font-size: clamp(2.1rem, 4.4vw, 3.7rem);
+  letter-spacing: -0.04em;
+}
+.page-head .lead {
+  margin-top: var(--space-4);
+}
+.view-learn,
+.view-experiment,
+.view-progress {
+  display: grid;
+  gap: var(--space-6);
+  padding-top: var(--space-4);
+}
+
+/* ═══ Workspace / Session ═══════════════════════════════════════════════════ */
+.view-session {
+  display: grid;
+  gap: var(--space-5);
+}
+.workspace-head {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+.workspace-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 76px;
+  height: 1px;
+  background: var(--pattern-accent);
+  box-shadow: 0 0 20px var(--pattern-accent);
+}
+.workspace-title {
+  min-width: 0;
+}
+.workspace-title h1 {
+  margin: 0.45rem 0 0;
+  font-size: clamp(1.7rem, 3.2vw, 2.5rem);
+  letter-spacing: -0.035em;
+}
+.workspace-sub {
+  margin: 0.45rem 0 0;
+  max-width: 44rem;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-muted);
+}
+.workspace-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.stage-pill {
+  padding: 0.28rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--pattern-accent) 36%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--pattern-accent) 9%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pattern-accent);
+}
+.workspace-stepper {
+  padding: var(--space-3) 0 var(--space-2);
+}
+.workspace-body {
+  min-width: 0;
+}
+.stage-shell {
+  display: grid;
+  gap: var(--space-5);
+}
+.prediction-laboratory-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 42%) 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+.prediction-code-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-4);
+}
+.lab-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.file-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-ink-soft);
+}
+.file-tag .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  box-shadow: 0 0 6px var(--color-brand);
+}
+.prediction-guide-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+.prediction-guide-card h4 {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-ink);
+  margin-bottom: var(--space-2);
+}
+.prediction-guide-card p {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  line-height: var(--leading-normal);
+  margin: 0 0 var(--space-3);
+}
+.guide-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #3ddc97;
+  background: rgba(61, 220, 151, 0.08);
+  border: 1px solid rgba(61, 220, 151, 0.2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+.empty-quick-patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+.empty-quick-patterns .btn-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 0.35rem;
+}
+
+/* ═══ Diálogo de protección de sesión ══════════════════════════ */
+.modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(0, 0, 0, 0.66);
+  backdrop-filter: blur(4px);
+}
+.session-guard {
+  width: min(32rem, 100%);
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--color-signal-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-xl);
+}
+.guard-icon {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--radius-md);
+  background: var(--color-signal-soft);
+  color: var(--color-signal-light);
+}
+.session-guard h2 {
+  font-size: var(--text-lg);
+}
+.session-guard p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--color-ink-soft);
+}
+.session-guard strong {
+  color: var(--color-ink);
+}
+.guard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+.method-diagram-block {
+  margin: var(--space-4) 0 var(--space-8);
+}
+.stage-intro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+.stage-intro h2 {
+  margin: 0.35rem 0 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+}
+.stage-intro p {
+  margin: 0.4rem 0 0;
+  max-width: 46rem;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.stage-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--color-signal);
+}
+.stage-hint {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* ═══ Responsive ════════════════════════════════════════════════ */
+@media (max-width: 1180px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+  }
+  .hero-copy h1 {
+    max-width: 16ch;
+  }
+  .hero-visual {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    align-items: start;
+  }
+  .method-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .method-rail li:nth-child(2) {
+    border-right: 0;
+  }
+  .method-rail li:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--color-line);
+  }
+}
+
+@media (max-width: 1024px) {
+  .prediction-laboratory-layout {
+    grid-template-columns: 1fr;
+  }
+  .prediction-code-col {
+    position: static;
+  }
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    height: 100dvh;
+    width: min(86vw, 310px);
+    transform: translateX(-105%);
+    transition: transform var(--transition-base);
+    box-shadow: var(--shadow-xl);
+    z-index: var(--z-modal);
+  }
+  .app-sidebar.open {
+    transform: translateX(0);
+  }
+  .nav-close {
+    display: grid;
+  }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-modal) - 1);
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+  }
+  .menu-button {
+    display: grid;
+  }
+  .app-topbar {
+    padding-inline: var(--space-4);
+  }
+  .pattern-grid {
+    grid-template-columns: 1fr;
+  }
+  .learning-row,
+  .learning-row.reverse {
+    grid-template-columns: 1fr;
+  }
+  .learning-row.reverse .learning-visual {
+    order: 0;
+  }
+  .progress-grid {
+    grid-template-columns: 1fr;
+  }
+  .empty-pattern-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .method-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero-visual {
+    grid-template-columns: 1fr;
+  }
+  .pattern-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-main {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+  .breadcrumbs {
+    font-size: 0.66rem;
+  }
+  .hero-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .method-rail {
+    grid-template-columns: 1fr;
+  }
+  .method-rail li {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .method-rail li:last-child {
+    border-bottom: 0;
+  }
+  .workspace-actions {
+    width: 100%;
+  }
+  .stage-intro {
+    align-items: flex-start;
+  }
+  .learning-exercises {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-actions .session-code {
+    display: none;
+  }
+  .hero-copy h1 {
+    font-size: clamp(2.3rem, 12vw, 3.3rem);
+  }
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .home-next-step,
+  .home-session-resume {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .hero-stats {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
+  .resume-banner {
+    flex-wrap: wrap;
+  }
+  .resume-banner .btn {
+    margin-left: 0;
+  }
+  .pattern-card {
+    padding: var(--space-4);
+  }
+  .empty-pattern-grid {
+    grid-template-columns: 1fr;
+  }
+  .workspace-actions .btn {
+    flex: 1 1 auto;
+  }
 }
 </style>
