@@ -31,11 +31,11 @@ test("CONDICIONALES: recorrido PACT completo con condición and", async ({ page 
   await expect(condition).toContainText("no se ejecutó el if");
 
   // Reproducción paso a paso: se puede retroceder y avanzar sin perder la tabla.
-  await expect(page.getByTestId("trace-position")).toContainText(/Paso \d+ de \d+/);
+  await expect(page.getByTestId("execution-position")).toContainText(/Paso \d+ de \d+/);
   await page.getByTestId("trace-reset").click();
   await expect(page.getByTestId("trace-current")).toContainText("Inicio del programa");
-  await page.getByTestId("trace-next").click();
-  await expect(page.getByTestId("trace-position")).toContainText("Paso 2 de");
+  await page.getByTestId("execution-next").click();
+  await expect(page.getByTestId("execution-position")).toContainText("Paso 2 de");
   await page.getByTestId("trace-show-all").click();
 
   await page.getByTestId("go-contrast").click();

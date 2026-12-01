@@ -1061,7 +1061,7 @@ defineExpose({
 }
 
 .status-pill {
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   padding: 0.1rem 0.35rem;
@@ -1103,7 +1103,7 @@ defineExpose({
 }
 
 .history-label {
-  font-size: 0.65rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
   text-transform: uppercase;
   letter-spacing: 0.05em;

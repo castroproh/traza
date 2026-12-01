@@ -720,7 +720,7 @@ function dismissResume(): void {
 }
 .brand-copy span {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -741,7 +741,7 @@ function dismissResume(): void {
 .side-label {
   margin: 0 0 0.4rem 0.55rem;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.17em;
   text-transform: uppercase;
   color: var(--color-muted-light);
@@ -792,7 +792,7 @@ function dismissResume(): void {
 .side-count {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   color: var(--color-muted-light);
 }
 .side-link-session {
@@ -803,7 +803,7 @@ function dismissResume(): void {
 .side-link-session .side-stage {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-signal-light);
@@ -860,7 +860,7 @@ function dismissResume(): void {
 .side-pattern-state {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   color: var(--color-muted-light);
 }
 .side-pattern-state {
@@ -884,7 +884,7 @@ function dismissResume(): void {
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -962,7 +962,7 @@ function dismissResume(): void {
   gap: 0.45rem;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -988,7 +988,7 @@ function dismissResume(): void {
 }
 .session-code {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   color: var(--color-muted-light);
   border: 1px solid var(--color-line);
@@ -1100,7 +1100,7 @@ function dismissResume(): void {
 .hero-stats dd {
   margin: 0.15rem 0 0;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -1144,7 +1144,7 @@ function dismissResume(): void {
   border-radius: var(--radius-sm);
   background: rgba(0, 0, 0, 0.26);
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
 }
 .hero-console-label {
   letter-spacing: 0.1em;
@@ -1257,7 +1257,7 @@ function dismissResume(): void {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-full);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -1308,7 +1308,7 @@ function dismissResume(): void {
 }
 .pattern-index {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   color: var(--pattern-color);
 }
@@ -1318,7 +1318,7 @@ function dismissResume(): void {
   border-radius: 2px;
   background: var(--pattern-bg);
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.12em;
   color: var(--pattern-color);
@@ -1366,7 +1366,7 @@ function dismissResume(): void {
 }
 .pattern-concept strong {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--pattern-color);
@@ -1382,7 +1382,7 @@ function dismissResume(): void {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-full);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.06em;
   color: var(--color-muted);
 }
@@ -1397,7 +1397,7 @@ function dismissResume(): void {
   display: grid;
   gap: 0.22rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
 }
 .pattern-exercises span::before {
@@ -1432,7 +1432,7 @@ function dismissResume(): void {
 }
 .method-index {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.14em;
   color: var(--color-signal);
 }
@@ -1519,7 +1519,7 @@ function dismissResume(): void {
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--pattern-accent) 9%, transparent);
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--pattern-accent);
@@ -1591,7 +1591,7 @@ function dismissResume(): void {
   align-items: center;
   gap: 0.5rem;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   color: #3ddc97;
   background: rgba(61, 220, 151, 0.08);
   border: 1px solid rgba(61, 220, 151, 0.2);
@@ -1684,7 +1684,7 @@ function dismissResume(): void {
 }
 .stage-kicker {
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--color-signal);
@@ -1694,7 +1694,7 @@ function dismissResume(): void {
   border: 1px solid var(--color-line);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -1799,7 +1799,7 @@ function dismissResume(): void {
     padding: var(--space-4) var(--space-4) var(--space-12);
   }
   .breadcrumbs {
-    font-size: 0.66rem;
+    font-size: var(--text-xs);
   }
   .hero-stats {
     grid-template-columns: 1fr 1fr;

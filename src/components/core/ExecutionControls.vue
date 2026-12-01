@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useId } from "vue";
 
 interface Props {
   totalSteps: number;
@@ -28,6 +28,7 @@ const emit = defineEmits<{
   (e: "speed-change", speed: number): void;
 }>();
 
+const uid = useId();
 const speeds = [2000, 1000, 500, 250, 100] as const;
 const speedLabels: Record<number, string> = {
   2000: "0.25×",
@@ -48,6 +49,11 @@ function handlePlay(): void {
 
 function handlePause(): void {
   emit("pause");
+}
+
+function handleTogglePlay(): void {
+  if (props.isPlaying) handlePause();
+  else handlePlay();
 }
 
 function handleStepBack(): void {
@@ -78,8 +84,10 @@ function handleSpeedChange(event: Event): void {
         class="control-btn control-btn-main"
         :class="{ playing: isPlaying }"
         :aria-label="isPlaying ? 'Pausar' : 'Reproducir'"
+        aria-keyshortcuts="Space"
+        data-testid="execution-play"
         :disabled="totalSteps === 0"
-        @click="isPlaying ? handlePause : handlePlay"
+        @click="handleTogglePlay"
       >
         <svg v-if="!isPlaying" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <polygon points="5 3 19 12 5 21" />
@@ -95,6 +103,8 @@ function handleSpeedChange(event: Event): void {
         class="control-btn"
         :disabled="!canStepBack"
         aria-label="Paso anterior"
+        aria-keyshortcuts="ArrowLeft"
+        data-testid="execution-prev"
         @click="handleStepBack"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -108,6 +118,8 @@ function handleSpeedChange(event: Event): void {
         class="control-btn"
         :disabled="!canStepForward"
         aria-label="Paso siguiente"
+        aria-keyshortcuts="ArrowRight"
+        data-testid="execution-next"
         @click="handleStepForward"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -118,11 +130,12 @@ function handleSpeedChange(event: Event): void {
     </div>
 
     <div class="controls-progress" aria-label="Progreso de ejecución">
-      <label class="sr-only" for="step-slider">Paso actual</label>
+      <label class="sr-only" :for="`${uid}-step-slider`">Paso actual</label>
       <input
-        id="step-slider"
+        :id="`${uid}-step-slider`"
         type="range"
         class="step-slider"
+        data-testid="execution-slider"
         :min="0"
         :max="Math.max(0, totalSteps - 1)"
         :value="currentStep"
@@ -134,16 +147,17 @@ function handleSpeedChange(event: Event): void {
         :aria-valuenow="currentStep"
       >
       <div class="progress-fill" :style="{ width: progressPercent + '%' }" aria-hidden="true"></div>
-      <span class="step-counter" aria-live="polite">
+      <span class="step-counter" data-testid="execution-position" aria-live="polite">
         Paso {{ currentStep + 1 }} de {{ totalSteps }}
       </span>
     </div>
 
     <div class="controls-speed">
-      <label for="speed-select" class="speed-label">Velocidad</label>
+      <label :for="`${uid}-speed-select`" class="speed-label">Velocidad</label>
       <select
-        id="speed-select"
+        :id="`${uid}-speed-select`"
         class="speed-select"
+        data-testid="execution-speed"
         :value="speed"
         @change="handleSpeedChange"
         aria-label="Velocidad de reproducción"
@@ -163,7 +177,7 @@ function handleSpeedChange(event: Event): void {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-bg-elevated);
   min-width: 0;
 }
 
@@ -177,14 +191,19 @@ function handleSpeedChange(event: Event): void {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--color-line);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   background: var(--color-bg-elevated);
   color: var(--color-ink-soft);
   cursor: pointer;
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .control-btn:hover:not(:disabled) {
@@ -194,7 +213,7 @@ function handleSpeedChange(event: Event): void {
 }
 
 .control-btn:disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -308,8 +327,9 @@ function handleSpeedChange(event: Event): void {
 }
 
 .speed-select {
+  min-height: 36px;
   padding: 0.4rem 2rem 0.4rem 0.7rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-xs);
   background: var(--color-bg-elevated);
   color: var(--color-ink);

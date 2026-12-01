@@ -4,11 +4,11 @@
  * Recorre la interfaz real con Chromium + Pyodide y guarda capturas en `screenshots/`.
  *
  * Alcance:
- *  - Pantallas estáticas (inicio, aprendizaje, método, progreso) en 3 resoluciones.
+ *  - Pantallas estáticas (inicio, aprender, experimentar, progreso) en 3 resoluciones.
  *  - Flujo PACT completo (predicción → análisis → contraste → transferencia → resumen)
  *    para el patrón RANGE.
- *  - Predicción y análisis para los otros tres patrones (ACUMULADORES, CONDICIONALES,
- *    FUNCIONES).
+ *  - Predicción, análisis y reproducción de la traza para los otros tres patrones
+ *    (ACUMULADORES, CONDICIONALES, FUNCIONES).
  *
  * Limitación documentada:
  *  - Las etapas de contraste, transferencia y resumen final solo se capturan para RANGE.
@@ -46,6 +46,12 @@ const PATTERNS = [
 
 const FULL_FLOW_PATTERNS = new Set(["range"]);
 const MAX_CONTRAST_ANSWERS = 8;
+
+// Respuestas conocidas que permiten completar el contraste de RANGE sin adivinar.
+// El flujo visual no evalúa el contenido: solo necesita llegar a la transferencia.
+const CONTRAST_ANSWERS = {
+  range: ["0, 1, 2"],
+};
 
 async function isServerRunning() {
   try {
@@ -89,6 +95,8 @@ async function navigateScreen(page, screenName, isResponsive) {
 }
 
 async function shot(page, name) {
+  await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+  await page.waitForTimeout(150);
   await page.screenshot({ path: join(screenshotsDir, name), fullPage: true });
   console.log(`  ✓ ${name}`);
 }
@@ -99,13 +107,20 @@ async function resetSession(page) {
   await waitEngine(page);
 }
 
-async function startPattern(page, testid) {
+async function startPattern(page, testid, isResponsive) {
+  await navigateScreen(page, "Experimentar", isResponsive);
+  const practices = page.locator(".pact-practices");
+  if ((await practices.count()) && !(await practices.first().evaluate((el) => el.open))) {
+    await practices.first().locator("summary").click();
+  }
   await page.locator(`[data-testid="${testid}"]`).first().click();
   await page.locator('[data-testid="prediction-stage"]').waitFor({ timeout: 15000 });
 }
 
-async function submitMainPrediction(page) {
-  await page.locator('[data-testid="prediction-output"]').fill("6");
+async function submitMainPrediction(page, slug) {
+  await page
+    .locator('[data-testid="prediction-output"]')
+    .fill(slug === "range" ? "2, 3, 4" : "6");
   await page.locator('[data-testid="prediction-explanation"]').fill(
     "Captura visual de referencia: predicción registrada antes de ejecutar.",
   );
@@ -127,10 +142,12 @@ async function runMain(page) {
 }
 
 /**
- * Responde micropruebas con la opción esperada (penúltima del set de opciones) hasta que
- * el contraste pueda completarse. Devuelve `true` si el contraste quedó habilitado.
+ * Responde micropruebas hasta que el contraste pueda completarse. Usa respuestas
+ * conocidas cuando están disponibles y, si no, recorre las opciones visibles.
+ * Devuelve `true` si el contraste quedó habilitado.
  */
-async function completeContrast(page) {
+async function completeContrast(page, slug) {
+  const pending = [...(CONTRAST_ANSWERS[slug] ?? [])];
   for (let i = 0; i < MAX_CONTRAST_ANSWERS; i += 1) {
     const complete = page.locator('[data-testid="contrast-complete"]');
     if ((await complete.count()) && (await complete.isEnabled())) return true;
@@ -138,13 +155,22 @@ async function completeContrast(page) {
     const micro = page.locator('[data-testid="contrast-microtest"]');
     if (!(await micro.count()) || !(await micro.isVisible().catch(() => false))) return false;
 
-    const options = page.locator('[data-testid^="contrast-option-"]');
+    const options = page.getByTestId("contrast-options").getByRole("radio");
     const optionCount = await options.count();
     if (optionCount === 0) return false;
-    const expectedIndex = Math.max(0, optionCount - 2);
     const before = await page.locator(".evidence-item").count();
 
-    await options.nth(expectedIndex).check();
+    const preferred = pending.shift();
+    let chosen = false;
+    if (preferred) {
+      const option = page.getByRole("radio", { name: preferred, exact: true });
+      if ((await option.count()) > 0) {
+        await option.check();
+        chosen = true;
+      }
+    }
+    if (!chosen) await options.nth(i % optionCount).check();
+
     await page.locator('[data-testid="contrast-check"]').click();
 
     await page.waitForFunction(
@@ -162,9 +188,9 @@ async function completeContrast(page) {
 }
 
 async function completeTransfer(page) {
-  await page.locator('textarea[data-testid="transfer-output"]').fill("3");
+  await page.locator('[data-testid="transfer-output"]').fill("5, 6, 7, 8");
   await page.locator('[data-testid="transfer-explanation"]').fill(
-    "Captura visual de referencia: transferencia registrada antes de ejecutar.",
+    "Captura visual de referencia: range(5, 9) empieza en 5 y se detiene antes de 9.",
   );
   await page.locator('[data-testid="transfer-submit"]').click();
 
@@ -184,16 +210,28 @@ async function completeTransfer(page) {
 
 async function capturePattern(page, pattern, vp) {
   const tag = `${pattern.slug}_${vp.name}`;
+  const isResponsive = vp.width <= 1024;
   console.log(`\n  Pattern ${pattern.slug} @ ${vp.name}`);
 
-  await startPattern(page, pattern.testid);
+  await startPattern(page, pattern.testid, isResponsive);
   await page.waitForTimeout(400);
   await shot(page, `05_prediction_${tag}.png`);
 
-  await submitMainPrediction(page);
+  await submitMainPrediction(page, pattern.slug);
   await runMain(page);
   await page.waitForTimeout(300);
   await shot(page, `06_analysis_${tag}.png`);
+
+  const reset = page.locator('[data-testid="trace-reset"]');
+  const next = page.locator('[data-testid="execution-next"]');
+  if ((await reset.count()) && (await next.count())) {
+    await reset.first().click();
+    for (let step = 0; step < 3; step += 1) {
+      if (await next.first().isEnabled()) await next.first().click();
+    }
+    await page.waitForTimeout(300);
+    await shot(page, `10_trace_playback_${tag}.png`);
+  }
 
   if (!FULL_FLOW_PATTERNS.has(pattern.slug)) {
     console.log(`  · contraste/transferencia/resumen omitidos para ${pattern.slug} (ver límite documentado)`);
@@ -205,7 +243,7 @@ async function capturePattern(page, pattern, vp) {
   await page.waitForTimeout(300);
   await shot(page, `07_contrast_${tag}.png`);
 
-  const contrastReady = await completeContrast(page);
+  const contrastReady = await completeContrast(page, pattern.slug);
   if (!contrastReady) {
     console.warn("  ! El contraste no alcanzó estado completable; se omite transferencia/resumen.");
     return;
@@ -255,15 +293,15 @@ async function main() {
       await page.waitForTimeout(500);
       await shot(page, `01_home_${vp.name}.png`);
 
-      await navigateScreen(page, "Aprendizaje", isResponsive);
+      await navigateScreen(page, "Aprender", isResponsive);
       await page.waitForTimeout(400);
       await shot(page, `02_learning_${vp.name}.png`);
 
-      await navigateScreen(page, "Método PACT", isResponsive);
+      await navigateScreen(page, "Experimentar", isResponsive);
       await page.waitForTimeout(400);
-      await shot(page, `03_method_${vp.name}.png`);
+      await shot(page, `03_experiment_${vp.name}.png`);
 
-      await navigateScreen(page, "Progreso", isResponsive);
+      await navigateScreen(page, "Mi Progreso", isResponsive);
       await page.waitForTimeout(400);
       await shot(page, `04_progress_${vp.name}.png`);
 

@@ -131,14 +131,14 @@ const outputLines = computed(() => props.output.replace(/\r\n/g, "\n").split("\n
 }
 .console-title {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-ink-soft);
 }
 .console-label {
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   color: var(--color-muted-light);
   border: 1px solid var(--color-line);
@@ -151,7 +151,7 @@ const outputLines = computed(() => props.output.replace(/\r\n/g, "\n").split("\n
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -174,7 +174,7 @@ const outputLines = computed(() => props.output.replace(/\r\n/g, "\n").split("\n
   align-items: center;
   gap: 0.45rem;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--text-xs);
   color: var(--color-muted-light);
   margin-bottom: 0.5rem;
 }
@@ -204,7 +204,7 @@ const outputLines = computed(() => props.output.replace(/\r\n/g, "\n").split("\n
   flex: 0 0 1.6rem;
   text-align: right;
   color: #3f4350;
-  font-size: 0.58rem;
+  font-size: var(--text-xs);
   user-select: none;
   padding-top: 0.08rem;
 }

@@ -475,7 +475,7 @@ async function copyCode(): Promise<void> {
   align-items: center;
   gap: 0.38rem;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   color: var(--color-ink-soft);
   letter-spacing: 0.03em;
 }

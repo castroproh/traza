@@ -42,9 +42,9 @@ test("FUNCIONES: recorrido PACT completo con return, parámetros y ámbito local
 
   // Reproducción secuencial sobre los marcos.
   await page.getByTestId("trace-reset").click();
-  await page.getByTestId("trace-next").click();
-  await page.getByTestId("trace-next").click();
-  await page.getByTestId("trace-next").click();
+  await page.getByTestId("execution-next").click();
+  await page.getByTestId("execution-next").click();
+  await page.getByTestId("execution-next").click();
   await expect(page.getByTestId("trace-current")).toContainText("calcular_total");
   await expect(page.getByTestId("trace-current")).toContainText("llamada #");
   await page.getByTestId("trace-select").selectOption("6");

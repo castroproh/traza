@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import ExecutionControls from "./core/ExecutionControls.vue";
 import { sourceLine } from "../domain/exercises";
 import {
   buildRows,
@@ -20,12 +21,30 @@ const columns = computed(() => variableColumns(props.snapshots));
 const globalVars = computed(() => globalColumns(props.snapshots));
 const rows = computed(() => buildRows(props.snapshots, columns.value));
 
+const root = ref<HTMLElement | null>(null);
+const tableContainer = ref<HTMLElement | null>(null);
 const selected = ref(0);
 const progressive = ref(false);
+const isPlaying = ref(false);
+const speed = ref(500);
+let playbackTimer: number | null = null;
+
+function clearPlaybackTimer(): void {
+  if (playbackTimer !== null) {
+    window.clearTimeout(playbackTimer);
+    playbackTimer = null;
+  }
+}
+
+function pause(): void {
+  isPlaying.value = false;
+  clearPlaybackTimer();
+}
 
 watch(
   () => props.snapshots,
   () => {
+    pause();
     selected.value = 0;
     progressive.value = false;
   },
@@ -47,6 +66,14 @@ watch(
   },
   { immediate: true },
 );
+
+watch(currentSequence, async () => {
+  await nextTick();
+  const activeRow = tableContainer.value?.querySelector<HTMLElement>(
+    `[data-testid="trace-row-${currentSequence.value}"]`,
+  );
+  activeRow?.scrollIntoView({ block: "nearest" });
+});
 const visibleRows = computed(() =>
   progressive.value ? rows.value.filter((row) => row.sequence <= currentSequence.value) : rows.value,
 );
@@ -76,33 +103,117 @@ function instruction(line: number): string {
 }
 
 function selectRow(sequence: number): void {
+  pause();
   selected.value = sequence;
 }
 
 function selectByLine(line: number): void {
   if (line <= 0) return;
   const index = rows.value.findIndex((row) => row.line === line);
-  if (index >= 0) selected.value = index;
+  if (index >= 0) {
+    pause();
+    selected.value = index;
+    progressive.value = false;
+  }
 }
 
-defineExpose({ selectByLine });
+function focus(): void {
+  root.value?.focus({ preventScroll: true });
+}
+
+defineExpose({ selectByLine, focus });
 
 function previous(): void {
+  pause();
   selected.value = Math.max(0, currentSequence.value - 1);
 }
 
 function next(): void {
+  pause();
   selected.value = Math.min(lastSequence.value, currentSequence.value + 1);
 }
 
 function reset(): void {
+  pause();
   selected.value = 0;
 }
 
 function showAll(): void {
+  pause();
   progressive.value = false;
   selected.value = lastSequence.value;
 }
+
+function scheduleNext(): void {
+  clearPlaybackTimer();
+  playbackTimer = window.setTimeout(() => {
+    if (!isPlaying.value) return;
+    if (currentSequence.value >= lastSequence.value) {
+      pause();
+      return;
+    }
+    selected.value = currentSequence.value + 1;
+    scheduleNext();
+  }, speed.value);
+}
+
+function play(): void {
+  if (rows.value.length <= 1) return;
+  if (currentSequence.value >= lastSequence.value) {
+    selected.value = 0;
+  }
+  isPlaying.value = true;
+  scheduleNext();
+}
+
+function togglePlay(): void {
+  if (isPlaying.value) pause();
+  else play();
+}
+
+function setSpeed(nextSpeed: number): void {
+  speed.value = nextSpeed;
+  if (isPlaying.value) scheduleNext();
+}
+
+function isTypingTarget(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null;
+  if (!element || typeof element.closest !== "function") return false;
+  return Boolean(
+    element.closest(
+      "input, textarea, select, button, a, summary, [contenteditable='true'], [role='textbox']",
+    ),
+  );
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (isTypingTarget(event.target)) return;
+  switch (event.key) {
+    case "ArrowLeft":
+      event.preventDefault();
+      previous();
+      break;
+    case "ArrowRight":
+      event.preventDefault();
+      next();
+      break;
+    case " ":
+      event.preventDefault();
+      togglePlay();
+      break;
+    case "Home":
+      event.preventDefault();
+      reset();
+      break;
+    case "End":
+      event.preventDefault();
+      showAll();
+      break;
+  }
+}
+
+onBeforeUnmount(() => pause());
 
 function branchLabel(condition: TraceCondition): string {
   return conditionBranchLabel(condition);
@@ -131,18 +242,26 @@ function getShortEventLabel(row: TraceRow): string {
 </script>
 
 <template>
-  <div class="trace-table" role="region" aria-label="Seguimiento de ejecución paso a paso">
+  <div
+    ref="root"
+    class="trace-table"
+    role="region"
+    tabindex="-1"
+    aria-label="Seguimiento de ejecución paso a paso"
+    aria-describedby="trace-shortcuts"
+    @keydown="handleKeydown"
+  >
     <header class="trace-header">
       <div class="trace-title">
-        <span class="trace-led" aria-hidden="true"></span>
+        <span class="trace-led" :class="{ playing: isPlaying }" aria-hidden="true"></span>
         <div>
           <h3>Ejecución paso a paso</h3>
-          <p class="trace-subtitle">Eventos reales registrados por <code>sys.settrace()</code></p>
+          <p class="trace-subtitle">Cada fila es un paso real que registró Python.</p>
         </div>
         <span class="badge badge-neutral">{{ rows.length }} pasos</span>
       </div>
 
-      <div class="replay-controls" role="group" aria-label="Controles de reproducción">
+      <div class="trace-extras">
         <button
           type="button"
           class="btn btn-secondary btn-sm"
@@ -150,39 +269,11 @@ function getShortEventLabel(row: TraceRow): string {
           aria-label="Reiniciar al inicio"
           @click="reset"
         >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
           </svg>
           <span class="control-label">Inicio</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary btn-sm"
-          :disabled="currentSequence === 0"
-          aria-label="Paso anterior"
-          @click="previous"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="19 20 9 12 19 4" />
-            <line x1="5" y1="12" x2="17" y2="12" />
-          </svg>
-        </button>
-        <span class="trace-position" data-testid="trace-position" aria-live="polite">
-          Paso {{ currentSequence + 1 }} de {{ rows.length }}
-        </span>
-        <button
-          type="button"
-          class="btn btn-primary btn-sm"
-          data-testid="trace-next"
-          :disabled="currentSequence >= lastSequence"
-          aria-label="Paso siguiente"
-          @click="next"
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="5 4 15 12 5 20" />
-            <line x1="19" y1="12" x2="7" y2="12" />
-          </svg>
         </button>
         <button
           type="button"
@@ -193,16 +284,36 @@ function getShortEventLabel(row: TraceRow): string {
         >
           <span class="control-label">Ver todo</span>
         </button>
+        <label class="progressive-toggle">
+          <span class="toggle-switch">
+            <input v-model="progressive" type="checkbox" />
+            <span class="toggle-slider" aria-hidden="true"></span>
+          </span>
+          <span class="toggle-label">Ocultar pasos futuros</span>
+        </label>
       </div>
-
-      <label class="progressive-toggle">
-        <span class="toggle-switch">
-          <input v-model="progressive" type="checkbox" />
-          <span class="toggle-slider" aria-hidden="true"></span>
-        </span>
-        <span class="toggle-label">Ocultar pasos futuros</span>
-      </label>
     </header>
+
+    <ExecutionControls
+      class="trace-controls"
+      data-testid="trace-controls"
+      :total-steps="rows.length"
+      :current-step="currentSequence"
+      :is-playing="isPlaying"
+      :can-step-back="currentSequence > 0"
+      :can-step-forward="currentSequence < lastSequence"
+      :speed="speed"
+      @play="play"
+      @pause="pause"
+      @step-back="previous"
+      @step-forward="next"
+      @jump-to="selectRow"
+      @speed-change="setSpeed"
+    />
+    <p id="trace-shortcuts" class="shortcut-hint">
+      Con la traza enfocada: <kbd>←</kbd> <kbd>→</kbd> para recorrer ·
+      <kbd>Espacio</kbd> para reproducir · <kbd>Inicio</kbd> <kbd>Fin</kbd> para los extremos
+    </p>
 
     <div class="trace-strips">
       <article v-for="{ row, condition } in conditions" :key="condition.id" class="trace-signal" data-testid="trace-condition">
@@ -235,7 +346,12 @@ function getShortEventLabel(row: TraceRow): string {
       </article>
     </div>
 
-    <section v-if="currentRow" class="current-step-detail" data-testid="trace-current">
+    <section
+      v-if="currentRow"
+      :key="currentSequence"
+      class="current-step-detail"
+      data-testid="trace-current"
+    >
       <div class="step-marker" :data-event="currentRow.event" aria-hidden="true"></div>
       <div class="step-content">
         <header class="step-header">
@@ -280,7 +396,13 @@ function getShortEventLabel(row: TraceRow): string {
     </section>
 
     <p class="table-scroll-hint" aria-hidden="true">Desliza la tabla para ver todas las columnas →</p>
-    <div class="table-container" tabindex="0" role="region" aria-label="Tabla de seguimiento de ejecución">
+    <div
+      ref="tableContainer"
+      class="table-container"
+      tabindex="0"
+      role="region"
+      aria-label="Tabla de seguimiento de ejecución"
+    >
       <table class="trace" :data-testid="`trace-table`">
         <caption class="sr-only">
           Seguimiento de la ejecución: cada fila es un paso real que registró Python.
@@ -364,6 +486,12 @@ function getShortEventLabel(row: TraceRow): string {
   min-width: 0;
 }
 
+.trace-table:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
 .trace-header {
   display: flex;
   align-items: center;
@@ -382,9 +510,14 @@ function getShortEventLabel(row: TraceRow): string {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--color-signal);
-  box-shadow: 0 0 14px rgba(237, 61, 74, 0.8);
-  animation: pulse 2s ease-in-out infinite;
+  background: var(--color-brand);
+  box-shadow: 0 0 14px rgba(111, 141, 255, 0.8);
+}
+
+.trace-led.playing {
+  background: var(--color-success);
+  box-shadow: 0 0 14px rgba(74, 222, 159, 0.8);
+  animation: pulse 1.4s ease-in-out infinite;
 }
 .trace-title h3 {
   margin: 0;
@@ -398,22 +531,39 @@ function getShortEventLabel(row: TraceRow): string {
 .trace-subtitle code {
   font-size: 0.9em;
 }
-.replay-controls {
+.trace-extras {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
   margin-left: auto;
 }
-.trace-position {
-  min-width: 7.6rem;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-  font-variant-numeric: tabular-nums;
+.trace-controls {
+  width: 100%;
 }
 .control-label {
   font-size: var(--text-xs);
+}
+.shortcut-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.shortcut-hint kbd {
+  display: inline-block;
+  min-width: 1.35rem;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  color: var(--color-ink-soft);
+  text-align: center;
 }
 .progressive-toggle {
   display: inline-flex;
@@ -440,7 +590,9 @@ function getShortEventLabel(row: TraceRow): string {
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-full);
   background: var(--color-bg-deep);
-  transition: all var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
 }
 .toggle-slider::before {
   content: "";
@@ -451,15 +603,21 @@ function getShortEventLabel(row: TraceRow): string {
   height: 14px;
   border-radius: 50%;
   background: var(--color-muted);
-  transition: all var(--transition-fast);
+  transition:
+    transform var(--transition-fast),
+    background-color var(--transition-fast);
 }
 .toggle-switch input:checked + .toggle-slider {
-  background: rgba(237, 61, 74, 0.18);
-  border-color: var(--color-signal-line);
+  background: var(--color-brand-lighter);
+  border-color: var(--color-brand);
 }
 .toggle-switch input:checked + .toggle-slider::before {
   transform: translateX(18px);
-  background: var(--color-signal-light);
+  background: var(--color-brand-light);
+}
+.toggle-switch input:focus-visible + .toggle-slider {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 2px;
 }
 
 .trace-strips {
@@ -491,13 +649,9 @@ function getShortEventLabel(row: TraceRow): string {
   border-left-color: var(--color-line-strong);
   background: rgba(240, 237, 230, 0.025);
 }
-.replay-controls button {
-  min-height: 32px;
-  min-width: 32px;
-}
 .signal-kicker {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -512,7 +666,7 @@ function getShortEventLabel(row: TraceRow): string {
   color: var(--color-signal-light);
 }
 .signal-expression {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--color-ink);
 }
 .signal-branch {
@@ -526,7 +680,7 @@ function getShortEventLabel(row: TraceRow): string {
   margin: 0 0 0 auto;
   color: var(--color-muted-light);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   white-space: nowrap;
 }
 .trace-return code,
@@ -542,6 +696,18 @@ function getShortEventLabel(row: TraceRow): string {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent 48%);
+  animation: step-enter 180ms var(--ease-out);
+}
+
+@keyframes step-enter {
+  from {
+    opacity: 0.55;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .step-marker {
   flex: 0 0 2px;
@@ -568,7 +734,7 @@ function getShortEventLabel(row: TraceRow): string {
 }
 .step-kicker {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -589,7 +755,7 @@ function getShortEventLabel(row: TraceRow): string {
 }
 .step-chip {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--color-muted);
   border: 1px solid var(--color-line);
   border-radius: 2px;
@@ -606,12 +772,12 @@ function getShortEventLabel(row: TraceRow): string {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
 .detail-label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted-light);
@@ -621,7 +787,7 @@ function getShortEventLabel(row: TraceRow): string {
   background: rgba(240, 237, 230, 0.04);
   border-radius: 2px;
   padding: 0.12em 0.34em;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
 }
 .step-condition strong {
   color: var(--color-pattern-conditionals);
@@ -639,11 +805,16 @@ function getShortEventLabel(row: TraceRow): string {
   border-radius: var(--radius-sm);
   background: var(--color-bg-deep);
 }
+
+.table-container:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: 2px;
+}
 .table-scroll-hint {
   display: none;
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted-light);
@@ -651,24 +822,24 @@ function getShortEventLabel(row: TraceRow): string {
 .trace {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-xs);
-  min-width: 760px;
+  font-size: var(--text-sm);
+  min-width: 860px;
 }
 .trace th,
 .trace td {
-  padding: 0.48rem 0.65rem;
+  padding: 0.62rem 0.72rem;
   text-align: left;
-  border-bottom: 1px solid rgba(240, 237, 230, 0.055);
+  border-bottom: 1px solid var(--color-line);
   vertical-align: top;
 }
 .trace thead th {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: #0a0b0f;
+  background: var(--color-bg-elevated);
   font-family: var(--font-mono);
   font-weight: var(--font-weight-medium);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -681,8 +852,28 @@ function getShortEventLabel(row: TraceRow): string {
   background: rgba(240, 237, 230, 0.025);
 }
 .trace tbody tr.current {
-  background: rgba(237, 61, 74, 0.06);
-  box-shadow: inset 2px 0 0 var(--color-signal);
+  background: var(--color-brand-lighter);
+  box-shadow: inset 3px 0 0 var(--color-brand);
+}
+
+.trace tbody tr:focus-visible {
+  outline: 2px solid var(--color-brand-light);
+  outline-offset: -2px;
+}
+
+.trace tbody tr.current .col-var.changed .var-after {
+  animation: value-change 320ms var(--ease-out);
+}
+
+@keyframes value-change {
+  from {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .trace tbody tr:last-child td {
   border-bottom: 0;
@@ -705,12 +896,12 @@ function getShortEventLabel(row: TraceRow): string {
 .col-var {
   min-width: 74px;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 .step-number {
   font-family: var(--font-mono);
   color: var(--color-muted);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 .event-dot {
   display: inline-block;
@@ -728,12 +919,12 @@ function getShortEventLabel(row: TraceRow): string {
   background: var(--color-signal);
 }
 .event-label {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--color-ink-soft);
 }
 .frame-name {
   color: var(--color-ink);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 .frame-chip {
   display: inline-block;
@@ -742,17 +933,17 @@ function getShortEventLabel(row: TraceRow): string {
   border: 1px solid var(--color-line);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--color-muted);
 }
 .col-instruction > code {
   color: var(--color-ink-soft);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 .row-note {
   display: block;
   margin-top: 0.22rem;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   line-height: 1.5;
 }
 .row-note.condition {
@@ -772,11 +963,11 @@ function getShortEventLabel(row: TraceRow): string {
   color: var(--color-muted-light);
   text-decoration: line-through;
   text-decoration-color: rgba(240, 237, 230, 0.2);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 .var-after {
   color: var(--color-ink-soft);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 .col-var.changed .var-after {
   color: var(--color-brand-light);
@@ -791,7 +982,7 @@ function getShortEventLabel(row: TraceRow): string {
 }
 .jump-label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -820,10 +1011,10 @@ function getShortEventLabel(row: TraceRow): string {
   .trace-header {
     align-items: stretch;
   }
-  .replay-controls {
+  .trace-extras {
     margin-left: 0;
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: flex-start;
   }
   .control-label {
     display: none;

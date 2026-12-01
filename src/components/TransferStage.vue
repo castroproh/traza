@@ -191,7 +191,7 @@ function formatOutput(text: string | undefined): string {
   border: 1px solid rgba(210, 155, 255, 0.32);
   border-radius: var(--radius-full);
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-pattern-functions);
@@ -217,7 +217,7 @@ function formatOutput(text: string | undefined): string {
 }
 .note-index {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--color-pattern-functions);
@@ -256,7 +256,7 @@ function formatOutput(text: string | undefined): string {
 }
 .run-kicker {
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -266,7 +266,7 @@ function formatOutput(text: string | undefined): string {
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -306,7 +306,7 @@ function formatOutput(text: string | undefined): string {
   border: 1px solid var(--color-line);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
   white-space: nowrap;
 }

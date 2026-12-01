@@ -7,7 +7,13 @@ import PythonConsole from "./PythonConsole.vue";
 import TraceTable from "./TraceTable.vue";
 
 const traceRef = ref<InstanceType<typeof TraceTable> | null>(null);
+const traceSection = ref<HTMLElement | null>(null);
 const activeTraceLine = ref<number>(0);
+
+function scrollToTrace(): void {
+  traceSection.value?.scrollIntoView({ block: "start" });
+  traceRef.value?.focus();
+}
 
 function handleTraceStep(payload: { line: number }): void {
   activeTraceLine.value = payload && payload.line > 0 ? payload.line : 0;
@@ -231,12 +237,23 @@ function formatOutput(text: string | undefined): string {
                 <line x1="12" y1="17" x2="12.01" y2="17" />
               </svg>
             </div>
-            <div>
+            <div class="verdict-copy">
               <p class="verdict-message">{{ verdictMessage }}</p>
               <p class="verdict-sub">
                 {{ allMatch ? "Los datos registrados no muestran divergencias." : "La comparación señala el primer punto donde tu modelo y la ejecución se separan." }}
               </p>
             </div>
+            <button
+              v-if="result?.snapshots.length"
+              type="button"
+              class="btn btn-secondary btn-sm verdict-link"
+              @click="scrollToTrace"
+            >
+              Ver la traza paso a paso
+              <svg class="btn-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 5v14M5 12l7 7 7-7" />
+              </svg>
+            </button>
           </section>
 
           <section class="console-result" aria-labelledby="main-output-title">
@@ -334,7 +351,13 @@ function formatOutput(text: string | undefined): string {
             </button>
           </div>
 
-          <section v-if="result?.snapshots.length" class="trace-section" aria-labelledby="trace-section-title">
+          <section
+            v-if="result?.snapshots.length"
+            ref="traceSection"
+            class="trace-section"
+            aria-labelledby="trace-section-title"
+            tabindex="-1"
+          >
             <header class="trace-section-head">
               <div>
                 <span class="saved-kicker">Traza real</span>
@@ -558,7 +581,7 @@ function formatOutput(text: string | undefined): string {
   color: var(--color-ink);
 }
 .saved-grid strong small {
-  font-size: 0.58rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
 }
 .saved-explanation {
@@ -590,12 +613,18 @@ function formatOutput(text: string | undefined): string {
   margin: 0.25rem 0 0;
   font-size: var(--text-base);
 }
+.console-result {
+  animation: card-in 320ms var(--ease-out) 80ms both;
+}
+.comparison-block {
+  animation: card-in 320ms var(--ease-out) 120ms both;
+}
 .run-status {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   font-family: var(--font-mono);
-  font-size: 0.55rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -633,6 +662,18 @@ function formatOutput(text: string | undefined): string {
   padding: var(--space-4);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-sm);
+  animation: verdict-in 360ms var(--ease-out) both;
+}
+
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .verdict-panel.is-match {
   background: var(--color-success-bg);
@@ -668,6 +709,14 @@ function formatOutput(text: string | undefined): string {
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
+.verdict-copy {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+.verdict-link {
+  margin-left: auto;
+  align-self: center;
+}
 
 .main-output {
   margin: 0;
@@ -694,6 +743,30 @@ function formatOutput(text: string | undefined): string {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-xs);
   overflow: hidden;
+  animation: card-in 320ms var(--ease-out) both;
+}
+.compare-card:nth-child(1) {
+  animation-delay: 140ms;
+}
+.compare-card:nth-child(2) {
+  animation-delay: 200ms;
+}
+.compare-card:nth-child(3) {
+  animation-delay: 260ms;
+}
+.compare-card:nth-child(4) {
+  animation-delay: 320ms;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .compare-card > header {
   display: flex;
@@ -731,7 +804,7 @@ function formatOutput(text: string | undefined): string {
 }
 .compare-label {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-muted-light);
@@ -754,7 +827,7 @@ function formatOutput(text: string | undefined): string {
   border: 1px solid var(--color-line);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   color: var(--color-ink-soft);
 }
 .iteration-list.is-observed span {
@@ -762,7 +835,7 @@ function formatOutput(text: string | undefined): string {
   color: var(--color-success);
 }
 .iteration-list em {
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
 }
 .variable-table {
@@ -775,7 +848,7 @@ function formatOutput(text: string | undefined): string {
   gap: var(--space-2);
   padding: 0.3rem 0;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   color: var(--color-ink-soft);
   border-bottom: 1px solid rgba(240, 237, 230, 0.05);
 }
@@ -792,6 +865,7 @@ function formatOutput(text: string | undefined): string {
   border-left: 2px solid var(--color-warning);
   border-radius: var(--radius-xs);
   background: rgba(255, 181, 71, 0.035);
+  animation: card-in 320ms var(--ease-out) 360ms both;
 }
 .divergence-panel.is-match {
   border-left-color: var(--color-brand);
@@ -893,7 +967,7 @@ function formatOutput(text: string | undefined): string {
 .technical-panel summary {
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.56rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--color-muted-light);

@@ -152,7 +152,7 @@ const expectedOnly = computed(() =>
 }
 .variable-type {
   font-family: var(--font-mono);
-  font-size: 0.58rem;
+  font-size: var(--text-xs);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--color-muted-light);

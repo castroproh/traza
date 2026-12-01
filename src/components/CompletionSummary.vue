@@ -226,7 +226,7 @@ function hypothesisTone(status: string): string {
   gap: 0.45rem 1rem;
   margin-top: var(--space-4);
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--text-xs);
   color: var(--color-ink-soft);
 }
 .summary-status-line span,
@@ -280,7 +280,7 @@ function hypothesisTone(status: string): string {
 }
 .summary-kicker {
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.15em;
   text-transform: uppercase;
   color: var(--color-muted);
@@ -309,7 +309,7 @@ function hypothesisTone(status: string): string {
   min-width: 0;
 }
 .summary-hypothesis-list code {
-  font-size: 0.54rem;
+  font-size: var(--text-xs);
   color: var(--color-muted);
 }
 .summary-hypothesis-list strong {
@@ -368,7 +368,7 @@ function hypothesisTone(status: string): string {
   margin-bottom: var(--space-2);
 }
 .microtest-meta code {
-  font-size: 0.56rem;
+  font-size: var(--text-xs);
   color: var(--color-brand-light);
 }
 .microtest-meta span {
@@ -383,13 +383,13 @@ function hypothesisTone(status: string): string {
 }
 .microtest-label {
   font-family: var(--font-mono);
-  font-size: 0.5rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--color-muted-light);
 }
 .microtest-answer code {
-  font-size: 0.64rem;
+  font-size: var(--text-xs);
   color: var(--color-ink-soft);
   white-space: pre-wrap;
   word-break: break-word;

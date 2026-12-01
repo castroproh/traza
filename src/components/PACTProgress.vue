@@ -124,7 +124,7 @@ const progress = computed(() => {
 }
 .stage-number {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.08em;
 }
 .stage-copy {
@@ -140,7 +140,7 @@ const progress = computed(() => {
 }
 .stage-short {
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-muted-light);
@@ -196,7 +196,7 @@ const progress = computed(() => {
     flex-basis: 30px;
   }
   .stage-number {
-    font-size: 0.54rem;
+    font-size: var(--text-xs);
   }
   .stepper-rail {
     top: 16px;
