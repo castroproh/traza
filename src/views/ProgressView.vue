@@ -119,7 +119,7 @@ function isLessonCompleted(lessonId: string): boolean {
   <div class="progress-view">
     <header class="progress-header">
       <div class="header-content">
-        <p class="header-eyebrow">📊 MI PROGRESO</p>
+        <p class="header-eyebrow">Mi progreso</p>
         <h1>Tu avance en TRAZA</h1>
         <p class="header-desc">
           Solo datos reales guardados en este navegador. Sin cuentas, sin comparaciones.

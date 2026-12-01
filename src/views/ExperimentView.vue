@@ -177,7 +177,7 @@ function cancelExecution(): void {
   <div class="experiment-view">
     <header class="experiment-header">
       <div class="header-content">
-        <p class="header-eyebrow">🧪 EXPERIMENTAR</p>
+        <p class="header-eyebrow">Experimentar</p>
         <h1>Laboratorio libre</h1>
         <p class="header-desc">
           Escribe código, ejecútalo y observa qué ocurre. 

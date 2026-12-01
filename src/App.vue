@@ -720,10 +720,11 @@ function dismissResume(): void {
 }
 .brand-copy span {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.15em;
+  font-size: 0.58rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--color-muted);
+  white-space: nowrap;
 }
 .nav-close {
   display: none;

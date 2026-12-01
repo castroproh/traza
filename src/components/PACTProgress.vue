@@ -32,7 +32,7 @@ const progress = computed(() => {
 <template>
   <nav class="pact-progress" aria-label="Etapas del recorrido PACT" data-testid="stepper">
     <div class="stepper-rail" aria-hidden="true">
-      <span class="stepper-rail-fill" :style="{ width: progress + '%' }"></span>
+      <span class="stepper-rail-fill" :style="{ transform: `scaleX(${progress / 100})` }"></span>
     </div>
     <ol class="progress-steps">
       <li
@@ -77,14 +77,17 @@ const progress = computed(() => {
   left: 7%;
   right: 7%;
   height: 1px;
-  background: rgba(240, 237, 230, 0.1);
+  background: var(--color-line);
   overflow: hidden;
 }
 .stepper-rail-fill {
   display: block;
+  width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--color-signal), rgba(237, 61, 74, 0.22));
-  transition: width var(--transition-slow);
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--color-brand), rgba(111, 141, 255, 0.55));
+  transition: transform var(--transition-slow);
 }
 .progress-steps {
   display: flex;
@@ -109,11 +112,15 @@ const progress = computed(() => {
   height: 40px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(240, 237, 230, 0.16);
+  border: 1px solid var(--color-line-strong);
   border-radius: 50%;
   background: var(--color-bg-deep);
   color: var(--color-muted);
-  transition: all var(--transition-base);
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base),
+    color var(--transition-base),
+    box-shadow var(--transition-base);
 }
 .stage-number {
   font-family: var(--font-mono);
@@ -140,26 +147,27 @@ const progress = computed(() => {
   white-space: nowrap;
 }
 .progress-step.current .stage-circle {
-  border-color: var(--color-signal);
-  color: var(--color-signal-light);
-  box-shadow: 0 0 0 4px rgba(237, 61, 74, 0.08), 0 0 22px -6px rgba(237, 61, 74, 0.55);
+  border-color: var(--color-brand);
+  color: var(--color-brand-light);
+  box-shadow: 0 0 0 4px rgba(111, 141, 255, 0.1), 0 0 22px -6px rgba(111, 141, 255, 0.65);
 }
 .progress-step.current .stage-label {
   color: var(--color-ink);
 }
 .progress-step.current .stage-short {
-  color: var(--color-signal-light);
+  color: var(--color-brand-light);
 }
 .progress-step.completed .stage-circle {
-  border-color: rgba(61, 220, 151, 0.45);
+  border-color: var(--color-success-border);
   color: var(--color-success);
-  background: rgba(61, 220, 151, 0.07);
+  background: var(--color-success-bg);
 }
 .progress-step.completed .stage-label {
   color: var(--color-ink-soft);
 }
-.progress-step.upcoming {
-  opacity: 0.55;
+.progress-step.upcoming .stage-circle {
+  border-color: var(--color-line);
+  color: var(--color-muted-light);
 }
 
 @media (max-width: 900px) {

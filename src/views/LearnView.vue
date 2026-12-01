@@ -55,7 +55,7 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
     <header class="learn-header">
       <div class="learn-hero">
         <div class="hero-content">
-          <p class="hero-eyebrow">🎓 APRENDER</p>
+          <p class="hero-eyebrow">Aprender</p>
           <h1>Aprende Python desde cero</h1>
           <p class="hero-description">
             Python es un lenguaje para dar instrucciones a la computadora. No necesitas saber programar:

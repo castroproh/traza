@@ -627,7 +627,7 @@ function getConfidenceLabel(value: number): string {
   font-size: var(--text-base);
   padding: var(--space-3) var(--space-4);
   background: var(--color-bg-elevated);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-md);
   color: var(--color-ink);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
