@@ -220,27 +220,46 @@ function handleSpeedChange(event: Event): void {
 .control-btn-main {
   width: 48px;
   height: 48px;
-  border-color: var(--color-brand);
-  background: linear-gradient(180deg, rgba(91, 124, 255, 0.18), rgba(91, 124, 255, 0.08));
-  color: var(--color-brand);
-  box-shadow: 0 0 0 1px rgba(91, 124, 255, 0.15) inset;
+  border: 2px solid var(--color-line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  flex-shrink: 0;
 }
 
 .control-btn-main:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(91, 124, 255, 0.28), rgba(91, 124, 255, 0.14));
-  box-shadow: 0 0 20px -8px rgba(91, 124, 255, 0.6);
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--color-line-strong);
 }
 
 .control-btn-main.playing {
-  border-color: var(--color-signal);
-  background: linear-gradient(180deg, rgba(237, 61, 74, 0.18), rgba(237, 61, 74, 0.08));
-  color: var(--color-signal);
-  box-shadow: 0 0 0 1px rgba(237, 61, 74, 0.15) inset;
+  border-color: var(--color-realidad);
+  background: var(--realidad-wash);
+  color: var(--color-realidad);
+  box-shadow: none;
 }
 
 .control-btn-main.playing:hover:not(:disabled) {
-  background: linear-gradient(180deg, rgba(237, 61, 74, 0.28), rgba(237, 61, 74, 0.14));
-  box-shadow: 0 0 20px -8px rgba(237, 61, 74, 0.6);
+  background: var(--realidad-wash);
+  color: var(--color-realidad);
+  border-color: var(--color-realidad);
+}
+
+/* Pista doble visual: botones de control con colores de predicción/realidad */
+.control-btn.prediction {
+  color: var(--color-prediccion);
+}
+
+.control-btn.prediction:hover:not(:disabled) {
+  background: var(--color-prediccion-wash);
+  border-color: var(--color-prediccion);
+  color: var(--color-prediccion);
+}
+
+/* Estado "jugando" usa el tono realidad */
+.control-btn.playing {
+  color: var(--color-realidad);
 }
 
 .controls-progress {

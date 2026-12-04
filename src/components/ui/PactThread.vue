@@ -66,15 +66,29 @@ const currentIndex = computed(() => STEPS.findIndex((step) => step.id === props.
   background: transparent;
 }
 .pact-thread__step.is-active {
-  color: var(--ink);
+  color: var(--color-prediccion);
   font-weight: 500;
 }
 .pact-thread__step.is-active .pact-thread__dot {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--color-prediccion);
+  border-color: var(--color-prediccion);
 }
 .pact-thread__step.is-done .pact-thread__dot {
-  background: var(--actual);
-  border-color: var(--actual);
+  background: var(--color-realidad);
+  border-color: var(--color-realidad);
+}
+/* Pista Doble: estados de la etapa PACT */
+.pact-thread__step.is-contrast .pact-thread__dot {
+  background: var(--color-divergencia);
+  border-color: var(--color-divergencia);
+}
+/* Cuando la predicción y realidad coinciden, el punto se funde */
+.pact-thread__step.is-funde .pact-thread__dot {
+  background: var(--color-funde);
+  border-color: var(--color-funde);
+}
+.pact-thread__step:focus-visible {
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: var(--sp-1);
 }
 </style>

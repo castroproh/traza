@@ -18,6 +18,8 @@ import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
 import DemoTour from "./components/DemoTour.vue";
 import OnboardingCoach from "./components/OnboardingCoach.vue";
+import BrandMark from "./components/ui/BrandMark.vue";
+import DoubleTrace, { type DoubleTraceRow } from "./components/ui/DoubleTrace.vue";
 import { copy } from "./ui/copy.es";
 import type { SourceRunReceipt } from "./engine/messages";
 
@@ -109,6 +111,21 @@ const activePatternAccent = computed(() => patternVisual.value?.accent ?? "var(-
 const firstProgramCode = 'print("Hola mundo")';
 const homeRun = shallowRef<SourceRunReceipt | null>(null);
 const homeOutput = computed(() => homeRun.value?.result.output ?? "");
+
+/**
+ * Ilustración de la Pista Doble en la portada. La predicción es un ejemplo
+ * didáctico declarado; la salida observada corresponde a `range(2, 6)`.
+ * No se presenta como una predicción de un estudiante real.
+ */
+const homeTraceRows: DoubleTraceRow[] = [
+  {
+    label: "Salida del programa",
+    expected: "2, 3, 4",
+    observed: "2, 3, 4, 5",
+    matches: false,
+    note: "`range(2, 6)` termina antes de 6.",
+  },
+];
 
 async function runHomeDemo(): Promise<void> {
   const receipt = await engine.runSource({
@@ -386,12 +403,8 @@ function dismissResume(): void {
           </svg>
         </button>
         <button class="brand" type="button" aria-label="Ir al inicio de TRAZA" @click="handleNav('home')">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none">
-              <rect width="32" height="32" rx="8" fill="currentColor" opacity="0.15" />
-              <path d="M7 16.5 12.6 22 25 9.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M7 9.5h8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" opacity="0.45" />
-            </svg>
+          <span class="brand-mark">
+            <BrandMark :size="32" />
           </span>
           <span class="brand-copy">
             <strong>TRAZA</strong>
@@ -577,6 +590,32 @@ function dismissResume(): void {
               </div>
             </div>
           </div>
+
+          <section class="home-double" aria-labelledby="home-double-title">
+            <header class="home-double-head">
+              <div>
+                <p class="eyebrow">El método en una imagen</p>
+                <h2 id="home-double-title">Dos trazos sobre el mismo eje.</h2>
+                <p>
+                  La predicción va arriba, discontinua. La ejecución real va abajo, sólida.
+                  Cuando se separan, la marca ámbar señala dónde y el texto explica qué ocurrió.
+                  La divergencia es información, no una calificación.
+                </p>
+              </div>
+              <span class="illustrative-tag">Ejemplo ilustrativo · no es una predicción real</span>
+            </header>
+            <DoubleTrace
+              :rows="homeTraceRows"
+              title="for numero in range(2, 6)"
+              subtitle="Predicción de ejemplo: «creo que termina en 4». La salida observada de Python es 2, 3, 4, 5."
+              compact
+            />
+            <ul class="home-honesty-list" aria-label="Límites y garantías del entorno">
+              <li><strong>Local.</strong> El código se ejecuta en tu navegador con Pyodide; no se envía a un servidor.</li>
+              <li><strong>Sin cuentas.</strong> La sesión se guarda solo en este dispositivo y puede exportarse.</li>
+              <li><strong>Sin promesas de aprendizaje.</strong> La app muestra evidencia observable; no mide ni certifica comprensión.</li>
+            </ul>
+          </section>
 
           <section class="home-next-step" aria-labelledby="home-next-title">
             <div>
@@ -776,6 +815,7 @@ function dismissResume(): void {
   display: inline-flex;
   align-items: center;
   gap: 0.7rem;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -785,22 +825,20 @@ function dismissResume(): void {
   text-align: left;
 }
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-2);
-  background: var(--paper-2);
 }
 .brand-mark svg {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
 }
 .brand-copy {
   display: grid;
   gap: 0.1rem;
+  min-width: 0;
   line-height: 1;
 }
 .brand-copy strong {
@@ -1038,6 +1076,7 @@ function dismissResume(): void {
 .topbar-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: var(--space-3);
 }
 .session-code {
@@ -1166,6 +1205,8 @@ function dismissResume(): void {
 }
 .hero-code-card {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
@@ -1242,6 +1283,74 @@ function dismissResume(): void {
   font-size: var(--text-xs);
   line-height: var(--leading-relaxed);
   color: var(--color-muted);
+}
+
+.home-double {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-line);
+}
+
+.home-double-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.home-double-head > div {
+  max-width: 66ch;
+}
+
+.home-double-head h2 {
+  margin: 0.25rem 0;
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.home-double-head p:not(.eyebrow) {
+  margin: 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.illustrative-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0.3rem 0.65rem;
+  border: 1px dashed var(--divergencia);
+  border-radius: var(--r-1);
+  background: var(--divergencia-wash);
+  color: var(--divergencia);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-honesty-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-honesty-list li {
+  padding-top: var(--sp-2);
+  border-top: 2px solid var(--rule-strong);
+  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+}
+
+.home-honesty-list strong {
+  color: var(--color-ink);
 }
 
 .home-next-step,
@@ -1820,6 +1929,14 @@ function dismissResume(): void {
   }
 }
 
+@media (max-width: 900px) {
+  /* La marca completa no cabe junto a los controles en tableta; se conserva
+     el wordmark y se evita que el subtítulo choque con «Python listo». */
+  .brand-copy span {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
   .method-grid {
     grid-template-columns: 1fr;
@@ -1835,6 +1952,12 @@ function dismissResume(): void {
 @media (max-width: 760px) {
   .app-main {
     padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+  .home-honesty-list {
+    grid-template-columns: 1fr;
+  }
+  .home-double-head {
+    flex-direction: column;
   }
   .hero-stats {
     grid-template-columns: 1fr 1fr;

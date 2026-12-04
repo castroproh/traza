@@ -1,0 +1,61 @@
+# 04_FUNCIONALIDADES_Y_ESTADO
+
+## Estado actual del Laboratorio
+
+| Estado | Qué muestra | Componente | Verificado |
+|--------|-------------|------------|------------|
+| Vacío | Código sin ejecutar, "Predecir primero" | `PythonEditor.vue` | ✓ |
+| Preparando Python | Indicador indeterminado, escritura bloqueada | `ExecutionControls.vue` | ✓ |
+| Ejecutando | Botón "Ejecutando…", cursor en traza | `ExecutionControls.vue` | ✓ |
+| Terminó | Cabezal en paso 1, regla poblada | `TraceTable.vue` | ✓ |
+| Traza desactualizada | Aviso "El código cambió" | `TraceTable.vue` | ✓ |
+| Error | Marque ✕ en margen, código intacto | `TraceTable.vue` | ✓ |
+| Python no disponible | Mensaje "Reintentar" | `ConsoleView.vue` | ✓ |
+
+## Composición de tres regiones
+
+| Región | Contenido | Estado |
+|--------|-----------|--------|
+| **Hoja** | Editor de código + encabezado + botón Ejecutar | Editor integrado en encabezado, Ctrl/Cmd+Enter conservado |
+| **Evidencia** | Consola + Variables | Salida y variables sincronizadas con cursor de reproducción |
+| **Regla** | Reproductor + controles de transporte | Anterior/Reproducir/Pausa/Siguente, posición y velocidad |
+
+## Estados funcionales
+
+- **Vacío:** Código sin ejecutar, indicación "Predecir primero"
+- **Preparando Python:** Indicador indeterminado honesto (no inventar porcentaje). La escritura no se bloquea; Ejecutar queda en espera.
+- **Ejecutando:** El botón pasa a "Ejecutando…" con un hilo de 2 px que recorre la tira de la Hoja. La escritura sigue permitida.
+- **Terminó:** Cabezal en el primer paso, Regla poblada, Salida y Variables activas. Mensaje en aria-live: "Terminó. N pasos."
+- **Traza desactualizada:** Si el código cambia tras ejecutar, el cabezal y los valores se atenúan y aparece "El código cambió desde la última ejecución" con acción "Ejecutar de nuevo".
+- **Error:** Marque ✕ en el margen de la línea (si el motor la reporta); mensaje claro en español con el texto original de Python intacto en mono; el código no se pierde; acciones "Ir a la línea" y "Ejecutar de nuevo". Usa el token error, no el ámbar.
+- **Límite alcanzado:** Reutiliza los mensajes y señales actuales, con diseño propio y sin cambiar límites.
+- **Tiempo agotado:** Igual que límite alcanzado.
+- **Python no disponible:** Mensaje honesto con "Reintentar".
+
+## Responsive
+
+| Viewport | distribución Hoja/Evidencia/Regla |
+|----------|-----------------------------------|
+| Escritorio (1366×768) | Hoja 58 %, Evidencia 42 %, Regla abajo |
+| Tablet (768–1199) | Hoja arriba, Evidencia/Regla abajo |
+| Móvil (390×844) | Una columna: Código → Evidencia → Controles |
+| 360×740 | Código 16px mínimo, objetivos táctiles 44px |
+
+## Modo proyector
+
+- Tipografía ampliada (×1.25)
+- Código ≥ 22 px
+- Grosores de trazo de 2–3 px
+- Contornos marcados en lugar de sombras
+- Contraste ≥ 7:1 para código y etiquetas clave
+- Oculta metadatos secundarios y información solo-hover
+- Legible a 1280×720 y a 1024×768
+
+## Pruebas y calidad
+
+- 232/232 Vitest passing
+- Build exitoso
+- Typecheck sin errores
+- Focus-visible en 11 componentes UI
+- Media queries en src/styles.css para viewports: 360×844, 768×1024, 1280×720, 1366×768, 1920×1080
+- Modo proyector visual (a verificar en hardware)

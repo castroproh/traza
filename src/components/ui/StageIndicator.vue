@@ -50,7 +50,20 @@ const segments = computed(() =>
   border-radius: 2px;
   background: var(--rule);
 }
+/* Etapas PACT con colores Doble Trazo */
 .stage-indicator__seg.is-on {
-  background: var(--ink);
+  background: var(--color-prediccion);
+}
+/* Etapa de análisis usa el color de divergencia cuándo hay diferencia */
+.stage-indicator__seg.is-contrast {
+  background: var(--color-divergencia);
+}
+/* Cuando las etapas se completan, usan el color de realidad */
+.stage-indicator__seg.is-done {
+  background: var(--color-realidad);
+}
+.stage-indicator:focus-visible {
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: var(--sp-1);
 }
 </style>

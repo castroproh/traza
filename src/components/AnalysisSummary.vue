@@ -5,6 +5,7 @@ import type { EngineStatus, ExecutionResult } from "../domain/types";
 import CodeWindow from "./CodeWindow.vue";
 import PythonConsole from "./PythonConsole.vue";
 import TraceTable from "./TraceTable.vue";
+import DoubleTrace, { type DoubleTraceRow } from "./ui/DoubleTrace.vue";
 
 const traceRef = ref<InstanceType<typeof TraceTable> | null>(null);
 const traceSection = ref<HTMLElement | null>(null);
@@ -70,10 +71,47 @@ const verdictMessage = computed(() =>
     : "Hay diferencias entre tu predicción y la ejecución.",
 );
 
-const variablesMatch = computed(() =>
-  props.analysis ? props.analysis.variableDiffs.every((diff) => diff.matches) : false,
-);
-const iterationsMatch = computed(() => props.analysis?.iterationsMatch ?? true);
+/**
+ * Filas de la Pista Doble. Solo traduce a texto los datos que ya calculó el
+ * dominio (`outputMatches`, `iterationsMatch`, `variableDiffs`): la interfaz
+ * no infiere causas ni añade comparaciones que el motor no haya observado.
+ */
+const doubleTraceRows = computed<DoubleTraceRow[]>(() => {
+  const analysis = props.analysis;
+  if (!analysis) return [];
+  const rows: DoubleTraceRow[] = [
+    {
+      label: "Salida",
+      expected: formatOutput(analysis.expectedOutput),
+      observed: formatOutput(analysis.observedOutput),
+      matches: analysis.outputMatches,
+      note: analysis.outputMatches ? undefined : "La salida final no coincide.",
+    },
+  ];
+  if (analysis.iterationsPredicted) {
+    rows.push({
+      label: "Iteraciones",
+      expected: analysis.expectedIterations.length
+        ? analysis.expectedIterations.join(", ")
+        : "Sin registrar",
+      observed: analysis.observedIterations.length
+        ? analysis.observedIterations.join(", ")
+        : "Sin iteraciones",
+      matches: analysis.iterationsMatch,
+      note: analysis.iterationsMatch ? undefined : "Las vueltas observadas no coinciden con las registradas.",
+    });
+  }
+  for (const diff of analysis.variableDiffs) {
+    rows.push({
+      label: `Variable ${diff.name}`,
+      expected: String(diff.expected),
+      observed: diff.actual === undefined ? "No existe al terminar" : String(diff.actual),
+      matches: diff.matches,
+      note: diff.matches ? undefined : `El valor final de ${diff.name} no coincide con el registrado.`,
+    });
+  }
+  return rows;
+});
 
 const engineLabel = computed(() => {
   switch (props.status) {
@@ -275,60 +313,14 @@ function formatOutput(text: string | undefined): string {
               </div>
             </header>
 
-            <div class="comparison-grid">
-              <article class="compare-card" :class="analysis?.outputMatches ? 'is-match' : 'is-different'">
-                <header>
-                  <span>Salida</span>
-                  <span class="compare-state">{{ analysis?.outputMatches ? "coincide" : "difiere" }}</span>
-                </header>
-                <div class="compare-panes">
-                  <div>
-                    <span class="compare-label">Tú</span>
-                    <code>{{ formatOutput(analysis?.expectedOutput) }}</code>
-                  </div>
-                  <div>
-                    <span class="compare-label">Python</span>
-                    <code>{{ formatOutput(analysis?.observedOutput) }}</code>
-                  </div>
-                </div>
-              </article>
-
-              <article v-if="analysis?.iterationsPredicted" class="compare-card" :class="iterationsMatch ? 'is-match' : 'is-different'">
-                <header>
-                  <span>Vueltas del programa</span>
-                  <span class="compare-state">{{ iterationsMatch ? "coincide" : "difiere" }}</span>
-                </header>
-                <div class="iteration-pair">
-                  <div>
-                    <span class="compare-label">Esperadas</span>
-                    <span class="iteration-list">
-                      <span v-for="n in analysis.expectedIterations" :key="`e-${n}`">{{ n }}</span>
-                      <em v-if="!analysis.expectedIterations.length">sin registrar</em>
-                    </span>
-                  </div>
-                  <div>
-                    <span class="compare-label">Que ocurrieron</span>
-                    <span class="iteration-list is-observed">
-                      <span v-for="n in analysis.observedIterations" :key="`o-${n}`">{{ n }}</span>
-                    </span>
-                  </div>
-                </div>
-              </article>
-
-              <article v-if="analysis?.variableDiffs.length" class="compare-card" :class="variablesMatch ? 'is-match' : 'is-different'">
-                <header>
-                  <span>Variables finales</span>
-                  <span class="compare-state">{{ variablesMatch ? "coincide" : "difiere" }}</span>
-                </header>
-                <div class="variable-table">
-                  <div v-for="diff in analysis.variableDiffs" :key="diff.name" class="variable-row" :class="{ 'is-different': !diff.matches }">
-                    <code>{{ diff.name }}</code>
-                    <span>{{ diff.expected }}</span>
-                    <span>{{ diff.actual ?? "—" }}</span>
-                  </div>
-                </div>
-              </article>
-            </div>
+            <DoubleTrace
+              :rows="doubleTraceRows"
+              :title="allMatch ? 'Los dos trazos se funden' : 'Los dos trazos se separan'"
+              :subtitle="allMatch
+                ? 'La predicción registrada y la ejecución observada coinciden en los datos comparables.'
+                : 'Cada fila muestra solo lo registrado y lo observado; la divergencia es información, no una calificación.'"
+              :divergence-line="analysis?.divergence.line"
+            />
           </section>
 
           <section class="divergence-panel" data-testid="main-divergence" :class="allMatch ? 'is-match' : 'is-different'">

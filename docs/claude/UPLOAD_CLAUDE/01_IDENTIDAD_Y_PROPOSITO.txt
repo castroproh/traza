@@ -1,0 +1,25 @@
+# 01_IDENTIDAD_Y_PROPOSITO
+
+## Idea central
+**El estudiante predice. Python ejecuta. TRAZA revela qué ocurrió y dónde se separaron ambas cosas.**
+
+## Metodología PACT
+- **P — Predicción:** El estudiante anticipa qué ocurrirá con el programa.
+- **A — Análisis:** Se ejecuta Python real en el navegador mediante Pyodide/Web Worker.
+- **C — Contraste:** Se comparan la predicción y la realidad.
+- **T — Transferencia:** Se aplica el razonamiento a un nuevo ejercicio.
+
+## Público objetivo
+Estudiantes de bachillerato tecnológico. El diseño debe ser accesible y comprensible sin asumir conocimientos previos de programación avanzada.
+
+## Zonas protegidas (no modificar)
+- `src/engine/`, `src/python/tracer.py`, `TRACE_LIMITS`, `src/domain/types.ts`, `parseTrace.ts`
+- Contrato de eventos de traza, `src/domain/diagnosis/`, `src/content/**`
+- `docs/expediente_*`, `analysis/`, `PLAN_TRAZA_2_0.md`
+
+## Fechas y referencias
+- Fecha de referencia: 1 de diciembre de 2026
+- Rama Git: redesign/doble-trazo
+- HEAD: 16c2db1
+- Versión: 0.8.0 (package.json)
+"""

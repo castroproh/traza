@@ -33,47 +33,48 @@ withDefaults(
   font-family: var(--font-ui);
   font-weight: 500;
   cursor: pointer;
+  /* Solo transform/opacity: el cambio de color es inmediato, sin animar
+     propiedades que disparen repintados costosos. */
   transition:
     transform var(--dur-fast) var(--ease-standard),
-    background-color var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard),
     opacity var(--dur-fast) var(--ease-standard);
 }
 .btn--md {
   font-size: var(--fs-16);
   padding: var(--sp-2) var(--sp-4);
-  min-height: 40px;
+  min-height: 44px;
 }
 .btn--sm {
   font-size: var(--fs-14);
   padding: var(--sp-1) var(--sp-3);
-  min-height: 32px;
+  min-height: 44px;
 }
 .btn--block {
   width: 100%;
 }
 .btn--solid {
-  background: var(--ink);
+  background: var(--color-realidad);
   color: var(--paper);
+  border-color: var(--color-realidad);
 }
 .btn--solid:hover:not(:disabled) {
   opacity: 0.88;
 }
 .btn--outline {
   background: transparent;
-  color: var(--ink);
-  border-color: var(--rule-strong);
+  color: var(--color-prediccion);
+  border-color: var(--color-line);
 }
 .btn--outline:hover:not(:disabled) {
-  background: var(--paper-2);
+  background: var(--paper);
 }
 .btn--quiet {
   background: transparent;
-  color: var(--ink-2);
+  color: var(--color-divergencia);
 }
 .btn--quiet:hover:not(:disabled) {
-  background: var(--paper-2);
-  color: var(--ink);
+  background: var(--paper);
+  color: var(--color-prediccion);
 }
 .btn:active:not(:disabled) {
   transform: translateY(1px);
@@ -83,7 +84,7 @@ withDefaults(
   cursor: not-allowed;
 }
 .btn:focus-visible {
-  outline: 2px solid var(--hipotesis);
-  outline-offset: 2px;
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: var(--sp-1);
 }
 </style>

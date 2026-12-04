@@ -146,10 +146,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .console-view {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--code-bg);
+  background: var(--paper);
+  border-radius: var(--r-1);
   overflow: hidden;
   min-width: 0;
 }
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--sp-3) var(--sp-4);
   border-bottom: 1px solid var(--color-line);
   background: var(--code-bg-raised);
   flex-wrap: wrap;
@@ -173,11 +173,11 @@ onBeforeUnmount(() => {
   font-size: var(--text-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-ink-soft);
 }
 
 .console-icon {
-  color: var(--color-brand);
+  color: var(--color-ink);
 }
 
 .running-badge {
@@ -185,14 +185,14 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-2);
   padding: 0.25rem 0.5rem;
-  border: 1px solid var(--color-brand);
-  border-radius: var(--radius-full);
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-1);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-brand);
-  background: rgba(91, 124, 255, 0.08);
+  color: var(--color-prediccion);
+  background: rgb(var(--paper-rgb) / 0.08);
 }
 
 .spinner {
@@ -224,6 +224,36 @@ onBeforeUnmount(() => {
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* Estados de la consola alineados con DOBLE TRAZO */
+.console-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--sp-1) var(--space-2);
+  border-radius: var(--r-1);
+  margin-bottom: var(--space-2);
+  background: var(--margen);
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.console-state .indicator-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-prediccion);
+  flex-shrink: 0;
+}
+
+.console-state .state-label {
+  color: var(--color-ink-soft);
+  margin-left: var(--space-2);
+  white-space: nowrap;
+}
+</style>
 
 .console-content code {
   background: transparent;

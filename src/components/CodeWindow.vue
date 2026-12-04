@@ -657,8 +657,8 @@ async function copyCode(): Promise<void> {
   min-width: 100%;
   padding: 0.15rem 1rem 0.15rem 0;
   min-height: 28px;
-  background: rgba(91, 124, 255, 0.06);
-  border-left: 2px solid var(--color-brand);
+  background: rgb(var(--paper-rgb) / 0.06);
+  border-left: 2px solid var(--color-prediccion);
   margin-left: -1px;
   padding-left: calc(1rem - 1px);
 }

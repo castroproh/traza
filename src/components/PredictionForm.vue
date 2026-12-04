@@ -877,13 +877,13 @@ function getConfidenceLabel(value: number): string {
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-  box-shadow: 0 4px 16px -2px rgba(91, 124, 255, 0.4);
+  box-shadow: 0 4px 16px -2px rgb(var(--ink-rgb) / 0.4);
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-lock-submit:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px -4px rgba(91, 124, 255, 0.55);
+  box-shadow: 0 8px 24px -4px rgb(var(--ink-rgb) / 0.55);
 }
 
 .btn-lock-submit:not(:disabled):active {

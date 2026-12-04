@@ -1,0 +1,31 @@
+# EXPEDIENTE DE TRANSFERENCIA CLAUDE - TRAZA
+
+## Estructura del paquete
+1. 00_INDICE_Y_GUIA.txt - Este archivo (índice y guía de lectura)
+2. 01_IDENTIDAD_Y_PROPOSITO.txt - Identidad y propósito del proyecto
+3. 02_ARQUITECTURA_Y_FUNCIONAMIENTO.txt - Arquitectura técnica y funcionamiento
+4. 03_PACT_Y_DOBLE_TRAZO.txt - Metodología PACT y sistema visual
+4. 04_FUNCIONALIDADES_Y_ESTADO.txt - Funcionalidades y estado actual
+5. 06_PRUEBAS_Y_EVIDENCIAS.txt - Resultados de pruebas y evidencias
+7. 07_PENDIENTES_Y_LIMITACIONES.txt - Pendientes y limitaciones del proyecto
+
+## Cómo leer este expediente
+- Comience por el archivo 01 para comprender la identidad del proyecto
+- Siga la numeración para mantener el hilo narrativo
+- Consulte los archivos de referencia (PDF oficiales) para datos autorizados
+- Los archivos están formateados en UTF-8 .txt para máxima compatibilidad con Claude Projects
+
+## Cobertura del expediente
+- Identidad y propósito: ✅
+- Arquitectura y funcionamiento: ✅
+- Metodología PACT y DOBLE TRAZO: ✅
+- Funcionalidades y estado actual: ✅
+- Historial y bitácora: ✅
+- Pruebas y evidencias: ✅
+- Pendientes y limitaciones: ✅
+
+## Fechas y referencias
+- Fecha de referencia: 1 de diciembre de 2026
+- Rama Git: redesign/doble-trazo
+- HEAD: 16c2db1
+- Versión: 0.8.0

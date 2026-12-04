@@ -65,4 +65,8 @@ function labelFor(variant: TraceVariant): string {
 .trace-value[data-variant="hypothetical"] .trace-value__code {
   color: var(--hipotesis);
 }
+.trace-value:focus-visible {
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: var(--sp-1);
+}
 </style>

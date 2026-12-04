@@ -19,8 +19,8 @@ withDefaults(
   align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
-  border: 1px solid var(--rule);
-  border-radius: var(--r-2);
-  background: var(--surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-1);
+  background: var(--paper);
 }
 </style>

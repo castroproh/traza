@@ -1,0 +1,94 @@
+# 03_PACT_Y_DOBLE_TRAZO
+
+## Metodología PACT
+
+### P — Predicción
+- **Qué solicita al estudiante:** Anticipar el comportamiento del programa antes de ejecutarlo
+- **Qué campos existen:** Campo de texto para la predicción, selector de confianza (si aplica), espacio para explicación
+- **Cómo se guarda:** Almacenado en `traza:pact-session` o almacenamiento local equivalente
+- **Qué validaciones utiliza:** Que el campo no esté vacío, formato de sintaxis básica
+- **Qué función pedagógica pretende cumplir:** Forzar al estudiante a pensar antes de ver el resultado, crear un punto de comparación
+
+### A — Análisis
+- **Cómo ocurre la ejecución:** Pyodide carga el entorno Python, se ejecuta el código paso a paso
+- **Cómo se representa:** A través de la Pista Doble, el cabezal de ejecución, los valores en línea
+- **Qué información puede observarse:** Valores de variables después de cada paso, salida estándar, eventos de traza
+- **Qué variables están disponibles:** Las que fueron definidas y modificadas durante la ejecución
+- **Cómo se recorre la traza:** Usando el reproductor (anterior, play, siguiente), el slider de velocidad, el cabezal en la línea de código
+
+### C — Contraste
+- **Cómo se comparan la predicción y la ejecución:** A través de la Pista Doble (fila superior: predicción/índigo, fila inferior: realidad/verde azulado)
+- **Qué comparaciones existen realmente:** Coincidencia (los trazos se fusionan), Divergencia (marca de registro ámbar en el primer punto de separación)
+- **Cómo se identifican diferencias:** La marca de registro señala la línea y paso exacto donde ocurrieron; los hilos de conexión muestran qué tokens coinciden o no
+- **Qué evidencias proporciona el sistema:** La Pista Doble con los glifos ✓ (coincidencia) y ≠ (divergencia); las evidencias navegables que saltan al paso correspondiente
+- **Qué limitaciones presenta:** No infiere causas ni hipótesis; solo muestra diferencias léxicas; requiere datos reales del modelo
+
+### T — Transferencia
+- **Cómo se plantea:** Nuevo ejercicio con la misma disposición (Hoja/Evidencia/Regla), ficha de memoria con datos reales
+- **Cómo se conecta con el ejercicio siguiente:** La ficha solo muestra información real de la sesión anterior; resalta únicamente diferencias respaldadas por datos
+- **Qué información se conserva:** Datos reales de la sesión previa, no probabilidades ni hipótesis
+- **Qué está implementado:** Ficha de memoria con datos reales; resumen de tres voces (Observado, Inferido, Límites)
+- **Qué está pendiente:** Validación empírica de que la transferencia ocurre en el aula
+
+## Sistema Visual DOBLE TRAZO
+
+### Idea principal
+La interfaz de TRAZA debe representar dos trazos sobre un mismo eje:
+- Predicción del estudiante: trazo índigo, discontinuo o hueco.
+- Realidad de Python: trazo verde azulado, continuo y sólido.
+- Divergencia: marca de registro ámbar en el primer punto de separación.
+- Coincidencia: los trazos se fundan.
+
+La divergencia es información, no culpa. No utilizar el motivo de los trazos como decoración sin significado.
+
+### Glosario
+- **Hoja:** superficie central del código.
+- **Margen de traza:** columna de eventos y marcas.
+- **Cabezal:** indicador de paso y línea.
+- **Valores en línea:** valores reales disponibles junto a la línea activa.
+- **Regla:** timeline de eventos.
+- **Pista doble:** predicción y realidad alineadas.
+- **Marca de registro:** marca ámbar del primer punto de separación.
+- **Espina PACT:** continuidad P·A·C·T.
+- **Tres voces:** serif para estudiante, mono para Python, sans para TRAZA.
+
+## Tokens del sistema visual
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| `--prediccion` | `#3A3FC4` | Predicción, trazo discontinuo |
+| `--realidad` | `#0B6B5C` | Ejecución real, cabezal |
+| `--divergencia` | `#A64B00` | Marca de registro, separación |
+| `--funde` | `#E4ECF2` | Cuando coinciden los trazos |
+
+### Paleta clara inicial
+
+| Token | Valor | Uso |
+|-------|-------|-----|
+| papel | `#F4F1EA` | Fondo |
+| hoja | `#FDFCF9` | Superficie de trabajo |
+| margen | `#EFEBE1` | Margen de traza |
+| tinta | `#14171F` | Texto principal |
+| tinta-2 | `#394152` | Texto secundario |
+| tinta-3 | `#566073` | Metadatos (≥ 4.5:1 sobre papel) |
+| regla | `#D6D0C2` | Hairlines decorativas |
+| regla-fuerte | `#857F70` | Bordes que sí portan significado |
+| prediccion | `#3A3FC4` | Trazo/texto predicho |
+| realidad | `#0B6B5C` | Trazo/texto real, cabezal |
+| divergencia | `#A64B00` | texto · gráfico #C2620A |
+| error | `#A12A1F` | Error de ejecución |
+
+### Tema oscuro opcional
+
+- Papel `#0F1218`
+- Hoja `#161B24`
+- margen `#1C222D`
+- tinta `#E9ECF2`
+- tinta-2 `#BFC6D4`
+- tinta-3 `#9AA3B5`
+- regla `#2A3140`
+- regla-fuerte `#5B6578`
+- predicción `#9EA3FF`
+- realidad `#3FD1B0`
+- divergencia `#FFA94D`
+- error `#FF8A7A`

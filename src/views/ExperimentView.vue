@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef } from "vue";
+import { ref, computed, shallowRef, onBeforeUnmount } from "vue";
 import { useTraceEngine } from "../composables/useTraceEngine";
 import { getExercise, isExerciseId, type ExerciseId } from "../domain/exercises";
 import PythonEditor from "../components/PythonEditor.vue";
 import ConsoleView from "../components/core/ConsoleView.vue";
 import ExecutionControls from "../components/core/ExecutionControls.vue";
+import VariableMemoryView from "../components/core/VariableMemoryView.vue";
 import type { TraceSnapshot } from "../domain/types";
 import { copy } from "../ui/copy.es";
 import type { SourceRunReceipt } from "../engine/messages";
@@ -17,7 +18,7 @@ const engine = useTraceEngine();
 
 const code = ref(`print("Hola mundo")`);
 const status = ref<"idle" | "running" | "success" | "error">("idle");
-const activeLine = ref(1);
+const activeLine = ref(0);
 const currentStep = ref(0);
 const error = ref<string | null>(null);
 const codeVersion = ref(1);
@@ -26,6 +27,10 @@ const execution = shallowRef<SourceRunReceipt | null>(null);
 const history = shallowRef<Array<{ execution: SourceRunReceipt; timestamp: number }>>([]);
 const output = computed(() => execution.value?.result.output ?? "");
 const snapshots = computed<TraceSnapshot[]>(() => execution.value?.result.snapshots ?? []);
+
+const isPlaying = ref(false);
+const speed = ref(500);
+let playbackTimer: number | null = null;
 
 const exercises: Array<{ id: ExerciseId; title: string }> = [
   { id: "suma-1-3", title: "Sumar varios números" },
@@ -71,16 +76,93 @@ const pactPractices: Array<{ id: DiagnosisPatternId; title: string; explanation:
 
 const selectedExercise = ref<ExerciseId | null>(null);
 
+const currentSnapshot = computed<TraceSnapshot | null>(
+  () => snapshots.value[currentStep.value] ?? null,
+);
+
+const eventLabel = computed(() => {
+  switch (currentSnapshot.value?.event) {
+    case "call":
+      return "Inicio del programa";
+    case "line":
+      return "Instrucción ejecutada";
+    case "return":
+      return "Retorno de función";
+    case "exception":
+      return "Excepción";
+    default:
+      return "Sin evento activo";
+  }
+});
+
+const stateLabel = computed(() => {
+  if (status.value === "running") return "Ejecutando";
+  if (status.value === "success") return "Ejecución completada";
+  if (status.value === "error") return "Con error";
+  return "Sin ejecutar";
+});
+
+const stateTone = computed(() => {
+  if (status.value === "running") return "live";
+  if (status.value === "success") return "ok";
+  if (status.value === "error") return "danger";
+  return "idle";
+});
+
+function stopPlayback(): void {
+  if (playbackTimer !== null) {
+    window.clearInterval(playbackTimer);
+    playbackTimer = null;
+  }
+}
+
+function pausePlayback(): void {
+  isPlaying.value = false;
+  stopPlayback();
+}
+
+function nextStep(): void {
+  if (currentStep.value >= snapshots.value.length - 1) return;
+  currentStep.value += 1;
+  activeLine.value = snapshots.value[currentStep.value]?.line ?? 0;
+}
+
+function beginPlayback(): void {
+  if (snapshots.value.length <= 1) return;
+  if (currentStep.value >= snapshots.value.length - 1) {
+    currentStep.value = 0;
+    activeLine.value = snapshots.value[0]?.line ?? 0;
+  }
+  isPlaying.value = true;
+  stopPlayback();
+  playbackTimer = window.setInterval(() => {
+    if (currentStep.value >= snapshots.value.length - 1) {
+      pausePlayback();
+      return;
+    }
+    nextStep();
+  }, speed.value);
+}
+
+function handleSpeedChange(nextSpeed: number): void {
+  speed.value = nextSpeed;
+  if (isPlaying.value) beginPlayback();
+}
+
+onBeforeUnmount(pausePlayback);
+
 function invalidateExecution(): void {
+  pausePlayback();
   execution.value = null;
   error.value = null;
   status.value = "idle";
-  activeLine.value = 1;
+  activeLine.value = 0;
   currentStep.value = 0;
 }
 
 function handleCodeChange(nextCode: string): void {
   if (nextCode === code.value) return;
+  pausePlayback();
   code.value = nextCode;
   codeVersion.value += 1;
   selectedExercise.value = null;
@@ -89,12 +171,13 @@ function handleCodeChange(nextCode: string): void {
 
 async function runCode(): Promise<void> {
   if (!code.value.trim() || status.value === "running") return;
+  pausePlayback();
   const source = code.value;
   const version = codeVersion.value;
   status.value = "running";
   error.value = null;
   execution.value = null;
-  activeLine.value = 1;
+  activeLine.value = 0;
   currentStep.value = 0;
   try {
     const receipt = await engine.runSource({ activityId, codeVersion: version, source });
@@ -125,6 +208,7 @@ function loadExercise(id: string): void {
   if (!isExerciseId(id)) return;
   const exercise = getExercise(id);
   if (!exercise) return;
+  pausePlayback();
   selectedExercise.value = exercise.id;
   code.value = exercise.code;
   codeVersion.value += 1;
@@ -137,22 +221,22 @@ function handleExerciseSelection(event: Event): void {
 }
 
 function stepBack(): void {
+  pausePlayback();
   if (currentStep.value > 0) {
     currentStep.value--;
-    activeLine.value = snapshots.value[currentStep.value]?.line ?? 1;
+    activeLine.value = snapshots.value[currentStep.value]?.line ?? 0;
   }
 }
 
 function stepForward(): void {
-  if (currentStep.value < snapshots.value.length - 1) {
-    currentStep.value++;
-    activeLine.value = snapshots.value[currentStep.value]?.line ?? 1;
-  }
+  pausePlayback();
+  nextStep();
 }
 
 function jumpToStep(step: number): void {
-  currentStep.value = step;
-  activeLine.value = snapshots.value[step]?.line ?? 1;
+  pausePlayback();
+  currentStep.value = Math.max(0, Math.min(step, snapshots.value.length - 1));
+  activeLine.value = snapshots.value[currentStep.value]?.line ?? 0;
 }
 
 function clearHistory(): void {
@@ -160,6 +244,7 @@ function clearHistory(): void {
 }
 
 function useHistoryItem(item: (typeof history.value)[number]): void {
+  pausePlayback();
   code.value = item.execution.source;
   codeVersion.value += 1;
   selectedExercise.value = null;
@@ -168,6 +253,7 @@ function useHistoryItem(item: (typeof history.value)[number]): void {
 }
 
 function cancelExecution(): void {
+  pausePlayback();
   engine.cancel();
   status.value = "error";
   error.value = engine.errorMessage.value;
@@ -176,59 +262,60 @@ function cancelExecution(): void {
 
 <template>
   <div class="experiment-view">
-    <header class="experiment-header">
-      <div class="header-content">
-        <p class="header-eyebrow">Experimentar</p>
+    <header class="lab-head">
+      <div class="lab-head-copy">
+        <p class="lab-eyebrow">Experimentar · estación de trabajo</p>
         <h1>Laboratorio libre</h1>
-        <p class="header-desc">
-          Escribe código, ejecútalo y observa qué ocurre. 
-          Elige un ejercicio de ejemplo o escribe el tuyo.
+        <p class="lab-lead">
+          Escribe código, ejecútalo y observa qué ocurre. La hoja, la evidencia y la regla
+          comparten el mismo paso: no hay estados inventados.
         </p>
         <details class="lab-safety">
           <summary>{{ copy.experiment.safetyTitle }}</summary>
           <p>{{ copy.experiment.safetyBody }}</p>
         </details>
       </div>
-      <div class="header-actions">
-        <select
-          class="exercise-select" 
-          :value="selectedExercise ?? ''"
-          @change="handleExerciseSelection"
-          aria-label="Ejercicio de ejemplo"
-        >
-          <option value="" disabled>Elegir ejemplo (opcional)</option>
-          <option v-for="ex in exercises" :key="ex.id" :value="ex.id">{{ ex.title }}</option>
-        </select>
-        <button 
-          type="button" 
-          class="btn btn-secondary" 
+
+      <div class="lab-head-tools">
+        <label class="lab-example-field">
+          <span>Ejemplo</span>
+          <select
+            class="exercise-select"
+            :value="selectedExercise ?? ''"
+            @change="handleExerciseSelection"
+            aria-label="Ejercicio de ejemplo"
+          >
+            <option value="" disabled>Elegir ejemplo (opcional)</option>
+            <option v-for="ex in exercises" :key="ex.id" :value="ex.id">{{ ex.title }}</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-secondary"
           :disabled="selectedExercise === null"
           @click="selectedExercise && loadExercise(selectedExercise)"
         >
           Cargar ejemplo
         </button>
-        <p class="load-hint">Elige un ejemplo para cargarlo en el editor; si prefieres, escribe tu propio código.</p>
+        <p class="load-hint">Carga un ejemplo o escribe tu propio código.</p>
       </div>
     </header>
 
-    <div class="experiment-layout">
-      <aside class="experiment-sidebar">
-        <section class="sidebar-section">
-          <h3>Tu código</h3>
-          <PythonEditor
-            :model-value="code"
-            label="Tu código Python"
-            :disabled="status === 'running'"
-            @update:model-value="handleCodeChange"
-            @run="runCode"
-          />
-        </section>
-
-        <section class="sidebar-section">
-          <div class="run-area">
+    <div class="lab-bench">
+      <section class="lab-panel lab-sheet" aria-labelledby="lab-sheet-title">
+        <header class="lab-panel-head">
+          <div>
+            <p class="lab-kicker">Hoja</p>
+            <h2 id="lab-sheet-title">Tu código</h2>
+          </div>
+          <div class="lab-sheet-actions">
+            <span class="lab-state" :data-tone="stateTone">
+              <span class="lab-state-dot" aria-hidden="true"></span>
+              {{ stateLabel }}
+            </span>
             <button
               type="button"
-              class="btn btn-primary btn-run"
+              class="btn btn-primary lab-run"
               :class="{ running: status === 'running' }"
               :disabled="status === 'running' || !code.trim()"
               @click="runCode"
@@ -239,47 +326,50 @@ function cancelExecution(): void {
               </svg>
               {{ status === 'running' ? 'Ejecutando...' : 'Ejecutar (Ctrl+Enter)' }}
             </button>
-            <p class="run-hint">Ctrl+Enter para ejecutar · El código se ejecuta en tu navegador con Pyodide</p>
-            <button v-if="status === 'running'" type="button" class="btn btn-secondary" @click="cancelExecution">
-              Detener ejecución
-            </button>
           </div>
-        </section>
+        </header>
 
-        <section class="sidebar-section" v-if="history.length">
-          <div class="section-header-row">
-            <h3>Historial</h3>
-            <button type="button" class="btn btn-ghost btn-sm" @click="clearHistory">Limpiar</button>
-          </div>
-          <div class="history-list">
-            <button
-              v-for="(item, index) in history"
-              :key="index"
-              type="button"
-              class="history-item"
-              @click="useHistoryItem(item)"
-            >
-              <code>{{ item.execution.source.split('\n')[0] }}{{ item.execution.source.includes('\n') ? '…' : '' }}</code>
-              <span class="history-time">{{ new Date(item.timestamp).toLocaleTimeString() }}</span>
-            </button>
-          </div>
-        </section>
-      </aside>
+        <PythonEditor
+          :model-value="code"
+          label="Tu código Python"
+          :active-line="activeLine"
+          :disabled="status === 'running'"
+          @update:model-value="handleCodeChange"
+          @run="runCode"
+        />
 
-      <main class="experiment-main">
-        <div v-if="!output && status !== 'running'" class="empty-state">
-          <p>Escribe código a la izquierda y pulsa Ejecutar (Ctrl+Enter) para ver aquí el resultado real de Python.</p>
+        <div v-if="status === 'running'" class="lab-running" role="status">
+          <span class="lab-running-copy">Python está trabajando en tu navegador.</span>
+          <button type="button" class="btn btn-secondary btn-sm" @click="cancelExecution">
+            Detener ejecución
+          </button>
         </div>
+
+        <footer class="lab-sheet-foot">
+          <span>Ctrl+Enter para ejecutar</span>
+          <span>El código se ejecuta en tu navegador con Pyodide</span>
+        </footer>
+      </section>
+
+      <section class="lab-panel lab-evidence" aria-labelledby="lab-evidence-title">
+        <header class="lab-panel-head">
+          <div>
+            <p class="lab-kicker">Evidencia</p>
+            <h2 id="lab-evidence-title">Salida y variables</h2>
+          </div>
+          <span class="lab-count">{{ snapshots.length }} {{ snapshots.length === 1 ? "paso" : "pasos" }}</span>
+        </header>
+
         <ConsoleView
           :key="codeVersion"
           :output="output"
           :snapshots="snapshots"
           :active-line="activeLine"
           :is-running="status === 'running'"
-          :animation-speed="500"
+          :animation-speed="speed"
         />
 
-        <div v-if="error" class="experiment-error" role="alert">
+        <div v-if="error" class="lab-error" role="alert">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="8" x2="12" y2="12" />
@@ -288,26 +378,80 @@ function cancelExecution(): void {
           <p>{{ error }}</p>
         </div>
 
+        <div v-if="snapshots.length" class="lab-variables">
+          <h3>Variables en el paso seleccionado</h3>
+          <VariableMemoryView
+            :snapshots="snapshots"
+            :current-step="currentStep"
+            :active-line="activeLine"
+            :show-history="false"
+            compact
+            @step-jump="jumpToStep"
+          />
+        </div>
+        <div v-else class="lab-empty-evidence">
+          <p>Cuando ejecutes un programa, aquí aparecerán la salida real y las variables observadas.</p>
+          <p class="lab-empty-note">No se muestra ningún estado que Python no haya registrado.</p>
+        </div>
+      </section>
+
+      <section v-if="snapshots.length > 1" class="lab-panel lab-rule" aria-labelledby="lab-rule-title">
+        <header class="lab-panel-head">
+          <div>
+            <p class="lab-kicker">Regla</p>
+            <h2 id="lab-rule-title">Recorrido de la ejecución</h2>
+          </div>
+          <span class="lab-count">Paso {{ currentStep + 1 }} de {{ snapshots.length }}</span>
+        </header>
+
         <ExecutionControls
-          v-if="snapshots.length > 1"
           :total-steps="snapshots.length"
           :current-step="currentStep"
-          :is-playing="false"
+          :is-playing="isPlaying"
           :can-step-back="currentStep > 0"
           :can-step-forward="currentStep < snapshots.length - 1"
-          :speed="500"
+          :speed="speed"
+          @play="beginPlayback"
+          @pause="pausePlayback"
           @step-back="stepBack"
           @step-forward="stepForward"
           @jump-to="jumpToStep"
+          @speed-change="handleSpeedChange"
         />
 
-        <div v-if="snapshots.length && snapshots.length <= 1" class="no-steps-hint">
-          <p>Ejecuta un programa con bucles o múltiples líneas para ver los controles de paso a paso.</p>
+        <div class="lab-rule-event" aria-live="polite">
+          <span class="lab-event-kind">{{ eventLabel }}</span>
+          <code v-if="currentSnapshot">
+            línea {{ currentSnapshot.line }} · {{ currentSnapshot.event }}
+            <template v-if="currentSnapshot.iteration"> · vuelta {{ currentSnapshot.iteration }}</template>
+          </code>
+          <span v-else>Sin evento activo.</span>
         </div>
-      </main>
+      </section>
     </div>
 
-    <section class="pact-practices">
+    <div v-if="snapshots.length && snapshots.length <= 1" class="no-steps-hint">
+      <p>Este programa produce un solo paso: no hay una secuencia que reproducir.</p>
+    </div>
+
+    <details v-if="history.length" class="lab-history">
+      <summary>Historial local de esta visita ({{ history.length }})</summary>
+      <div class="history-list">
+        <button
+          v-for="(item, index) in history"
+          :key="index"
+          type="button"
+          class="history-item"
+          @click="useHistoryItem(item)"
+        >
+          <code>{{ item.execution.source.split('\n')[0] }}{{ item.execution.source.includes('\n') ? '…' : '' }}</code>
+          <span class="history-time">{{ new Date(item.timestamp).toLocaleTimeString() }}</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" @click="clearHistory">Limpiar historial</button>
+      </div>
+    </details>
+
+    <details class="pact-practices">
       <summary class="pact-practices__summary">Prácticas guiadas PACT para profundizar</summary>
       <div class="pact-practices-intro">
         <h2>¿Ya probaste tus primeras instrucciones?</h2>
@@ -331,7 +475,7 @@ function cancelExecution(): void {
           </button>
         </article>
       </div>
-    </section>
+    </details>
   </div>
 </template>
 
@@ -343,6 +487,402 @@ function cancelExecution(): void {
   margin: 0 auto;
   padding: var(--space-6) var(--space-4);
   min-width: 0;
+}
+
+.lab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.lab-head-copy {
+  max-width: 62ch;
+}
+
+.lab-eyebrow {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--divergencia);
+}
+
+.lab-head h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.02;
+}
+
+.lab-lead {
+  margin: var(--space-2) 0 0;
+  max-width: 56ch;
+  color: var(--color-ink-soft);
+  line-height: 1.6;
+}
+
+.lab-head-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.lab-example-field {
+  display: grid;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.exercise-select {
+  min-height: 44px;
+  min-width: 220px;
+  max-width: 100%;
+  padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  text-transform: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8c88' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+}
+
+.exercise-select:focus-visible {
+  border-color: var(--color-prediccion);
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: 2px;
+}
+
+.load-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lab-bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-areas:
+    "sheet evidence"
+    "rule rule";
+  gap: var(--space-5);
+  align-items: start;
+  min-width: 0;
+}
+
+.lab-panel {
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.lab-sheet {
+  grid-area: sheet;
+}
+
+.lab-evidence {
+  grid-area: evidence;
+}
+
+.lab-rule {
+  grid-area: rule;
+}
+
+.lab-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  background: var(--paper-2);
+}
+
+.lab-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.lab-panel-head h2 {
+  margin: 0.1rem 0 0;
+  font-size: var(--fs-18);
+  line-height: 1.2;
+}
+
+.lab-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lab-sheet-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.lab-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lab-state-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lab-state[data-tone="ok"] {
+  color: var(--realidad);
+}
+
+.lab-state[data-tone="live"] {
+  color: var(--prediccion);
+}
+
+.lab-state[data-tone="danger"] {
+  color: var(--divergencia);
+}
+
+.lab-run {
+  min-height: 44px;
+}
+
+.lab-run.running {
+  background: var(--divergencia);
+  border-color: var(--divergencia);
+  color: var(--paper);
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lab-sheet > :deep(.python-editor) {
+  padding: var(--space-4);
+}
+
+.lab-running {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: 0 var(--space-4) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-prediccion);
+  border-radius: var(--r-2);
+  background: var(--color-prediccion-wash);
+  color: var(--color-prediccion);
+  font-size: var(--fs-14);
+}
+
+.lab-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lab-evidence > :deep(.console-view) {
+  margin: var(--space-4);
+}
+
+.lab-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--r-2);
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.lab-error p {
+  margin: 0;
+  flex: 1;
+  font-size: var(--fs-14);
+  line-height: 1.5;
+}
+
+.lab-variables {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.lab-variables h3 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.lab-empty-evidence {
+  margin: 0 var(--space-4) var(--space-4);
+  padding: var(--space-3);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+}
+
+.lab-empty-evidence p {
+  margin: 0;
+}
+
+.lab-empty-note {
+  margin-top: var(--sp-1) !important;
+  color: var(--ink-3);
+  font-size: var(--fs-12);
+}
+
+.lab-rule :deep(.execution-controls) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lab-rule-event {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
+}
+
+.lab-rule-event code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lab-event-kind {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.no-steps-hint {
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+}
+
+.no-steps-hint p {
+  margin: 0;
+}
+
+.lab-history {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.lab-history > summary {
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.lab-history[open] > summary {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.history-list {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  justify-items: start;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--r-2);
+  background: var(--color-bg-elevated);
+  color: var(--color-ink-soft);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-item:hover {
+  border-color: var(--color-prediccion);
+  color: var(--color-ink);
+}
+
+.history-item code {
+  font-size: var(--text-xs);
+  color: var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  padding: 0.1rem 0.3rem;
+  border-radius: var(--r-1);
+}
+
+.history-time {
+  font-family: var(--font-mono);
+  color: var(--color-muted-light);
+  white-space: nowrap;
 }
 
 .pact-practices {
@@ -403,296 +943,73 @@ function cancelExecution(): void {
   color: var(--color-muted);
 }
 
+.pact-practice-card .btn {
+  min-height: 44px;
+}
+
+@media (max-width: 1100px) {
+  .lab-bench {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "sheet"
+      "rule"
+      "evidence";
+  }
+}
+
 @media (max-width: 760px) {
+  .experiment-view {
+    padding: var(--space-4) var(--space-3) var(--space-10);
+  }
+
+  .lab-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lab-head-tools {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .exercise-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .lab-panel-head {
+    align-items: flex-start;
+  }
+
+  .lab-sheet-actions {
+    width: 100%;
+  }
+
+  .lab-run {
+    flex: 1;
+  }
+
   .pact-practice-grid {
     grid-template-columns: 1fr;
     padding-inline: var(--space-3);
   }
-}
 
-.experiment-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-line);
-}
-
-.header-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--color-signal);
-  margin-bottom: var(--space-2);
-}
-
-.experiment-header h1 {
-  margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
-}
-
-.header-desc {
-  margin: var(--space-2) 0 0;
-  color: var(--color-ink-soft);
-  max-width: 50ch;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
-.exercise-select {
-  min-width: 220px;
-  padding: 0.5rem 2.5rem 0.5rem 0.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-elevated);
-  color: var(--color-ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8c88' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.7rem center;
-}
-
-.exercise-select:focus {
-  border-color: var(--color-brand);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--paper-2);
-}
-
-.experiment-layout {
-  display: grid;
-  grid-template-columns: minmax(320px, 0.55fr) 1fr;
-  gap: var(--space-5);
-  align-items: start;
-}
-
-.experiment-sidebar {
-  display: grid;
-  gap: var(--space-5);
-  position: sticky;
-  top: calc(var(--header-height) + var(--space-5));
-}
-
-.sidebar-section {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  background: var(--surface);
-}
-
-.sidebar-section h3 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.section-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-
-.run-area {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.btn-run {
-  width: 100%;
-  justify-content: center;
-}
-
-.btn-run.running {
-  background: var(--discrepancia-wash);
-  border-color: var(--color-signal);
-  color: var(--color-signal);
-}
-
-.btn-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-.run-hint {
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  text-align: center;
-}
-
-.history-list {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.history-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-elevated);
-  color: var(--color-ink-soft);
-  font-size: var(--text-xs);
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.history-item:hover {
-  border-color: var(--color-brand);
-  color: var(--color-ink);
-}
-
-.history-item code {
-  font-size: var(--text-xs);
-  color: var(--color-brand);
-  background: var(--paper-2);
-  padding: 0.1rem 0.3rem;
-  border-radius: var(--radius-xs);
-}
-
-.history-time {
-  font-family: var(--font-mono);
-  color: var(--color-muted-light);
-  white-space: nowrap;
-}
-
-.experiment-main {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.experiment-error {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-danger-border);
-  border-radius: var(--radius-md);
-  background: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.experiment-error p {
-  margin: 0;
-  flex: 1;
-}
-
-.no-steps-hint {
-  padding: var(--space-4);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-md);
-  text-align: center;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
-}
-
-@media (max-width: 1024px) {
-  .experiment-layout {
-    grid-template-columns: 1fr;
-  }
-  
-  .experiment-sidebar {
-    position: static;
-    grid-template-columns: 1fr 1fr;
-  }
-  
-  .sidebar-section:first-child {
-    grid-column: span 2;
+  .pact-practices > summary {
+    padding-inline: var(--space-3);
   }
 }
 
-@media (max-width: 760px) {
-  .experiment-header {
+@media (max-width: 560px) {
+  .lab-bench {
+    grid-template-areas:
+      "sheet"
+      "evidence"
+      "rule";
+  }
+
+  .lab-sheet-foot {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
   }
-  
-  .header-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  
-  .exercise-select {
-    width: 100%;
-  }
-  
-  .experiment-sidebar {
-    grid-template-columns: 1fr;
-  }
-  
-  .sidebar-section:first-child {
-    position: static;
-  }
-}
-
-.pact-practices__summary {
-  padding: var(--sp-4) var(--sp-5);
-  border-bottom: 1px solid var(--color-line);
-  color: var(--ink);
-  font-weight: 600;
-  cursor: default;
-  list-style: none;
-}
-.pact-practices__summary::-webkit-details-marker {
-  display: none;
-}
-.load-hint {
-  margin: var(--sp-2) 0 0;
-  font-size: var(--fs-12);
-  color: var(--ink-3);
-}
-.empty-state {
-  padding: var(--sp-6);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--r-2);
-  color: var(--ink-2);
-  text-align: center;
-}
-@media (max-width: 640px) {
-  .run-area {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
-    background: var(--surface);
-    padding: var(--sp-3) 0;
-  }
-}
-.lab-safety {
-  margin-top: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
-.lab-safety summary {
-  cursor: pointer;
-  font-weight: 500;
-}
-.lab-safety p {
-  margin: var(--space-2) 0 0;
-  max-width: 60ch;
 }
 </style>

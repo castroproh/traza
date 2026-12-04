@@ -1,0 +1,54 @@
+# 06_PENDIENTES_Y_LIMITACIONES
+
+## Pendientes por resolver
+
+### Integración funcional
+- DoubleTrace.vue conectado a datos reales del flujo PACT (aún es visual, sin datos reales vinculados)
+- Cursor compartrado entre Hoja, Evidencia y Regla
+- Predicción en Laboratorio libre con datos reales (no inventados)
+
+### Responsive y modo proyector
+- Verificar modo proyector en hardware real (1024×768, 1280×720, 1920×1080)
+- Probar 360×844, 768×1024 y otros viewports extremos
+- Confirmar contraste ≥ 7:1 en modo proyector a 5 metros
+
+### Documentación
+- Completar docs/claude/ package con todos los subdocumentos
+- Añadir diagramas y diagramas Mermaid para arquitectura y flujo PACT
+- Finalizar MANIFIESTO_UPLOAD.txt con cobertura completa
+
+## Limitaciones conocidas
+
+### Técnicas
+- **Predicción en Laboratorio libre:** El Laboratorio no tiene necesariamente una predicción del estudiante. No la inventes para llenar la pista doble.
+- **Sin datos ficticios:** No simules trazas, variables, resultados, estadísticas o tiempos.
+- **Offline:** Funciona después de primera carga; no se garantiza ejecución completa sin red si el estado aún no fue cargado.
+- **Zonas protegidas:** No modificar `src/engine/`, `src/python/tracer.py`, `TRACE_LIMITS`, `src/domain/types.ts`, `parseTrace.ts`, `src/domain/diagnosis/`, `src/content/**`, `docs/expediente_*`, `analysis/`, `PLAN_TRAZA_2_0.md`.
+
+### Pedagógicas
+- **Función pedagógica:** La app muestra comportamientos, no mide aprendizaje por sí misma
+- **Validación externa:** No hay estudios terceros ni validación pedagógica en el repositorio
+- **Resultados de estudiantes:** No hay datos de estudiantes en el repositorio
+
+### Limitaciones de la interfaz
+- **19 componentes adaptados visualmente** pero pending integración funcional completa
+- **Focus-visible** en 11 de 25 componentes UI (faltan 14 por adaptar)
+- **Modo proyector** aún requiere verificación en hardware real
+- **Contenido pendiente:** Información del autor (plantel, modalidad, línea PROIDET, fechas de exposición, resultados de estudiantes)
+
+## Información pendiente del autor
+
+Los siguientes datos no se pueden obtener del repositorio y requieren consulta al autor del proyecto:
+
+- **Plantel y curso específico:** No en repositorio
+- **Modalidad de inscripción:** No especificada en la fuente adjunta
+- **Línea PROIDET:** No especificada en la fuente adjunta
+- **Integrantes y roles del equipo:** No en repositorio
+- **Fechas de exposición del plantel:** No especificadas en la fuente adjunta
+- **Resultados de estudiantes:** No disponibles en repositorio
+- **Validación externa:** No realizada aún
+- **Evidencias que solo el autor puede proporcionar:** Datos de estudiantes, encuestas, etc.
+
+## Confirmación requerida
+- El autor debe confirmar los datos anteriores para completar el paquete para Claude.
+- Sin estos datos, ciertas afirmaciones sobre competencia y matrícula no pueden completarse.

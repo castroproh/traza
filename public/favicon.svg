@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    .frame { fill: #f4f1ea; stroke: #d6d1c3; }
+    .prediction { stroke: #3a3fc4; }
+    .reality { stroke: #0b6b5c; }
+    .origin { fill: #14161b; }
+    @media (prefers-color-scheme: dark) {
+      .frame { fill: #0e1013; stroke: #2a2e36; }
+      .prediction { stroke: #b3a7ff; }
+      .reality { stroke: #4fd1b2; }
+      .origin { fill: #ece9e1; }
+    }
+  </style>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" class="frame" stroke-width="1.5"/>
+  <path d="M7 22.5c4.2 0 5.6-12.5 12-12.5h6" fill="none" class="prediction" stroke-width="2.6" stroke-dasharray="3.2 2.6" stroke-linecap="round"/>
+  <path d="M7 22.5c4.2 0 5.6 3.5 12 3.5h6" fill="none" class="reality" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="7" cy="22.5" r="2" class="origin"/>
+</svg>

@@ -1,92 +1,19 @@
-/* ═══ TRAZA · Sistema «Cinta de registro» · tokens ═══════════════════
+/* ═══ TRAZA · Sistema «Cinta de registro» + DOBLE TRAZO · tokens ═════
    Se importa DESPUÉS de styles.css: define la paleta nueva y aliasa los
    tokens heredados (--color-*) para que las vistas existentes la adopten
-   sin borrar la capa anterior. Colores de partida; contraste verificado en
-   scripts/audit-contrast.mjs (AA). */
+   sin borrar la capa anterior.
 
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-400-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-500-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-500-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-600-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Sans";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-sans-600-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono-400-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono-500-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/ibm-plex-mono-500-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
+   Fuentes: no se distribuyen archivos de fuente ni se descargan de la red.
+   Si IBM Plex está instalada localmente se usa; si no, se cae a la pila
+   del sistema. Esto mantiene la app offline y evita prometer una tipografía
+   que no está incluida.
+
+   Contraste: los pares de texto/fondo se verifican con
+   `node scripts/audit-contrast.mjs` (AA). No cambiar un color sin volver a
+   ejecutar esa compuerta. */
 
 :root {
-  /* Paleta «Cinta de registro» (claro) */
+  /* ── Superficies ───────────────────────────────────────────────── */
   --paper: #f4f1ea;
   --paper-2: #ece8de;
   --surface: #fbfaf6;
@@ -96,23 +23,45 @@
   --rule: #d6d1c3;
   --rule-strong: #8a8375;
 
+  /* Canales RGB para transparencias válidas (no usar rgba(hex, …)). */
+  --paper-rgb: 244 241 234;
+  --ink-rgb: 20 22 27;
+
+  /* ── Semántica de evidencia ────────────────────────────────────── */
   --actual: #0b6e5b;
   --actual-wash: #d7ebe4;
   --discrepancia: #b4361a;
   --discrepancia-wash: #f6ddd4;
   --hipotesis: #4b3fb5;
   --hipotesis-wash: #e4e0f6;
-  --cabezal: #ffe066;
 
-  /* Tipografía */
-  --font-ui: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-code: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* ── DOBLE TRAZO ───────────────────────────────────────────────── */
+  /* Predicción: lo que el estudiante cree que pasará. */
+  --prediccion: #3a3fc4;
+  --prediccion-wash: #e8e9fb;
+  /* Realidad: lo que Python ejecutó. */
+  --realidad: #0b6b5c;
+  --realidad-wash: #ddf1ec;
+  /* Divergencia: el punto donde predicción y realidad se separan. */
+  --divergencia: #a64b00;
+  --divergencia-wash: #f7e0d1;
+  /* Funde: predicción y realidad coinciden; el contraste se disuelve. */
+  --funde: #e4ecf2;
+  /* Cabecera: tinta de títulos; para fondo usar --cabezal-ink como texto. */
+  --cabezal: #14171f;
+  --cabezal-ink: #f4f1ea;
+
+  /* ── Tipografía ────────────────────────────────────────────────── */
+  --font-ui: "IBM Plex Sans", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-code: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
 
   /* Escala (px) */
   --fs-12: 12px;
   --fs-14: 14px;
+  --fs-15: 15px;
   --fs-16: 16px;
   --fs-18: 18px;
+  --fs-20: 20px;
   --fs-22: 22px;
   --fs-28: 28px;
   --fs-36: 36px;
@@ -134,15 +83,18 @@
 
   /* Shell */
   --sidebar-width: 215px;
+  --header-height: 56px;
 
-  /* Alias de tokens heredados → nueva paleta */
+  /* ── Alias de tokens heredados → nueva paleta ──────────────────── */
   --color-bg: var(--paper);
   --color-bg-deep: var(--paper-2);
   --color-bg-elevated: var(--surface);
   --color-bg-raised: var(--surface);
   --color-bg-subtle: var(--paper-2);
   --color-bg-hover: var(--paper-2);
-  --color-paper: var(--surface);
+  /* «Paper» es tinta clara para paneles de código oscuros; no es el fondo
+     temático. Se mantiene clara en ambos temas. */
+  --color-paper: #fbfaf6;
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-2);
@@ -185,6 +137,18 @@
   --color-pattern-conditionals: #8a5a0f;
   --color-pattern-functions: var(--hipotesis);
 
+  /* Alias DOBLE TRAZO: los componentes nuevos usan --color-* y los
+     componentes heredados pueden seguir usando --prediccion/--realidad. */
+  --color-prediccion: var(--prediccion);
+  --color-prediccion-wash: var(--prediccion-wash);
+  --color-realidad: var(--realidad);
+  --color-realidad-wash: var(--realidad-wash);
+  --color-divergencia: var(--divergencia);
+  --color-divergencia-wash: var(--divergencia-wash);
+  --color-funde: var(--funde);
+  --color-cabezal: var(--cabezal);
+  --color-cabezal-ink: var(--cabezal-ink);
+
   --font-sans: var(--font-ui);
   --font-display: var(--font-ui);
   --font-mono: var(--font-code);
@@ -202,17 +166,30 @@
   --rule: #2a2e36;
   --rule-strong: #7a8290;
 
+  --paper-rgb: 14 16 19;
+  --ink-rgb: 236 233 225;
+
   --actual: #4fd1b2;
   --actual-wash: #12302a;
   --discrepancia: #ff8a68;
   --discrepancia-wash: #34180f;
   --hipotesis: #a99dff;
   --hipotesis-wash: #201c3a;
-  --cabezal: #3d3500;
+
+  --prediccion: #b3a7ff;
+  --prediccion-wash: #201c3a;
+  --realidad: #4fd1b2;
+  --realidad-wash: #12302a;
+  --divergencia: #ff8a68;
+  --divergencia-wash: #34180f;
+  --funde: #1a2430;
+  --cabezal: #ece9e1;
+  --cabezal-ink: #0e1013;
 
   --color-warning: #f5c15c;
   --color-warning-bg: #2a2410;
   --color-warning-border: #f5c15c;
+  --color-pattern-conditionals: #f5c15c;
 
   color-scheme: dark;
 }

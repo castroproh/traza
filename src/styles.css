@@ -890,17 +890,7 @@ body.demo-open {
   }
 }
 
-@media (max-width: 640px) {
-  .masthead {
-    display: block;
-  }
-
-  .page {
-    padding-top: var(--space-5);
-  }
-
-  .actions .btn,
-  .actions button.primary {
-    width: 100%;
-  }
-}
+/* Las reglas responsive de la aplicación viven en los componentes y en
+   App.vue. Este archivo ya no duplica media queries sobre clases legacy
+   (.page, .masthead, .actions, .main, .code) que no existen en el markup
+   actual: esas reglas solo producían tamaños inconsistentes. */

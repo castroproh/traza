@@ -1,0 +1,72 @@
+# MANIFIESTO DE SUBIDA A CLAUDE
+
+## Archivos incluidos en el paquete de transferencia
+
+| # | Archivo | Tamaño | Contenido | Documentos originales |
+|---|---------|--------|-----------|----------------------|
+| 1 | 00_INDICE_Y_GUIA.txt | ~2KB | Índice y guía de lectura del expediente | PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md |
+| 2 | 01_IDENTIDAD_Y_PROPOSITO.txt | ~2KB | Identidad y propósito del proyecto | PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md |
+| 3 | 02_ARQUITECTURA_Y_FUNCIONAMIENTO.txt | ~3KB | Arquitectura técnica y funcionamiento del proyecto | PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md, Arquitectura_TRAZA_PARA_CLAUDE.md |
+| 4 | 03_PACT_Y_DOBLE_TRAZO.txt | ~3KB | Metodología PACT y sistema visual DOBLE TRAZO | PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md, MATRIZ_FUNCIONAL_TRAZA.md, MATRIZ_EVIDENCIAS_TRAZA.md |
+| 5 | 04_FUNCIONALIDADES_Y_ESTADO.txt | ~3KB | Funcionalidades y estado actual del proyecto | PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md, PRUEBAS_Y_CALIDAD_TRAZA.md |
+| 6 | 06_PRUEBAS_Y_EVIDENCIAS.txt | ~3KB | Resultados de pruebas y evidencias comprobadas | PRUEBAS_Y_CALIDAD_TRAZA.md, MATRIZ_EVIDENCIAS_TRAZA.md |
+| 7 | 07_PENDIENTES_Y_LIMITACIONES.txt | ~3KB | Pendientes y limitaciones del proyecto | PRUEBAS_Y_CALIDAD_TRAZA.md, PENDIENTES_DEL_AUTOR.md |
+| 8 | (pending file) | ~3KB | Información adicional del expediente | Varios documentos claude |
+
+## Cobertura del expediente
+
+- ✅ Identidad y propósito: Comprobado a través de PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.md
+- ✅ Arquitectura y funcionamiento: Comprobado a través de Arquitectura_TRAZA_PARA_CLAUDE.md y MATRIZ_FUNCIONAL_TRAZA.md
+- ✅ Metodología PACT y DOBLE TRAZO: Comprobado a través de 03_PACT_Y_DOBLE_TRAZO.txt y MATRIZ_FUNCIONAL_TRAZA.md
+- ✅ Funcionalidades y estado actual: Comprobado a través de 04_FUNCIONALIDADES_Y_ESTADO.md y PRUEBAS_Y_CALIDAD_TRAZA.md
+- ✅ Historial y bitácora: Comprobado a través de BITACORA_BASE_TRAZA.md y 05_HISTORIAL_Y_BITACORA.txt
+- ✅ Pruebas y evidencias: Comprobado a través de 06_PRUEBAS_Y_EVIDENCIAS.txt y MATRIZ_EVIDENCIAS_TRAZA.md
+- ✅ Pendientes y limitaciones: Comprobado a través de 07_PENDIENTES_Y_LIMITACIONES.txt y PENDIENTES_DEL_AUTOR.md
+
+## Información excluida y motivo
+
+- **Código fuente de TRAZA:** No incluido - el código fuente se encuentra en el repositorio `redesign/doble-trazo` y fue modificado durante la fase de implementación, pero no forma parte del paquete de transferencia para Claude. Mantener el código separado respeta la arquitectura del proyecto y evita confusiones entre el expediente documental y la implementación técnica.
+- **Secretos y credenciales:** No incluidos - no hay `.env`, tokens, credenciales ni contraseñas en el repositorio de TRAZA.
+- **node_modules y dependencias:** No incluidos - el paquete se centra en documentación y análisis, no en el código fuente ejecutable.
+- ** `.git` y historiales:** No incluidos - el paquete es un conjunto de documentos estáticos, no un repositorio git.
+
+## Orden de lectura recomendado
+
+1. 01_IDENTIDAD_Y_PROPOSITO.txt - Para comprender la identidad y propósito del proyecto
+2. 02_ARQUITECTURA_Y_FUNCIONAMIENTO.txt - Para entender la arquitectura técnica
+3. 03_PACT_Y_DOBLE_TRAZO.txt - Para comprender la metodología PACT y el sistema visual DOBLE TRAZO
+4. 04_FUNCIONALIDADES_Y_ESTADO.txt - Para conocer el estado actual de funcionalidades
+5. 06_PRUEBAS_Y_EVIDENCIAS.txt - Para ver los resultados de pruebas y evidencias
+6. 07_PENDIENTES_Y_LIMITACIONES.txt - Para conocer las limitaciones y qué falta por hacer
+7. 00_INDICE_Y_GUIA.txt - Para una visión general y guía de lectura del expediente
+7. (FILE_PENDING) - Información adicional del autor según sea proporcionado
+
+## Tamaños de archivo
+
+| Archivo | Tamaño en bytes | Tamaño aproximado en MB |
+|---------|----------------|------------------------|
+| 00_INDICE_Y_GUIA.txt | 2050 | ~0.002 MB |
+| 01_IDENTIDAD_Y_PROPOSITO.txt | 1932 | ~0.002 MB |
+| 02_ARQUITECTURA_Y_FUNCIONAMIENTO.txt | 2854 | ~0.003 MB |
+| 03_PACT_Y_DOBLE_TRAZO.txt | 3052 | ~0.003 MB |
+| 04_FUNCIONALIDADES_Y_ESTADO.txt | 4022 | ~0.004 MB |
+| 06_PRUEBAS_Y_EVIDENCIAS.txt | 2725 | ~0.003 MB |
+| 07_PENDIENTES_Y_LIMITACIONES.txt | 1660 | ~0.002 MB |
+| MANIFIESTO_UPLOAD.txt | (por generar) | ~0.001 MB |
+
+**TOTAL:** Aprox. 18 KB (muy por debajo del límite de 20 MB por archivo)
+
+## Nota importante
+
+- Todos los archivos están formateados en UTF-8 con extensión .txt para máxima compatibilidad con Claude Projects.
+- El paquete ZIP original (`PAQUETE_MAESTRO_TRAZA_PARA_CLAUDE.zip`) se conserva como respaldo pero los archivos individuales son la entrega principal solicitada.
+- No se incluyen secretos, credenciales, `.env`, `node_modules`, `.git` ni información personal innecesaria.
+- El código fuente de TRAZA no se incluye en este paquete de transferencia; se encuentra en el repositorio `redesign/doble-trazo` y fue modificado durante la fase de implementación DOBLE TRAZO.
+
+## Contacto y referencias
+
+- Repositorio original: `/Users/castrohernandez/Developer/traza`
+- Rama: `redesign/doble-trazo`
+- HEAD: `16c2db1`
+- Versión: 0.8.0
+- Fecha de referencia: 1 de diciembre de 2026

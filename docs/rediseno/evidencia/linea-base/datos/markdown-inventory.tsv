@@ -1,0 +1,72 @@
+path	lines	bytes	headings	md5	versions	flags	title
+PLAN_TRAZA_2_0.md	909	58823	55	27c56826b4	2.0	TODO	PLAN MAESTRO — TRAZA 2.0
+README.md	119	8484	13	0a7945bb17	0.8.0	pendiente	TRAZA
+analysis/simulator/README.md	151	6743	13	beff5d0d01	0.8.0	pendiente,simulad,sintétic,no son estudiantes reales	Simulador de estudiantes sintéticos
+analysis/simulator/outputs/RESULTS.md	442	22092	40	6c229c3007	2.0	simulad,sintétic,no son estudiantes reales	Resultados del simulador de estudiantes sintéticos
+docs/ARQUITECTURA.md	134	7947	10	749bd50ff1	0.8.0		Arquitectura de TRAZA (0.8.0)
+docs/DISENO_UI.md	82	4680	8	48a62e94e9			TRAZA — Sistema de diseño «Cinta de registro»
+docs/ESTADO_DEL_PROYECTO.md	158	10002	12	5b82e96665	0.7.0,0.8.0	pendiente	Estado del proyecto — TRAZA 0.8.0 (recorrido PACT + Laboratorio libre)
+docs/MOTION.md	35	1631	4	9a04eaa7b4		TODO	TRAZA — Sistema de motion
+docs/PLAN_PATRONES_0_8.md	167	6804	19	beb9642c59	0.7.0,0.8.0		Plan de patrones 0.8.0 — condicionales y funciones
+docs/REVISION_DOCENTE.md	106	6369	10	07bfc02d4a	0.7.0,0.8.0	pendiente	Revisión docente — TRAZA 0.7.0
+docs/SEGURIDAD.md	82	6617	7	a94a67f26d	0.7.0,0.8.0	TODO,pendiente	Revisión de seguridad — TRAZA 0.8.0
+docs/auditoria/AUDITORIA_INTEGRAL_TRAZA_INFORME.md	548	31351	48	5b5a5c8c6b	0.7.0,0.8.0,0.9.1	TODO,pendiente	AUDITORÍA INTEGRAL 360° DE TRAZA — DESDE CERO
+docs/auditoria/DIAGNOSTICO_REDISENO_TRAZA_PARA_CLAUDE.md	373	16887	52	75bf69b862	0.8.0	TODO,pendiente	TRAZA — DIAGNÓSTICO PARA REDISEÑO CLAUDE
+docs/auditoria/ESTADO_REAL_TRAZA.md	258	18882	26	bde310aaeb	0.7.0,0.8.0,0.9.1,2.0	pendiente,no autorizado	Estado real de TRAZA — Auditoría Fase 0
+docs/auditoria/EVIDENCIA_VISUAL_ETAPA2.md	36	3398	5	358ad35d9f		pendiente	Etapa 2 — Capturas "antes" y auditoría E-01…E-14
+docs/auditoria/INVENTARIO_CODIGO_OBSOLETO.md	65	4054	6	09181c0596	0.8.0	TODO,pendiente	Inventario de código posiblemente obsoleto — TRAZA 0.8.0
+docs/auditoria/PLAN_MAESTRO_CORRECCIONES_TRAZA.md	299	15594	26	2887089cb3	0.7.0,0.8.0	pendiente,simulad	PLAN MAESTRO DE CORRECCIONES TRAZA — CONSOLIDACIÓN DEFINITIVA
+docs/auditoria/REVISION_FINAL_PLAN_MAESTRO.md	90	6566	10	3e4981b6d8	0.7.0,0.8.0		REVISIÓN FINAL DEL PLAN MAESTRO DE TRAZA
+docs/auditoria/VALIDACION_AUDITORIA_TRAZA_43c8520.md	99	6030	10	5814db346d	0.7.0,0.8.0		VALIDACIÓN FORENSICA DEL INFORME DE AUDITORÍA DE TRAZA
+docs/expediente_0_9/00_MATRIZ_CUMPLIMIENTO_DGETI.md	93	8655	7	6658d0d9f0	0.7.0,0.9.0	TODO,pendiente,borrador,simulad	Matriz de Cumplimiento DGETI — TRAZA 0.9.0
+docs/expediente_0_9/01_INTRODUCCION.md	77	7307	8	781aab0270	0.8.0,0.9.0	TODO,pendiente,simulad,sintétic	1. Introducción — TRAZA 0.9.0
+docs/expediente_0_9/02_PLANTEAMIENTO_PROBLEMA.md	72	5362	7	c686bad2bf	0.9.0	TODO	2. Planteamiento del Problema — TRAZA 0.9.0
+docs/expediente_0_9/03_JUSTIFICACION.md	91	5820	9	74be15b0be	0.8.0,0.9.0	TODO,pendiente	3. Justificación — TRAZA 0.9.0
+docs/expediente_0_9/04_HIPOTESIS.md	119	8030	14	ceb7ec91af	0.8.0,0.9.0	TODO,pendiente,simulad	4. Hipótesis — TRAZA 0.9.0
+docs/expediente_0_9/05_OBJETIVOS.md	52	5247	6	0e1b8cb060	0.8.0,0.9.0	TODO,pendiente,simulad,sintétic	5. Objetivo General y Objetivos Específicos — TRAZA 0.9.0
+docs/expediente_0_9/06_METODOLOGIA.md	94	8110	13	4bccf33d8a	0.7.0,0.8.0,0.9.0	TODO,pendiente,simulad,sintétic	6. Tipo de Investigación y Metodología — TRAZA 0.9.0
+docs/expediente_0_9/07_MARCO_TEORICO.md	109	14650	10	8f8dfc7f18	0.9.0	TODO,pendiente	7. Marco Teórico — TRAZA 0.9.0
+docs/expediente_0_9/08_DESARROLLO_IMPLEMENTACION.md	289	17542	25	967bf78cbb	0.7.0,0.8.0,0.9.0	TODO,pendiente,simulad,sintétic	8. Descripción del Desarrollo e Implementación del Prototipo — TRAZA 0.9.0
+docs/expediente_0_9/09_PROPUESTA_VALOR.md	135	8974	13	f836f91bf1	0.7.0,0.8.0,0.9.0,2.0	TODO,simulad,sintétic	9. Propuesta de Valor — TRAZA 0.9.0
+docs/expediente_0_9/10_VIABILIDAD.md	91	6705	8	020d13c057	0.9.0	TODO,pendiente	10. Estudio de Viabilidad — TRAZA 0.9.0
+docs/expediente_0_9/11_FACTIBILIDAD_COSTOS.md	90	6529	8	6f9fab647b	0.8.0,0.9.0,2.0	pendiente,simulad	11. Factibilidad Técnica y Financiera — TRAZA 0.9.0
+docs/expediente_0_9/12_IMPACTO.md	75	7596	8	72b4f027f6	0.9.0,2.0	pendiente,simulad	12. Impacto Social, Ecológico, Tecnológico y Sustentable — TRAZA 0.9.0
+docs/expediente_0_9/13_PROPIEDAD_INTELECTUAL.md	130	10315	13	21dc65883a	0.9.0,2.0	TODO,simulad	13. Estrategia para la Protección de la Propiedad Intelectual — TRAZA 0.9.0
+docs/expediente_0_9/14_ANALISIS_RESULTADOS.md	171	10420	15	b3ec063fd6	0.7.0,0.8.0,0.9.0,2.0	TODO,pendiente,sintétic	14. Análisis de Resultados — TRAZA 0.9.0
+docs/expediente_0_9/15_CONCLUSIONES_PROVISIONALES.md	97	10601	9	034bb3130e	0.8.0,0.9.0	TODO,pendiente,borrador,simulad,sintétic	15. Conclusiones Provisionales — TRAZA 0.9.0
+docs/expediente_0_9/16_REFERENCIAS_APA7.md	135	11533	9	a057ac5a7c	0.8.0,0.9.0	TODO,pendiente,borrador	16. Referencias Bibliográficas (Formato APA 7) — TRAZA 0.9.0
+docs/expediente_0_9/17_ANEXOS.md	144	10939	8	9fdfdf1dba	0.8.0,0.9.0	TODO,pendiente,borrador,simulad	17. Anexos e Inventario de Materiales — TRAZA 0.9.0
+docs/expediente_0_9/EXPEDIENTE_TRAZA_DGETI.md	292	21806	32	a53873cf45	0.8.0,0.9.0,2.0	TODO,pendiente,borrador,simulad,sintétic	EXPEDIENTE INTEGRADOR TRAZA DGETI 0.9.0
+docs/expediente_0_9/GUIA_REVISION_DOCENTE.md	167	9826	15	48160c5c69	0.7.0,0.8.0,0.9.0	TODO,pendiente,borrador,simulad	Guía de Revisión Docente — TRAZA 0.9.0 (4 Patrones)
+docs/expediente_0_9/MATRIZ_PENDIENTES.md	103	8489	7	b28f0abc58	0.9.0,2.0	TODO,pendiente,borrador	Matriz Consolidada de Pendientes — TRAZA 0.9.0
+docs/expediente_0_9/PROTOCOLO_PILOTO.md	252	14852	25	2002e432d0	0.8.0,0.9.0	TODO,pendiente,borrador,no autorizado,simulad	Protocolo de Estudio Piloto Exploratorio — TRAZA 0.9.0
+docs/expediente_0_9_1/00_MATRIZ_CUMPLIMIENTO_DGETI.md	100	11755	7	f55715c837	0.9.0,0.9.1,2.0	TODO,pendiente,simulad	Matriz de Cumplimiento DGETI — TRAZA 0.9.1
+docs/expediente_0_9_1/01_INTRODUCCION.md	77	7311	8	32b4d515e0	0.8.0,0.9.1	TODO,pendiente,simulad,sintétic	1. Introducción — TRAZA 0.9.1
+docs/expediente_0_9_1/02_PLANTEAMIENTO_PROBLEMA.md	72	5362	7	82c7a6b401	0.9.1	TODO	2. Planteamiento del Problema — TRAZA 0.9.1
+docs/expediente_0_9_1/03_JUSTIFICACION.md	91	5820	9	e46915eeac	0.8.0,0.9.0,0.9.1	TODO,pendiente	3. Justificación — TRAZA 0.9.1
+docs/expediente_0_9_1/04_HIPOTESIS.md	119	8043	14	1adf29b522	0.8.0,0.9.0,0.9.1	TODO,pendiente,simulad	4. Hipótesis — TRAZA 0.9.1
+docs/expediente_0_9_1/05_OBJETIVOS.md	52	5316	6	e9d9031220	0.8.0,0.9.1	TODO,pendiente,simulad,sintétic	5. Objetivo General y Objetivos Específicos — TRAZA 0.9.1
+docs/expediente_0_9_1/06_METODOLOGIA.md	94	8110	13	53af88165b	0.7.0,0.8.0,0.9.0,0.9.1	TODO,pendiente,simulad,sintétic	6. Tipo de Investigación y Metodología — TRAZA 0.9.1
+docs/expediente_0_9_1/07_MARCO_TEORICO.md	109	14730	10	f9ba8b75f2	0.9.1	TODO,pendiente	7. Marco Teórico — TRAZA 0.9.1
+docs/expediente_0_9_1/08_DESARROLLO_IMPLEMENTACION.md	289	17542	25	5b6ac03cea	0.7.0,0.8.0,0.9.0,0.9.1	TODO,pendiente,simulad,sintétic	8. Descripción del Desarrollo e Implementación del Prototipo — TRAZA 0.9.1
+docs/expediente_0_9_1/09_PROPUESTA_VALOR.md	135	8974	13	3ab4043bed	0.7.0,0.8.0,0.9.1,2.0	TODO,simulad,sintétic	9. Propuesta de Valor — TRAZA 0.9.1
+docs/expediente_0_9_1/10_VIABILIDAD.md	91	6705	8	2d6f6a79d1	0.9.1	TODO,pendiente	10. Estudio de Viabilidad — TRAZA 0.9.1
+docs/expediente_0_9_1/11_FACTIBILIDAD_COSTOS.md	90	6529	8	5b44a215a0	0.8.0,0.9.0,0.9.1,2.0	pendiente,simulad	11. Factibilidad Técnica y Financiera — TRAZA 0.9.1
+docs/expediente_0_9_1/12_IMPACTO.md	75	7596	8	e5737ecd2d	0.9.0,0.9.1,2.0	pendiente,simulad	12. Impacto Social, Ecológico, Tecnológico y Sustentable — TRAZA 0.9.1
+docs/expediente_0_9_1/13_PROPIEDAD_INTELECTUAL.md	130	10315	13	f83bf1ac09	0.9.1,2.0	TODO,simulad	13. Estrategia para la Protección de la Propiedad Intelectual — TRAZA 0.9.1
+docs/expediente_0_9_1/14_ANALISIS_RESULTADOS.md	171	10420	15	cd4cfe25f6	0.7.0,0.8.0,0.9.0,0.9.1,2.0	TODO,pendiente,sintétic	14. Análisis de Resultados — TRAZA 0.9.1
+docs/expediente_0_9_1/15_CONCLUSIONES_PROVISIONALES.md	97	10601	9	8ccdc47c24	0.8.0,0.9.0,0.9.1	TODO,pendiente,simulad,sintétic	15. Conclusiones Provisionales — TRAZA 0.9.1
+docs/expediente_0_9_1/16_REFERENCIAS_APA7.md	135	11533	9	b1aa16256a	0.8.0,0.9.1	TODO,pendiente,borrador	16. Referencias Bibliográficas (Formato APA 7) — TRAZA 0.9.1
+docs/expediente_0_9_1/17_ANEXOS.md	144	10939	8	73239fad04	0.8.0,0.9.1	TODO,pendiente,borrador,simulad	17. Anexos e Inventario de Materiales — TRAZA 0.9.1
+docs/expediente_0_9_1/CONTROL_BIBLIOGRAFICO_0.9.1.md	139	17618	12	0c6e6df6a2	0.8.0,0.9.1	TODO,pendiente	Control Bibliográfico — TRAZA 0.9.1
+docs/expediente_0_9_1/CONTROL_DE_CAMBIOS_0.9.1.md	306	14234	24	174e11fc5a	0.7.0,0.8.0,0.9.0,0.9.1,2.0	TODO,pendiente,borrador,no autorizado,simulad	Control de Cambios — TRAZA 0.9.0 → 0.9.1
+docs/expediente_0_9_1/EXPEDIENTE_TRAZA_DGETI.md	320	25607	32	b8ad6fc9ab	0.8.0,0.9.0,0.9.1,2.0	TODO,pendiente,simulad,sintétic	EXPEDIENTE INTEGRADOR TRAZA DGETI 0.9.1
+docs/expediente_0_9_1/GUIA_REVISION_DOCENTE.md	167	9826	15	05e7683a37	0.7.0,0.8.0,0.9.0,0.9.1	TODO,pendiente,borrador,simulad	Guía de Revisión Docente — TRAZA 0.9.1 (4 Patrones)
+docs/expediente_0_9_1/MATRIZ_PENDIENTES.md	103	8492	7	536b706cb9	0.9.0,0.9.1,2.0	TODO,pendiente	Matriz Consolidada de Pendientes — TRAZA 0.9.1
+docs/expediente_0_9_1/MATRIZ_PENDIENTES_0.9.1.md	131	11589	8	b75b855c8e	0.9.0,0.9.1	TODO,pendiente,no autorizado	Matriz de Pendientes Priorizada — TRAZA 0.9.1
+docs/expediente_0_9_1/PROTOCOLO_PILOTO.md	252	14852	25	0a0d88ae61	0.8.0,0.9.1	TODO,pendiente,borrador,no autorizado,simulad	Protocolo de Estudio Piloto Exploratorio — TRAZA 0.9.1
+docs/expediente_0_9_1/README_EXPEDIENTE_0.9.1.md	201	8999	19	6c684b1c1f	0.8.0,0.9.0,0.9.1	TODO,pendiente,borrador,no autorizado,simulad	README — Expediente TRAZA DGETI 0.9.1
+docs/expediente_0_9_1/SOLICITUD_DOCUMENTACION_DGETI.md	109	5517	7	e993d9a028	0.8.0,0.9.1	TODO,pendiente,simulad,sintétic	Solicitud de Documentación Oficial DGETI 2027
+docs/expediente_0_9_1/SOLICITUD_REVISION_INSTITUCIONAL.md	203	10247	12	326eaa47c2	0.8.0,0.9.1,2.0	TODO,pendiente	Solicitud de Revisiones Institucionales — TRAZA 0.9.1
+docs/rediseno/BITACORA.md	72	3804	7	d1986aff17		pendiente	BITÁCORA — Rediseño DOBLE TRAZO
+docs/rediseno/PROMPT_MAESTRO_OPENCODE.md	1153	36240	89	f2cb51de2b	0.8.0	TODO,pendiente	PROMPT MAESTRO — OPENCODE

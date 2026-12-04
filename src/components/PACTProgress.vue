@@ -147,15 +147,15 @@ const progress = computed(() => {
   white-space: nowrap;
 }
 .progress-step.current .stage-circle {
-  border-color: var(--color-brand);
-  color: var(--color-brand-light);
-  box-shadow: 0 0 0 4px rgba(111, 141, 255, 0.1), 0 0 22px -6px rgba(111, 141, 255, 0.65);
+  border-color: var(--color-prediccion);
+  color: var(--color-prediccion);
+  box-shadow: 0 0 0 4px rgb(var(--paper-rgb) / 0.1), 0 0 22px -6px rgb(var(--ink-rgb) / 0.65);
 }
 .progress-step.current .stage-label {
   color: var(--color-ink);
 }
 .progress-step.current .stage-short {
-  color: var(--color-brand-light);
+  color: var(--color-prediccion);
 }
 .progress-step.completed .stage-circle {
   border-color: var(--color-success-border);

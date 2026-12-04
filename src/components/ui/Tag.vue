@@ -23,6 +23,11 @@ withDefaults(
   font-weight: 500;
   letter-spacing: 0.04em;
   white-space: nowrap;
+  cursor: pointer;
+}
+.tag:focus-visible {
+  outline: 2px solid var(--hipotesis);
+  outline-offset: 2px;
 }
 .tag--actual {
   background: var(--actual-wash);

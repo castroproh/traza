@@ -35,6 +35,16 @@ const emit = defineEmits<{
       @keydown.meta.enter.prevent="emit('run')"
       @input="emit('update:modelValue', ($event.target as HTMLTextAreaElement).value)"
     ></textarea>
+    <button
+      type="button"
+      class="btn btn--quiet editor-run-btn"
+      @click="emit('run')"
+      :disabled="disabled"
+      title="Ejecutar (Ctrl+Enter)"
+      aria-label="Ejecutar"
+    >
+      Ejecutar
+    </button>
   </label>
 </template>
 

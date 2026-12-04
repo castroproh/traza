@@ -49,15 +49,19 @@ function labelFor(tone: EvidenceTone): string {
   flex: 0 0 12px;
 }
 .evidence[data-tone="support"] {
-  background: var(--actual-wash);
-  color: var(--actual);
+  background: var(--realidad-wash);
+  color: var(--color-realidad);
 }
 .evidence[data-tone="contradict"] {
-  background: var(--discrepancia-wash);
-  color: var(--discrepancia);
+  background: var(--divergencia-wash);
+  color: var(--color-divergencia);
 }
 .evidence[data-tone="insufficient"] {
-  background: var(--paper-2);
-  color: var(--ink-2);
+  background: var(--paper);
+  color: var(--ink);
+}
+.evidence:focus-visible {
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: var(--sp-1);
 }
 </style>

@@ -1,0 +1,35 @@
+# 02_ARQUITECTURA_Y_FUNCIONAMIENTO
+
+## 2.1 Stack tecnológico
+
+| Tecnología | Uso en TRAZA | Versión | Archivos clave |
+|------------|-------------|---------|----------------|
+| **Vue 3** | Framework de interfaz | 3.x | `src/main.ts`, `src/App.vue` |
+| **TypeScript** | Tipado estricto | `tsconfig.json` | `src/domain/types.ts` |
+| **Vite** | Build tool | `package.json` | `vite.config.ts` |
+| **Pyodide** | Ejecución Python en navegador | `scripts/copy-pyodide.mjs` | `public/pyodide/` |
+| **Web Worker** | Aislamiento de ejecución | `src/engine/browserWorker.ts` | `src/engine/` |
+| **CSS propio** | Sistema visual | `src/styles.css`, `src/styles/tokens.css` | Varios componentes |
+| **Vitest** | Testing unitario | `package.json` | `tests/` |
+| **Playwright** | Testing E2E | `package.json` | `playwright.config.ts` |
+
+## 2.2 Mapa de arquitectura (capas)
+
+1. **Presentación** — Componentes Vue, vistas, UI
+2. **Componen** — `src/components/`, `src/components/ui/`
+3. **Estado** — `useTraceEngine`, `usePact`, composables
+4. **Dominio** — `src/domain/`, tipos, ejercicios, diagnóstico
+5. **Ejecución** — Motor Python, Pyodide, Worker
+6. **Persistencia** — `localStorage`, `sessionStorage`
+7. **Pruebas** — Vitest, Playwright
+
+## 2.3 Flujo de ejecución real
+
+1. Estudiante escribe código en el editor (PythonEditor.vue)
+2. Presiona Ctrl/Cmd+Enter o hace clic en Ejecutar
+3. El código se envía al Web Worker
+4. Pyodide carga y ejecuta el código
+5. Se generan eventos de traza por cada paso
+6. La interfaz actualiza: cabeza de ejecución, valores de variables, salida
+7. La traza se representa visualmente (Pista Doble, Marcas de registro)
+8. El estudiante puede predecir, ejecutar, contrastar y transferir
