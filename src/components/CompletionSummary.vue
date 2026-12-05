@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { SessionSummary } from "../domain/pact/summary";
 import { evidenceStatusLabel } from "../domain/pact/summary";
+import DoubleTrace, { type DoubleTraceRow } from "./ui/DoubleTrace.vue";
+import EvidenceChip from "./ui/EvidenceChip.vue";
 
 const props = defineProps<{
   summary: SessionSummary;
@@ -23,11 +26,44 @@ function exportSession(): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function hypothesisTone(status: string): string {
-  if (status === "supported") return "badge-support";
-  if (status === "contradicted") return "badge-contradict";
-  return "badge-insufficient";
+function hypothesisTone(status: string): "support" | "contradict" | "insufficient" {
+  if (status === "supported") return "support";
+  if (status === "contradicted") return "contradict";
+  return "insufficient";
 }
+
+const transferTone = computed<"support" | "contradict" | "insufficient">(() => {
+  if (!props.summary.transfer?.analysis) return "insufficient";
+  return props.summary.transfer.analysis.allMatch ? "support" : "contradict";
+});
+
+const transferStatusLabel = computed(() => {
+  if (!props.summary.transfer?.analysis) return "sin ejecutar";
+  return props.summary.transfer.analysis.allMatch ? "coincidió" : "no coincidió";
+});
+
+const mainDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
+  const analysis = props.summary.analysis;
+  if (!analysis) return [];
+  const rows: DoubleTraceRow[] = [
+    {
+      label: "Salida principal",
+      expected: props.summary.prediction?.expectedOutput ?? null,
+      hasPrediction: Boolean(props.summary.prediction),
+      observed: analysis.observedOutput || "(sin salida)",
+      matches: analysis.outputMatches,
+    },
+  ];
+  if (analysis.iterationsPredicted) {
+    rows.push({
+      label: "Iteraciones",
+      expected: analysis.expectedIterations.join(", "),
+      observed: analysis.observedIterations.join(", ") || "Sin iteraciones",
+      matches: analysis.iterationsMatch,
+    });
+  }
+  return rows;
+});
 </script>
 
 <template>
@@ -40,12 +76,22 @@ function hypothesisTone(status: string): string {
       </div>
       <div class="summary-seal" aria-hidden="true">
         <span class="seal-ring"></span>
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <circle cx="12" cy="12" r="9" />
           <polyline points="8 12.5 11 15.5 16.5 9.5" />
         </svg>
       </div>
     </header>
+
+    <section v-if="mainDoubleTraceRows.length" class="summary-panel" aria-labelledby="summary-double-trace-title">
+      <header class="summary-panel-head">
+        <div>
+          <span class="summary-kicker">Doble Trazo · ejercicio principal</span>
+          <h3 id="summary-double-trace-title">{{ summary.mainExercise?.title ?? "Comparación inicial" }}</h3>
+        </div>
+      </header>
+      <DoubleTrace :rows="mainDoubleTraceRows" compact />
+    </section>
 
     <div class="summary-grid">
       <section class="summary-panel hypotheses-panel" aria-labelledby="summary-hypotheses-title">
@@ -54,7 +100,7 @@ function hypothesisTone(status: string): string {
             <span class="summary-kicker">Lectura de la evidencia</span>
             <h3 id="summary-hypotheses-title">Hipótesis del patrón</h3>
           </div>
-          <span class="badge badge-neutral">{{ summary.hypotheses.length }}</span>
+          <span class="summary-count">{{ summary.hypotheses.length }}</span>
         </header>
         <ul class="summary-hypothesis-list" role="list">
           <li v-for="hypothesis in summary.hypotheses" :key="hypothesis.id">
@@ -62,9 +108,10 @@ function hypothesisTone(status: string): string {
               <code>{{ hypothesis.id }}</code>
               <strong>{{ hypothesis.title }}</strong>
             </div>
-            <span class="badge" :class="hypothesisTone(hypothesis.status)">
-              {{ evidenceStatusLabel(hypothesis.status) }}
-            </span>
+            <EvidenceChip
+              :tone="hypothesisTone(hypothesis.status)"
+              :label="evidenceStatusLabel(hypothesis.status)"
+            />
           </li>
         </ul>
         <p class="summary-group-text">
@@ -80,9 +127,7 @@ function hypothesisTone(status: string): string {
             <span class="summary-kicker">Observación puntual</span>
             <h3 id="summary-transfer-title">Transferencia</h3>
           </div>
-          <span class="badge" :class="summary.transfer?.analysis?.allMatch ? 'badge-support' : 'badge-warning'">
-            {{ summary.transfer?.analysis?.allMatch ? "coincidió" : "no coincidió" }}
-          </span>
+          <EvidenceChip :tone="transferTone" :label="transferStatusLabel" />
         </header>
         <p class="transfer-name">{{ summary.transfer?.title ?? "Sin transferencia registrada" }}</p>
         <p v-if="summary.transfer?.evidenceNote" class="transfer-evidence" data-testid="summary-transfer-evidence">
@@ -100,9 +145,10 @@ function hypothesisTone(status: string): string {
             <h3 id="summary-observations-title">Observaciones</h3>
           </div>
         </header>
-        <ul class="summary-list" role="list">
+        <ul v-if="summary.observations.length" class="summary-list" role="list">
           <li v-for="(observation, index) in summary.observations" :key="index">{{ observation }}</li>
         </ul>
+        <p v-else class="summary-empty-note">Sin observaciones registradas todavía.</p>
       </section>
 
       <section class="summary-panel inferences-panel" aria-labelledby="summary-inferences-title">
@@ -123,7 +169,7 @@ function hypothesisTone(status: string): string {
             <span class="summary-kicker">Contraste</span>
             <h3 id="summary-microtests-title">Micropruebas respondidas</h3>
           </div>
-          <span class="badge badge-brand">{{ summary.microtests.length }}</span>
+          <span class="summary-count is-reality">{{ summary.microtests.length }}</span>
         </header>
         <ol class="summary-microtest-list" role="list">
           <li v-for="microtest in summary.microtests" :key="microtest.id">
@@ -132,10 +178,10 @@ function hypothesisTone(status: string): string {
               <span>{{ microtest.objective }}</span>
             </div>
             <div class="microtest-answer">
-              <span class="microtest-label">Tu respuesta</span>
-              <code>{{ microtest.response }}</code>
-              <span class="microtest-label">Resultado real</span>
-              <code>{{ microtest.observedOutput || "(sin salida)" }}</code>
+              <span class="microtest-label is-prediction">Tu respuesta</span>
+              <code class="is-prediction">{{ microtest.response }}</code>
+              <span class="microtest-label is-reality">Resultado real</span>
+              <code class="is-reality">{{ microtest.observedOutput || "(sin salida)" }}</code>
             </div>
           </li>
         </ol>
@@ -176,115 +222,114 @@ function hypothesisTone(status: string): string {
 <style scoped>
 .session-summary {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--sp-6);
   min-width: 0;
 }
+
 .summary-hero {
   position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-5);
-  padding: clamp(1.4rem, 3vw, 2.4rem);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background:
-    radial-gradient(600px 240px at 85% -20%, rgba(61, 220, 151, 0.12), transparent 65%),
-    linear-gradient(120deg, rgba(0, 0, 0, 0.035), transparent 50%);
+  gap: var(--sp-6);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--surface);
 }
-.summary-hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(240, 237, 230, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 237, 230, 0.035) 1px, transparent 1px);
-  background-size: 42px 42px;
-  mask-image: linear-gradient(90deg, transparent 35%, black);
-}
+
 .summary-hero-copy {
-  position: relative;
-  z-index: 1;
   min-width: 0;
 }
+
 .summary-hero h2 {
-  margin: 0.45rem 0 0;
-  font-size: clamp(1.8rem, 3.4vw, 2.9rem);
+  margin: var(--sp-1) 0 0;
+  font-size: clamp(1.6rem, 3.2vw, 2.5rem);
   max-width: 32ch;
+  color: var(--ink);
 }
+
 .summary-concept {
   max-width: 46rem;
-  margin: 0.6rem 0 0;
-  color: var(--color-ink-soft);
+  margin: var(--sp-2) 0 0;
+  color: var(--ink-2);
 }
-.summary-status-line,
-.summary-group-text {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 1rem;
-  margin-top: var(--space-4);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-}
-.summary-status-line span,
-.summary-group-text span {
-  padding: 0.28rem 0.48rem;
-  border: 1px solid var(--color-line);
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.2);
-}
+
 .summary-seal {
   position: relative;
-  z-index: 1;
-  flex: 0 0 86px;
-  width: 86px;
-  height: 86px;
+  flex: 0 0 76px;
+  width: 76px;
+  height: 76px;
   display: grid;
   place-items: center;
-  border: 1px solid rgba(61, 220, 151, 0.4);
+  border: 1.5px solid var(--color-realidad);
   border-radius: 50%;
-  color: var(--color-success);
+  background: var(--color-realidad-wash);
+  color: var(--color-realidad);
 }
+
 .seal-ring {
   position: absolute;
-  inset: 7px;
-  border: 1px dashed rgba(61, 220, 151, 0.35);
+  inset: 6px;
+  border: 1px dashed var(--color-realidad);
   border-radius: 50%;
 }
 
 .summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--sp-4);
 }
+
 .summary-panel {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
-  background: rgba(0, 0, 0, 0.014);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
   min-width: 0;
 }
+
 .summary-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
 }
+
 .summary-panel-head h3 {
-  margin: 0.22rem 0 0;
-  font-size: var(--text-base);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-16);
+  color: var(--ink);
 }
+
 .summary-kicker {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.15em;
+  display: block;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--ink-3);
 }
+
+.summary-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-2);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.summary-count.is-reality {
+  background: var(--color-realidad-wash);
+  border-color: var(--color-realidad);
+  color: var(--color-realidad);
+}
+
 .summary-hypothesis-list,
 .summary-list,
 .summary-microtest-list {
@@ -292,121 +337,187 @@ function hypothesisTone(status: string): string {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-2);
+  gap: var(--sp-2);
 }
+
 .summary-hypothesis-list li {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-xs);
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--paper-2);
 }
+
 .summary-hypothesis-list li > div {
   display: grid;
-  gap: 0.12rem;
+  gap: 2px;
   min-width: 0;
 }
+
 .summary-hypothesis-list code {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
 }
+
 .summary-hypothesis-list strong {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  font-weight: 500;
+  color: var(--ink);
 }
+
 .summary-group-text {
-  margin-top: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
 }
+
+.summary-group-text span {
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--paper-2);
+}
+
 .summary-list li {
-  padding-left: 0.9rem;
+  padding-left: var(--sp-4);
   position: relative;
-  font-size: var(--text-xs);
-  line-height: var(--leading-relaxed);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  color: var(--ink-2);
 }
+
 .summary-list li::before {
   content: "—";
   position: absolute;
   left: 0;
-  color: var(--color-muted-light);
-  font-family: var(--font-mono);
+  color: var(--ink-3);
+  font-family: var(--font-code);
 }
+
 .summary-list.is-limits li {
-  color: var(--color-muted);
+  color: var(--ink-2);
 }
+
+.summary-empty-note {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--ink-2);
+  font-style: italic;
+}
+
 .transfer-name {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-ink);
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: var(--ink);
 }
+
 .transfer-evidence {
   margin: 0;
-  font-size: var(--text-xs);
-  line-height: var(--leading-relaxed);
-  color: var(--color-ink-soft);
-  padding: var(--space-3);
-  border-left: 2px solid var(--color-pattern-functions);
-  background: rgba(210, 155, 255, 0.04);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+  color: var(--ink);
+  padding: var(--sp-3);
+  border-left: 3px solid var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  border-radius: var(--r-1);
 }
+
 .microtests-panel {
   grid-column: 1 / -1;
 }
+
 .summary-microtest-list li {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-xs);
-  padding: 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  padding: var(--sp-3);
+  background: var(--paper-2);
 }
+
 .microtest-meta {
   display: flex;
   align-items: baseline;
-  gap: var(--space-2);
+  gap: var(--sp-2);
   flex-wrap: wrap;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--sp-2);
 }
+
 .microtest-meta code {
-  font-size: var(--text-xs);
-  color: var(--color-brand-light);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--color-prediccion);
 }
+
 .microtest-meta span {
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  color: var(--ink);
 }
+
 .microtest-answer {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: baseline;
+  gap: var(--sp-2);
+  align-items: center;
 }
+
 .microtest-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.1em;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-muted-light);
+  color: var(--ink-3);
 }
+
+.microtest-label.is-prediction {
+  color: var(--color-prediccion);
+}
+
+.microtest-label.is-reality {
+  color: var(--color-realidad);
+}
+
 .microtest-answer code {
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
+  font-family: var(--font-code);
+  font-size: var(--fs-14);
+  color: var(--ink);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+.microtest-answer code.is-prediction {
+  background: var(--color-prediccion-wash);
+  border: 1px dashed var(--color-prediccion);
+}
+
+.microtest-answer code.is-reality {
+  background: var(--color-realidad-wash);
+  border: 1px solid var(--color-realidad);
+}
+
 .summary-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  padding-top: var(--space-2);
+  padding-top: var(--sp-2);
 }
+
 .summary-fineprint {
   flex: 1 1 18rem;
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  line-height: var(--leading-normal);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  line-height: 1.5;
 }
 
 @media (max-width: 900px) {
@@ -417,14 +528,15 @@ function hypothesisTone(status: string): string {
     grid-column: auto;
   }
 }
+
 @media (max-width: 640px) {
   .summary-hero {
     flex-direction: column-reverse;
   }
   .summary-seal {
-    width: 64px;
-    height: 64px;
-    flex-basis: 64px;
+    width: 60px;
+    height: 60px;
+    flex-basis: 60px;
   }
   .microtest-answer {
     grid-template-columns: 1fr;
