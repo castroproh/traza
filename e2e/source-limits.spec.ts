@@ -4,7 +4,7 @@ test("Experimentar aplica límites de fuente, salida y snapshots y se recupera",
   await page.goto("/");
   await page.getByRole("button", { name: "Experimentar", exact: true }).click();
   const editor = page.getByTestId("python-editor");
-  const run = page.getByRole("button", { name: /Ejecutar/ });
+  const run = page.getByTestId("run-lab-button");
 
   await editor.fill(`print("${"x".repeat(16_385)}")`);
   await run.click();
