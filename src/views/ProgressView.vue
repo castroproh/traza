@@ -2,15 +2,49 @@
 import { computed } from "vue";
 import { usePact } from "../composables/usePact";
 import { PACT_STAGE_PRESENTATION } from "../components/patternMeta";
-import { getAllLessons } from "../content/lessons";
+import { PATTERNS } from "../domain/diagnosis/hypotheses";
+import { getAllLessons, registerLesson } from "../content/lessons";
+import { lesson01 } from "../content/lessons/0.1";
+import { plural } from "../ui/copy.es";
+
+// La vista de progreso también lista el catálogo publicado, así que necesita
+// el mismo registro que Aprender (el registro vive en memoria).
+registerLesson(lesson01);
+
+const emit = defineEmits<{
+  (event: "open-learn"): void;
+  (event: "open-experiment"): void;
+  (event: "open-session"): void;
+}>();
 
 const pact = usePact();
 
 const session = pact.session;
 const stage = pact.stage;
-
 const allLessons = getAllLessons();
 const hasAnyProgress = computed(() => session.value !== null);
+const hasPactSession = computed(() => session.value !== null);
+
+const patternName = computed(() => {
+  if (!session.value) return "Sin práctica";
+  return PATTERNS.find((item) => item.id === session.value?.patternId)?.name ?? session.value.patternId;
+});
+
+const isCompleted = computed(() => stage.value === "completed");
+const currentStageIndex = computed(() => {
+  if (!session.value) return -1;
+  if (stage.value === "completed") return PACT_STAGE_PRESENTATION.length;
+  return PACT_STAGE_PRESENTATION.findIndex((item) => item.id === stage.value);
+});
+const currentStageLabel = computed(() => {
+  if (isCompleted.value) return "Completada";
+  return PACT_STAGE_PRESENTATION[currentStageIndex.value]?.label ?? "Predicción";
+});
+const progressText = computed(() => {
+  if (!session.value) return "Sin datos";
+  if (isCompleted.value) return "4 de 4 etapas";
+  return `Etapa ${Math.max(currentStageIndex.value + 1, 1)} de ${PACT_STAGE_PRESENTATION.length}`;
+});
 
 const lessonsByLevel = computed(() => {
   const grouped: Record<number, typeof allLessons> = {};
@@ -21,7 +55,11 @@ const lessonsByLevel = computed(() => {
   return grouped;
 });
 
-const levelOrder = computed(() => Object.keys(lessonsByLevel.value ?? {}).map(Number).sort((a, b) => a - b));
+const levelOrder = computed(() =>
+  Object.keys(lessonsByLevel.value ?? {})
+    .map(Number)
+    .sort((a, b) => a - b),
+);
 
 const levelLabels: Record<number, string> = {
   0: "Primer contacto",
@@ -35,27 +73,15 @@ const levelLabels: Record<number, string> = {
   8: "Integración",
 };
 
-const hasPactSession = computed(() => session.value !== null);
-const currentSession = computed(() => session.value!);
-const currentStage = computed(() => (stage.value ?? "prediction") as string);
-const currentStageIndex = computed(() => {
-  if (!session.value || stage.value === "completed") return PACT_STAGE_PRESENTATION.length;
-  return PACT_STAGE_PRESENTATION.findIndex((s) => s.id === stage.value);
-});
-const pactProgressPercent = computed(() => {
-  if (!session.value) return 0;
-  if (stage.value === "completed") return 100;
-  const stageIndex = PACT_STAGE_PRESENTATION.findIndex((s) => s.id === stage.value);
-  return Math.round(((stageIndex + 1) / PACT_STAGE_PRESENTATION.length) * 100);
-});
-
 function exportProgress(): void {
   const data = {
-    pactSession: session.value ? {
-      patternId: session.value.patternId,
-      stage: session.value.stage,
-      sessionId: session.value.sessionId,
-    } : null,
+    pactSession: session.value
+      ? {
+          patternId: session.value.patternId,
+          stage: session.value.stage,
+          sessionId: session.value.sessionId,
+        }
+      : null,
     exportedAt: new Date().toISOString(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
@@ -66,18 +92,17 @@ function exportProgress(): void {
   a.click();
   URL.revokeObjectURL(url);
 }
-
-// Methods for template
 </script>
 
 <template>
   <div class="progress-view">
-    <header class="progress-header">
-      <div class="header-content">
-        <p class="header-eyebrow">Mi progreso</p>
-        <h1>Tu avance en TRAZA</h1>
-        <p class="header-desc">
-          Solo datos reales guardados en este navegador. Sin cuentas, sin comparaciones.
+    <header class="registry-head">
+      <div class="registry-head-copy">
+        <p class="eyebrow">Mi Progreso</p>
+        <h1 id="progress-title">Tu avance en TRAZA</h1>
+        <p class="registry-lead">
+          Solo datos reales guardados en este navegador. Sin cuentas, sin comparaciones
+          y sin métricas que la aplicación no pueda comprobar.
         </p>
       </div>
       <button type="button" class="btn btn-secondary" @click="exportProgress">
@@ -88,552 +113,454 @@ function exportProgress(): void {
       </button>
     </header>
 
-    <section class="progress-overview" aria-labelledby="overview-title">
-      <h2 id="overview-title">Resumen global</h2>
-      <div v-if="!hasAnyProgress" class="empty-state">
-        <p>Aún no hay progreso guardado. Completa una lección o abre una práctica PACT y aquí verás tus datos reales.</p>
-      </div>
-      <div v-else class="overview-cards">
-        <article class="overview-card">
-          <div class="card-icon" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="10" />
-              <polyline points="12 6 12 12 16 14" />
-            </svg>
-          </div>
-          <div class="card-content">
-            <strong>{{ hasPactSession ? currentSession.patternId : "Sin sesión" }}</strong>
-            <span>{{ hasPactSession ? `Sesión PACT · ${currentStage}` : "Aún no hay recorrido PACT" }}</span>
-          </div>
-        </article>
-      </div>
-    </section>
+    <section class="registry-section" aria-labelledby="progress-summary-title">
+      <header class="registry-section-head">
+        <h2 id="progress-summary-title">Registro actual</h2>
+        <span class="registry-section-meta">{{ hasPactSession ? progressText : "Sin sesión PACT" }}</span>
+      </header>
 
-    <section class="progress-levels" aria-labelledby="levels-title">
-      <h2 id="levels-title">Por niveles</h2>
-      <div class="levels-grid">
-        <article 
-          v-for="level in levelOrder" 
-          :key="level"
-          class="level-card"
-        >
-          <header class="level-card-header">
-            <div class="level-info">
-              <span class="level-badge">Nivel {{ level }}</span>
-              <h3>{{ levelLabels[level] || `Nivel ${level}` }}</h3>
-            </div>
-            <div class="level-progress-mini">
-              <span class="mini-text">{{ lessonsByLevel[level]?.length || 0 }} lecciones</span>
-            </div>
-          </header>
-          <ul class="lesson-list">
-            <li 
-              v-for="lesson in lessonsByLevel[level]" 
-              :key="lesson.id"
-              class="lesson-item"
-            >
-              <span class="lesson-status" aria-hidden="true">
-                <span class="lesson-number">{{ lesson.id }}</span>
-              </span>
-              <div class="lesson-info">
-                <span class="lesson-title">{{ lesson.title }}</span>
-                <span class="lesson-concept">{{ lesson.concept }}</span>
-              </div>
-            </li>
-          </ul>
-        </article>
+      <div v-if="!hasAnyProgress" class="registry-empty">
+        <p>
+          <strong>Aún no hay progreso guardado.</strong>
+          Empieza una lección o abre una práctica guiada; cuando registres una predicción,
+          aparecerá aquí el estado real de tu recorrido.
+        </p>
+        <div class="registry-empty-actions">
+          <button type="button" class="btn btn-primary" @click="emit('open-learn')">Empezar una lección</button>
+          <button type="button" class="btn btn-secondary" @click="emit('open-experiment')">Abrir una práctica</button>
+        </div>
       </div>
-    </section>
 
-    <section v-if="hasPactSession" class="progress-pact" aria-labelledby="pact-title">
-      <h2 id="pact-title">Sesión PACT actual</h2>
-      <div class="pact-session-card">
-        <div class="pact-session-header">
+      <div v-else class="session-register">
+        <dl class="register-facts">
           <div>
-            <span class="pact-pattern">{{ currentSession.patternId }}</span>
-            <span class="pact-stage-badge" :class="currentStage === 'completed' ? 'completed' : ''">
-              {{ currentStage === 'completed' ? 'Completada' : PACT_STAGE_PRESENTATION.find(s => s.id === currentStage)?.label }}
-            </span>
+            <dt>Práctica</dt>
+            <dd>{{ patternName }}</dd>
           </div>
-          <div class="pact-progress-ring" role="progressbar" :aria-valuenow="pactProgressPercent" aria-valuemin="0" aria-valuemax="100">
-            <svg width="64" height="64" viewBox="0 0 64 64">
-              <circle cx="32" cy="32" r="28" fill="none" stroke="var(--color-line)" stroke-width="6" />
-              <circle 
-                cx="32" 
-                cy="32" 
-                r="28" 
-                fill="none" 
-                stroke="var(--color-brand)" 
-                stroke-width="6" 
-                stroke-linecap="round"
-                :stroke-dasharray="pactProgressPercent / 100 * 176 + ' 176'"
-                transform="rotate(-90 32 32)"
-                style="transition: stroke-dasharray 0.5s ease-out;"
-              />
-            </svg>
-            <span class="pact-percent">{{ pactProgressPercent }}%</span>
+          <div>
+            <dt>Etapa</dt>
+            <dd>{{ currentStageLabel }}</dd>
           </div>
-        </div>
-        <div class="pact-stages">
-          <div 
-            v-for="s in PACT_STAGE_PRESENTATION" 
-            :key="s.id"
-            class="pact-stage-item"
-            :class="{ 
-              done: currentStageIndex >= PACT_STAGE_PRESENTATION.findIndex(x => x.id === s.id),
-              current: currentStageIndex === PACT_STAGE_PRESENTATION.findIndex(x => x.id === s.id),
-            }"
+          <div>
+            <dt>Avance</dt>
+            <dd>{{ progressText }}</dd>
+          </div>
+          <div class="register-action">
+            <button type="button" class="btn btn-primary btn-sm" @click="emit('open-session')">
+              {{ isCompleted ? "Ver resumen" : "Continuar sesión" }}
+            </button>
+          </div>
+        </dl>
+
+        <ol class="stage-register" aria-label="Etapas de la sesión PACT">
+          <li
+            v-for="(item, index) in PACT_STAGE_PRESENTATION"
+            :key="item.id"
+            :data-state="
+              isCompleted || index < currentStageIndex
+                ? 'done'
+                : index === currentStageIndex
+                  ? 'current'
+                  : 'pending'
+            "
           >
-            <span class="stage-dot" aria-hidden="true"></span>
-            <span class="stage-label">{{ s.label }}</span>
-          </div>
-        </div>
+            <span class="stage-register-index">{{ String(index + 1).padStart(2, "0") }}</span>
+            <span class="stage-register-dot" aria-hidden="true"></span>
+            <span class="stage-register-label">{{ item.label }}</span>
+            <span class="stage-register-state">
+              {{
+                isCompleted || index < currentStageIndex
+                  ? "Registrada"
+                  : index === currentStageIndex
+                    ? "En curso"
+                    : "Pendiente"
+              }}
+            </span>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <section v-else class="progress-empty-pact">
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-        <polyline points="22 4 12 14.01 9 11.01" />
-      </svg>
-      <h3>Sin sesión PACT activa</h3>
-      <p>Inicia un recorrido PACT desde <strong>APRENDER</strong> para ver tu progreso aquí.</p>
+    <section class="registry-section" aria-labelledby="lessons-title">
+      <header class="registry-section-head">
+        <h2 id="lessons-title">Lecciones disponibles</h2>
+        <span class="registry-section-meta">
+          {{ plural(allLessons.length, "lección publicada", "lecciones publicadas") }}
+        </span>
+      </header>
+
+      <div v-for="level in levelOrder" :key="level" class="level-register">
+        <header class="level-register-head">
+          <span class="level-register-number">Nivel {{ level }}</span>
+          <h3>{{ levelLabels[level] || `Nivel ${level}` }}</h3>
+          <span class="level-register-count">{{ lessonsByLevel[level]?.length || 0 }}</span>
+        </header>
+        <ul class="lesson-register">
+          <li v-for="lesson in lessonsByLevel[level]" :key="lesson.id">
+            <span class="lesson-register-id">{{ lesson.id }}</span>
+            <span class="lesson-register-title">{{ lesson.title }}</span>
+            <span class="lesson-register-concept">{{ lesson.concept }}</span>
+            <span class="lesson-register-status">Disponible</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="registry-note">
+        El avance dentro de cada lección todavía no se guarda. Esta lista muestra
+        únicamente las lecciones publicadas, no un porcentaje estimado.
+      </p>
     </section>
+
+    <aside class="progress-note" aria-label="Privacidad y límites">
+      <p class="eyebrow">Privacidad</p>
+      <p>
+        La sesión se guarda solo en el almacenamiento local de este dispositivo.
+        Puedes exportarla cuando quieras y no se envía a ningún servidor.
+      </p>
+    </aside>
   </div>
 </template>
 
 <style scoped>
 .progress-view {
   display: grid;
-  gap: var(--space-6);
-  max-width: 1000px;
+  width: 100%;
+  gap: clamp(2rem, 4vw, 3rem);
+  max-width: 76rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding-top: var(--space-4);
   min-width: 0;
 }
 
-.progress-header {
+.registry-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
   flex-wrap: wrap;
   padding-bottom: var(--space-4);
+  border-bottom: 2px solid var(--ink);
+}
+
+.registry-head-copy {
+  max-width: 58ch;
+}
+
+.registry-head h1 {
+  margin: 0.45rem 0 0;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  letter-spacing: -0.04em;
+}
+
+.registry-lead {
+  margin: var(--space-3) 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.registry-section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.registry-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-line);
 }
 
-.header-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--color-brand);
-  margin-bottom: var(--space-2);
-}
-
-.progress-header h1 {
+.registry-section-head h2 {
   margin: 0;
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
 }
 
-.header-desc {
-  margin: var(--space-2) 0 0;
+.registry-section-meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.registry-empty {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  border-bottom: 1px dashed var(--rule-strong);
+}
+
+.registry-empty p {
+  max-width: 60ch;
+  margin: 0;
   color: var(--color-ink-soft);
-  max-width: 50ch;
+  line-height: var(--leading-relaxed);
 }
 
-.progress-overview h2,
-.progress-levels h2,
-.progress-pact h2,
-.progress-empty-pact h3 {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-xl);
-}
-
-.overview-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-
-.overview-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  transition: all var(--transition-base);
-}
-
-.overview-card:hover {
-  border-color: var(--rule-strong);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
-}
-
-.card-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--paper-2);
-  color: var(--color-brand);
-  flex-shrink: 0;
-}
-
-.card-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.card-content strong {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
+.registry-empty strong {
   color: var(--color-ink);
 }
 
-.card-content span {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.progress-bar-large {
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--paper-2);
-  overflow: hidden;
-}
-
-.progress-fill-large {
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--ink);
-  transition: width var(--transition-slow);
-}
-
-.levels-grid {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.level-card {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--surface);
-}
-
-.level-card-header {
+.registry-empty-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-line);
-  background: var(--paper-2);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
-.level-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.level-badge {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-brand);
-  background: var(--paper-2);
-  padding: 0.15rem 0.4rem;
-  border-radius: var(--radius-full);
-  width: fit-content;
-}
-
-.level-card-header h3 {
+.register-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: var(--space-4);
   margin: 0;
-  font-size: var(--text-lg);
-}
-
-.level-progress-mini {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 140px;
-}
-
-.mini-bar {
-  flex: 1;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: var(--paper-2);
-  overflow: hidden;
-}
-
-.mini-fill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  background: var(--actual);
-  transition: width var(--transition-slow);
-}
-
-.mini-text {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  white-space: nowrap;
-}
-
-.lesson-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.lesson-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-line);
-  transition: background var(--transition-fast);
 }
 
-.lesson-item:last-child {
-  border-bottom: none;
-}
-
-.lesson-item:hover {
-  background: var(--paper-2);
-}
-
-.lesson-item.completed {
-  opacity: 0.7;
-}
-
-.lesson-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  color: var(--color-success);
-}
-
-.lesson-number {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  color: var(--color-muted);
-  background: var(--paper-2);
-  border-radius: var(--radius-full);
-}
-
-.lesson-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
+.register-facts div {
+  display: grid;
+  gap: 0.2rem;
   min-width: 0;
 }
 
-.lesson-title {
-  font-size: var(--text-sm);
-  color: var(--color-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lesson-concept {
+.register-facts dt {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  color: var(--color-muted);
-}
-
-.pact-session-card {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  background: var(--surface);
-}
-
-.pact-session-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.pact-pattern {
-  font-family: var(--font-mono);
-  font-size: var(--text-lg);
+  font-size: var(--fs-12);
   letter-spacing: 0.1em;
-  font-weight: 600;
-  color: var(--color-brand);
-}
-
-.pact-stage-badge {
-  padding: 0.3rem 0.6rem;
-  border-radius: var(--radius-full);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--paper-2);
-  color: var(--color-brand);
-  border: 1px solid var(--rule-strong);
+  color: var(--ink-3);
 }
 
-.pact-stage-badge.completed {
-  background: var(--actual-wash);
-  color: var(--color-success);
-  border-color: var(--actual-wash);
-}
-
-.pact-progress-ring {
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-
-.pact-percent {
-  position: absolute;
+.register-facts dd {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
   color: var(--color-ink);
+  overflow-wrap: anywhere;
 }
 
-.pact-stages {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.register-action {
+  align-content: end;
+  justify-items: end;
 }
 
-.pact-stage-item {
-  display: flex;
+.stage-register {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.stage-register li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  transition: all var(--transition-fast);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) 0;
+  border-right: 1px dotted var(--rule);
 }
 
-.pact-stage-item.done {
-  background: var(--actual-wash);
+.stage-register li:last-child {
+  border-right: 0;
 }
 
-.pact-stage-item.current {
-  background: var(--paper-2);
-  border: 1px solid var(--rule-strong);
+.stage-register-index {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
 }
 
-.stage-dot {
+.stage-register-dot {
   width: 8px;
   height: 8px;
+  border: 1px solid var(--rule-strong);
   border-radius: 50%;
-  background: var(--color-muted);
-  border: 2px solid var(--color-bg);
-  flex-shrink: 0;
-  transition: all var(--transition-fast);
+  background: transparent;
 }
 
-.pact-stage-item.done .stage-dot {
-  background: var(--color-success);
-  box-shadow: 0 0 8px var(--rule);
-}
-
-.pact-stage-item.current .stage-dot {
-  background: var(--color-brand);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.stage-label {
-  font-size: var(--text-sm);
+.stage-register-label {
+  font-size: var(--fs-14);
   color: var(--color-ink-soft);
 }
 
-.pact-stage-item.done .stage-label {
-  color: var(--color-success);
+.stage-register-state {
+  grid-column: 2 / -1;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
 
-.pact-stage-item.current .stage-label {
-  color: var(--color-brand);
-  font-weight: 500;
+.stage-register li[data-state="done"] .stage-register-dot {
+  background: var(--realidad);
+  border-color: var(--realidad);
 }
 
-.progress-empty-pact {
-  display: grid;
-  place-items: center;
-  gap: var(--space-4);
-  padding: var(--space-10) var(--space-5);
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-lg);
-  text-align: center;
+.stage-register li[data-state="done"] .stage-register-label {
+  color: var(--actual);
 }
 
-.progress-empty-pact svg {
-  color: var(--color-muted-light);
+.stage-register li[data-state="current"] .stage-register-dot {
+  background: var(--discrepancia);
+  border-color: var(--discrepancia);
 }
 
-.progress-empty-pact h3 {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.progress-empty-pact p {
-  margin: 0;
-  color: var(--color-muted);
-  max-width: 40ch;
-}
-
-.progress-empty-pact strong {
+.stage-register li[data-state="current"] .stage-register-label {
   color: var(--color-ink);
+  font-weight: var(--font-weight-semibold);
 }
 
-@media (max-width: 760px) {
-  .level-card-header {
-    flex-direction: column;
-    align-items: stretch;
+.stage-register li[data-state="current"] .stage-register-state {
+  color: var(--discrepancia);
+}
+
+.level-register {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.level-register-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+.level-register-number {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--divergencia);
+}
+
+.level-register-head h3 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.level-register-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lesson-register {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.lesson-register li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 0.9fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.lesson-register-id {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lesson-register-title {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.lesson-register-concept {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+}
+
+.lesson-register-status {
+  padding: 0.18rem 0.4rem;
+  border: 1px solid var(--realidad);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--realidad);
+}
+
+.registry-note {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--ink-3);
+  font-size: var(--fs-14);
+  line-height: var(--leading-relaxed);
+}
+
+.progress-note {
+  max-width: 72ch;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--prediccion);
+  background: var(--prediccion-wash);
+}
+
+.progress-note p:not(.eyebrow) {
+  margin: 0.3rem 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+@media (max-width: 900px) {
+  .register-facts {
+    grid-template-columns: 1fr 1fr;
   }
-  
-  .level-progress-mini {
-    min-width: 0;
-    width: 100%;
+  .register-action {
+    justify-items: start;
   }
-  
-  .pact-session-header {
-    flex-direction: column;
-    align-items: flex-start;
+  .stage-register {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stage-register li:nth-child(2) {
+    border-right: 0;
+  }
+  .stage-register li:nth-child(-n + 2) {
+    border-bottom: 1px dotted var(--rule);
   }
 }
-.empty-state {
-  padding: var(--sp-6);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--r-2);
-  color: var(--ink-2);
-  text-align: center;
+
+@media (max-width: 640px) {
+  .registry-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .register-facts {
+    grid-template-columns: 1fr;
+  }
+  .stage-register {
+    grid-template-columns: 1fr;
+  }
+  .stage-register li {
+    border-right: 0;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .stage-register li:last-child {
+    border-bottom: 0;
+  }
+  .lesson-register li {
+    grid-template-columns: 2.8rem minmax(0, 1fr) auto;
+  }
+  .lesson-register-concept {
+    display: none;
+  }
 }
 </style>

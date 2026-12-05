@@ -31,7 +31,11 @@ const lessonsByLevel = computed(() => {
   return grouped;
 });
 
-const levelOrder = computed(() => Object.keys(lessonsByLevel.value ?? {}).map(Number).sort((a, b) => a - b));
+const levelOrder = computed(() =>
+  Object.keys(lessonsByLevel.value ?? {})
+    .map(Number)
+    .sort((a, b) => a - b),
+);
 
 function startLesson(lessonId: string): void {
   currentLessonId.value = lessonId;
@@ -44,7 +48,6 @@ function closeLesson(): void {
 }
 
 function handleLessonComplete(_lessonId: string): void {
-  // Could persist progress here
   closeLesson();
 }
 
@@ -53,77 +56,79 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
 
 <template>
   <div class="learn-view">
-    <header class="learn-header">
+    <header class="learn-head">
       <div class="learn-hero">
-        <div class="hero-content">
-          <p class="hero-eyebrow">Aprender</p>
-          <h1>Aprende Python desde cero</h1>
-          <p class="hero-description">
-            Python es un lenguaje para dar instrucciones a la computadora. No necesitas saber programar:
-            empezaremos con una orden sencilla y verás qué hace paso a paso.
-          </p>
-          <p class="learn-method-note">En cada lección: descubre una idea, observa un ejemplo, predice, ejecuta y prueba por tu cuenta.</p>
-        </div>
-        <aside class="learn-recommendation" aria-label="Lección recomendada">
-          <p class="recommendation-label">Siguiente paso recomendado</p>
-          <span class="lesson-badge">Lección 0.1</span>
-          <h2>Tu primera instrucción</h2>
-          <p>Aprende a mostrar un mensaje y a cambiar el texto que aparece.</p>
-          <button v-if="allLessons[0]" type="button" class="btn btn-primary" @click="startLesson(allLessons[0].id)">
-            Empezar la lección
-          </button>
-        </aside>
+        <p class="eyebrow">Aprender</p>
+        <h1 id="learn-title">Aprende Python desde cero</h1>
+        <p class="hero-description">
+          Python es un lenguaje para dar instrucciones a la computadora. No necesitas saber programar:
+          empezaremos con una orden sencilla y verás qué hace paso a paso.
+        </p>
+        <p class="learn-method-note">
+          En cada lección: descubre una idea, observa un ejemplo, predice, ejecuta y prueba por tu cuenta.
+        </p>
       </div>
+      <aside class="learn-recommendation" aria-label="Lección recomendada">
+        <p class="recommendation-label">Siguiente paso recomendado</p>
+        <span class="lesson-badge">Lección 0.1</span>
+        <h2>Tu primera instrucción</h2>
+        <p>Aprende a mostrar un mensaje y a cambiar el texto que aparece.</p>
+        <button v-if="allLessons[0]" type="button" class="btn btn-primary" @click="startLesson(allLessons[0].id)">
+          Empezar la lección
+        </button>
+      </aside>
     </header>
 
-    <main class="learn-main" v-if="!showLesson">
+    <div v-if="!showLesson" class="learn-main">
       <section class="learning-map" aria-labelledby="learning-map-title">
         <header class="learning-map-header">
           <div>
-            <p class="hero-eyebrow">Tu recorrido</p>
+            <p class="eyebrow">Tu recorrido</p>
             <h2 id="learning-map-title">Empieza con una sola idea</h2>
-            <p>Por ahora está disponible la primera lección. Los siguientes temas aparecerán cuando sus lecciones estén listas.</p>
+            <p>
+              Por ahora está disponible la primera lección. Los siguientes temas aparecerán
+              cuando sus lecciones estén listas.
+            </p>
           </div>
         </header>
+
         <nav class="curriculum" aria-label="Lecciones disponibles">
-        <template v-for="level in levelOrder" :key="level">
-          <section class="level-section">
-            <header class="level-header">
-              <div class="level-title">
-                <span class="level-number">Nivel {{ level }}</span>
-                <h2>{{ levelLabels[level] || `Nivel ${level}` }}</h2>
-              </div>
-              <span class="level-count">{{ plural(lessonsByLevel[level]?.length || 0, "lección", "lecciones") }}</span>
-            </header>
-            <div class="lesson-grid">
-              <article
-                v-for="lesson in lessonsByLevel[level]" 
-                :key="lesson.id"
-                class="lesson-card"
-              >
-                <button type="button" class="lesson-card-link" @click="startLesson(lesson.id)">
-                  <div class="lesson-card-header">
-                    <span class="lesson-badge">{{ lesson.id }}</span>
-                    <span class="lesson-concept-badge">{{ lesson.concept }}</span>
-                  </div>
-                  <h3>{{ lesson.title }}</h3>
-                  <p class="lesson-desc">{{ lesson.discover.idea }}</p>
-                  <div class="lesson-card-footer">
+          <template v-for="level in levelOrder" :key="level">
+            <section class="level-section">
+              <header class="level-header">
+                <div class="level-title">
+                  <span class="level-number">Nivel {{ level }}</span>
+                  <h2>{{ levelLabels[level] || `Nivel ${level}` }}</h2>
+                </div>
+                <span class="level-count">
+                  {{ plural(lessonsByLevel[level]?.length || 0, "lección", "lecciones") }}
+                </span>
+              </header>
+              <ul class="lesson-grid">
+                <li v-for="lesson in lessonsByLevel[level]" :key="lesson.id" class="lesson-card">
+                  <button type="button" class="lesson-card-link" @click="startLesson(lesson.id)">
+                    <span class="lesson-card-header">
+                      <span class="lesson-badge">{{ lesson.id }}</span>
+                      <span class="lesson-concept-badge">{{ lesson.concept }}</span>
+                    </span>
+                    <span class="lesson-card-copy">
+                      <span class="lesson-title">{{ lesson.title }}</span>
+                      <span class="lesson-desc">{{ lesson.discover.idea }}</span>
+                    </span>
                     <span class="lesson-action">
+                      Abrir lección
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path d="M5 12h14M12 5l7 7-7 7" />
                       </svg>
-                      Abrir lección
                     </span>
-                  </div>
-                </button>
-              </article>
-            </div>
-          </section>
-        </template>
+                  </button>
+                </li>
+              </ul>
+            </section>
+          </template>
         </nav>
 
-        <p class="future-topics" id="future-topics-title">
+        <p class="future-topics">
           <span class="future-topics__label">Temas que vendrán:</span>
           {{ futureTopics.join(" · ") }} <span class="future-topics__note">Aún no disponible</span>
         </p>
@@ -131,95 +136,86 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
 
       <aside class="supplementary-practice">
         <div>
-          <p class="hero-eyebrow">Para quien ya tiene experiencia</p>
+          <p class="eyebrow">Para quien ya tiene experiencia</p>
           <h2>¿Buscas un reto adicional?</h2>
-          <p>En Experimentar puedes escribir código y abrir prácticas guiadas sobre secuencias, totales, decisiones y funciones.</p>
+          <p>
+            En Experimentar puedes escribir código y abrir prácticas guiadas sobre secuencias,
+            totales, decisiones y funciones.
+          </p>
         </div>
-        <button type="button" class="btn btn-secondary" @click="emit('open-experiment')">Ver prácticas complementarias</button>
+        <button type="button" class="btn btn-secondary" @click="emit('open-experiment')">
+          Ver prácticas complementarias
+        </button>
       </aside>
-    </main>
+    </div>
 
-    <LessonPlayer
-      v-else
-      :lesson-id="currentLessonId!"
-      @lesson-complete="handleLessonComplete"
-    />
+    <LessonPlayer v-else :lesson-id="currentLessonId!" @lesson-complete="handleLessonComplete" />
   </div>
 </template>
 
 <style scoped>
 .learn-view {
   display: grid;
-  gap: var(--space-6);
-  max-width: 1000px;
+  width: 100%;
+  gap: clamp(2rem, 4vw, 3rem);
+  max-width: 76rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding-top: var(--space-4);
   min-width: 0;
 }
 
-.learn-header {
-  border-bottom: 1px solid var(--color-line);
-  padding-bottom: var(--space-6);
+.learn-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  padding-bottom: var(--space-5);
+  border-bottom: 2px solid var(--ink);
 }
 
 .learn-hero {
-  display: grid;
-  grid-template-columns: 1fr minmax(0, 400px);
-  gap: var(--space-8);
-  align-items: center;
+  max-width: 60ch;
 }
 
-.hero-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--color-brand);
-  margin-bottom: var(--space-3);
-}
-
-.hero-content h1 {
+.learn-hero h1 {
   margin: 0 0 var(--space-4);
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.2rem, 4.5vw, 4.1rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
 }
 
 .hero-description {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   font-size: var(--text-lg);
   line-height: var(--leading-relaxed);
   color: var(--color-ink-soft);
-  max-width: 48ch;
 }
 
 .learn-method-note {
   max-width: 54ch;
-  margin: calc(var(--space-4) * -1) 0 0;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--prediccion);
+  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
   line-height: var(--leading-relaxed);
 }
 
 .learn-recommendation {
   display: grid;
-  align-content: start;
   justify-items: start;
-  gap: var(--space-3);
-  padding: var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
+  border-top: 3px solid var(--prediccion);
   background: var(--surface);
 }
 
 .recommendation-label {
   margin: 0;
-  color: var(--color-brand-light);
+  color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--fs-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -229,131 +225,65 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   margin: 0;
 }
 
+.learn-recommendation h2 {
+  font-size: var(--text-xl);
+  letter-spacing: -0.02em;
+}
+
 .learn-recommendation p:not(.recommendation-label) {
   color: var(--color-ink-soft);
+  font-size: var(--fs-14);
   line-height: var(--leading-relaxed);
+}
+
+.learn-recommendation .btn {
+  margin-top: var(--space-2);
+}
+
+.learn-main {
+  display: grid;
+  gap: clamp(2rem, 4vw, 3rem);
+}
+
+.learning-map {
+  display: grid;
+  gap: var(--space-5);
 }
 
 .learning-map-header {
-  margin-bottom: var(--space-4);
+  max-width: 62ch;
 }
 
-.learning-map-header h2,
-.future-topics h3,
-.supplementary-practice h2 {
-  margin: 0.25rem 0;
+.learning-map-header h2 {
+  margin: 0.3rem 0 0;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  letter-spacing: -0.03em;
 }
 
-.learning-map-header > div > p:last-child,
-.future-topics > div > p,
-.supplementary-practice p:not(.hero-eyebrow) {
+.learning-map-header p:not(.eyebrow) {
+  margin: var(--space-2) 0 0;
   color: var(--color-ink-soft);
   line-height: var(--leading-relaxed);
-}
-
-.future-topics {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: var(--space-5);
-  margin-top: var(--space-5);
-  padding: var(--space-5);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.future-topics ul {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.future-topics li {
-  display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-ink-soft);
-  font-size: var(--text-sm);
-}
-
-.future-topics li span {
-  color: var(--color-muted);
-}
-
-.future-topics small {
-  color: var(--color-muted);
-  font-size: var(--text-xs);
-}
-
-.supplementary-practice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  padding: var(--space-5);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-}
-
-.supplementary-practice p:not(.hero-eyebrow) {
-  max-width: 60ch;
-  margin-bottom: 0;
-}
-
-.hero-stats {
-  display: flex;
-  gap: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.stat strong {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  color: var(--color-ink);
-}
-
-.stat span {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-
-.hero-illustration {
-  display: flex;
-  justify-content: center;
 }
 
 .curriculum {
   display: grid;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
 
 .level-section {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  background: var(--surface);
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px solid var(--color-line);
 }
 
 .level-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-line);
-  background: var(--paper-2);
   flex-wrap: wrap;
+  padding-top: var(--space-3);
 }
 
 .level-title {
@@ -365,61 +295,45 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
 
 .level-number {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--fs-12);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-brand);
-  background: var(--paper-2);
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--radius-full);
+  color: var(--divergencia);
 }
 
 .level-header h2 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
 }
 
 .level-count {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-muted);
-  background: var(--paper-2);
-  padding: 0.25rem 0.6rem;
-  border-radius: var(--radius-full);
+  color: var(--ink-3);
 }
 
 .lesson-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-4);
-  padding: var(--space-5);
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
 }
 
 .lesson-card {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
-  cursor: pointer;
-  transition: all var(--transition-base);
-}
-
-.lesson-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--rule-strong);
-  box-shadow: var(--shadow-md), 0 0 0 1px var(--paper-2);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .lesson-card-link {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
   width: 100%;
-  min-width: 0;
-  padding: 0;
+  padding: var(--space-3) 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -428,9 +342,15 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   cursor: pointer;
 }
 
+.lesson-card-link:hover .lesson-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
 .lesson-card-link:focus-visible {
-  outline: 2px solid var(--color-brand-light);
-  outline-offset: 4px;
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .lesson-card-header {
@@ -440,153 +360,127 @@ const levelLabels: Record<number, string> = { 0: "Primer contacto con Python" };
   flex-wrap: wrap;
 }
 
-.lesson-badge {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  color: var(--color-brand);
-  background: var(--paper-2);
+.lesson-badge,
+.lesson-concept-badge {
   padding: 0.15rem 0.4rem;
-  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
+}
+
+.lesson-badge {
+  color: var(--prediccion);
+  background: var(--prediccion-wash);
 }
 
 .lesson-concept-badge {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  color: var(--color-muted);
-  background: var(--paper-2);
-  padding: 0.15rem 0.4rem;
-  border-radius: var(--radius-xs);
+  color: var(--ink-3);
+  border: 1px solid var(--color-line);
 }
 
-.lesson-card h3 {
-  margin: 0;
-  font-size: var(--text-base);
-  line-height: 1.3;
+.lesson-card-copy {
+  grid-column: 1;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.lesson-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-18);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
 }
 
 .lesson-desc {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-  line-height: var(--leading-relaxed);
-}
-
-.lesson-card-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-line);
+  color: var(--ink-3);
+  font-size: var(--fs-14);
+  line-height: 1.5;
 }
 
 .lesson-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--fs-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-brand);
+  color: var(--prediccion);
+  white-space: nowrap;
 }
 
-@media (max-width: 760px) {
-  .learn-hero {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  
-  .learn-recommendation {
-    text-align: left;
-  }
-  
-  .hero-illustration {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  
-  .lesson-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .future-topics {
-    grid-template-columns: 1fr;
-  }
-
-  .supplementary-practice {
-    align-items: stretch;
-    flex-direction: column;
-  }
-}
-
-.lesson-grid {
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-.lesson-card {
-  border: 0;
-  border-bottom: 1px solid var(--color-line);
-  border-radius: 0;
-  background: transparent;
-}
-.lesson-card:last-child {
-  border-bottom: 0;
-}
-.lesson-card-link {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-4) var(--sp-2);
-}
-.lesson-card-header {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-2);
-  flex: 0 0 auto;
-}
-.lesson-card h3 {
-  flex: 1 1 auto;
-  margin: 0;
-  font-size: var(--fs-18);
-}
-.lesson-desc {
-  display: none;
-}
-.lesson-card-footer {
-  flex: 0 0 auto;
-}
-.lesson-concept-badge {
-  color: var(--ink-3);
-}
 .future-topics {
   display: block;
-  margin-top: var(--sp-6);
-  padding-top: var(--sp-4);
-  border-top: 1px solid var(--color-line);
+  margin: var(--space-2) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--rule);
   font-size: var(--fs-14);
   color: var(--ink-2);
   line-height: 1.6;
 }
+
 .future-topics__label {
-  font-family: var(--font-code);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: var(--fs-12);
-  color: var(--ink-3);
   margin-right: var(--sp-2);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
 }
+
 .future-topics__note {
   color: var(--ink-3);
 }
+
+.supplementary-practice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-line);
+}
+
+.supplementary-practice > div {
+  max-width: 62ch;
+}
+
+.supplementary-practice h2 {
+  margin: 0.3rem 0 0;
+  font-size: var(--text-lg);
+}
+
+.supplementary-practice p:not(.eyebrow) {
+  margin: var(--space-2) 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+@media (max-width: 900px) {
+  .learn-head {
+    grid-template-columns: 1fr;
+  }
+  .learn-recommendation {
+    max-width: 34rem;
+  }
+}
+
 @media (max-width: 640px) {
   .lesson-card-link {
-    flex-wrap: wrap;
-    gap: var(--sp-2);
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
   }
-  .lesson-card h3 {
-    flex-basis: 100%;
+  .lesson-action {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .supplementary-practice {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
 </style>

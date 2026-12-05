@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
+
 const props = withDefaults(defineProps<{ open: boolean }>(), { open: false });
 
 const emit = defineEmits<{
@@ -63,6 +64,10 @@ function close(): void {
   emit("close");
 }
 
+function handleKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") close();
+}
+
 function next(): void {
   if (isLast.value) {
     close();
@@ -79,14 +84,19 @@ watch(
       index.value = 0;
       elapsed.value = 0;
       startTicker();
+      document.addEventListener("keydown", handleKeydown);
     } else {
       stopTicker();
+      document.removeEventListener("keydown", handleKeydown);
     }
   },
   { immediate: true },
 );
 
-onBeforeUnmount(stopTicker);
+onBeforeUnmount(() => {
+  stopTicker();
+  document.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <template>
@@ -143,10 +153,9 @@ onBeforeUnmount(stopTicker);
   bottom: var(--space-5);
   z-index: 90;
   width: min(360px, calc(100vw - 2rem));
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  background: var(--surface);
   overflow: hidden;
   animation: coach-in 320ms var(--ease-out);
 }

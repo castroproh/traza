@@ -19,19 +19,49 @@ import ProgressView from "./views/ProgressView.vue";
 import DemoTour from "./components/DemoTour.vue";
 import OnboardingCoach from "./components/OnboardingCoach.vue";
 import BrandMark from "./components/ui/BrandMark.vue";
-import DoubleTrace, { type DoubleTraceRow } from "./components/ui/DoubleTrace.vue";
 import { copy } from "./ui/copy.es";
 import type { SourceRunReceipt } from "./engine/messages";
 
-type Screen = "home" | "learn" | "experiment" | "progress" | "session";
+type Screen = "home" | "learn" | "experiment" | "progress" | "recorrido" | "session";
 
 const pact = usePact();
 const engine = useTraceEngine();
 
-const screen = ref<Screen>(pact.session.value ? "session" : "home");
+/**
+ * Navegación sin dependencias: cada pantalla tiene una ruta hash propia y
+ * estable. Así el botón Atrás del navegador, una recarga y un enlace directo
+ * conservan la pantalla, y la aplicación sigue funcionando sin conexión.
+ */
+const SCREEN_HASH: Record<Screen, string> = {
+  home: "",
+  learn: "#/aprender",
+  experiment: "#/experimentar",
+  progress: "#/progreso",
+  recorrido: "#/recorrido",
+  session: "#/sesion",
+};
+
+function readScreenFromHash(): Screen | null {
+  const hash = window.location.hash;
+  const match = (Object.entries(SCREEN_HASH) as Array<[Screen, string]>).find(
+    ([, value]) => value === hash,
+  );
+  return match ? match[0] : null;
+}
+
+const hashedScreen = readScreenFromHash();
+const initialScreen: Screen =
+  hashedScreen === "session" && !pact.session.value
+    ? "home"
+    : (hashedScreen ?? (pact.session.value ? "session" : "home"));
+const screen = ref<Screen>(initialScreen);
 const mobileNavOpen = ref(false);
 const showResume = ref(pact.resumed.value);
 const pendingPattern = ref<DiagnosisPatternId | null>(null);
+const menuButton = ref<HTMLButtonElement | null>(null);
+const primaryNav = ref<HTMLElement | null>(null);
+const guardDialog = ref<HTMLElement | null>(null);
+const guardCancel = ref<HTMLButtonElement | null>(null);
 
 const ONBOARDING_KEY = "traza:onboarding:v1";
 const demoOpen = ref(false);
@@ -112,21 +142,6 @@ const firstProgramCode = 'print("Hola mundo")';
 const homeRun = shallowRef<SourceRunReceipt | null>(null);
 const homeOutput = computed(() => homeRun.value?.result.output ?? "");
 
-/**
- * Ilustración de la Pista Doble en la portada. La predicción es un ejemplo
- * didáctico declarado; la salida observada corresponde a `range(2, 6)`.
- * No se presenta como una predicción de un estudiante real.
- */
-const homeTraceRows: DoubleTraceRow[] = [
-  {
-    label: "Salida del programa",
-    expected: "2, 3, 4",
-    observed: "2, 3, 4, 5",
-    matches: false,
-    note: "`range(2, 6)` termina antes de 6.",
-  },
-];
-
 async function runHomeDemo(): Promise<void> {
   const receipt = await engine.runSource({
     activityId: "home:demo",
@@ -148,7 +163,7 @@ const activePracticeIntro = computed(() => {
 watch(
   () => pact.session.value?.stage,
   (next) => {
-    if (next) screen.value = "session";
+    if (next) setScreen("session");
   },
 );
 watch(
@@ -165,6 +180,9 @@ const projector = ref(false);
 function applyTheme(next: Theme): void {
   theme.value = next;
   document.documentElement.dataset.theme = next;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", next === "dark" ? "#0e1013" : "#f4f1ea");
   try {
     window.localStorage.setItem("traza:theme", next);
   } catch {
@@ -200,17 +218,87 @@ function focusMainHeading(): void {
   }
 }
 
-function setScreen(next: Screen): void {
+function writeHash(next: Screen, replace = false): void {
+  const nextHash = SCREEN_HASH[next];
+  if (nextHash === window.location.hash) return;
+  const url = `${window.location.pathname}${window.location.search}${nextHash}`;
+  if (replace) window.history.replaceState(null, "", url);
+  else window.history.pushState(null, "", url);
+}
+
+function setScreen(next: Screen, options: { replace?: boolean } = {}): void {
+  screen.value = next;
+  mobileNavOpen.value = false;
+  writeHash(next, options.replace ?? false);
+}
+
+function handleNav(target: "home" | "learn" | "experiment" | "progress" | "recorrido" | "session"): void {
+  setScreen(target);
+}
+
+function handleLocationChange(): void {
+  const next = readScreenFromHash();
+  if (!next) return;
+  if (next === "session" && !pact.session.value) {
+    setScreen("home", { replace: true });
+    return;
+  }
   screen.value = next;
   mobileNavOpen.value = false;
 }
 
-function handleNav(target: "home" | "learn" | "experiment" | "progress" | "session"): void {
-  if (target === "session") {
-    setScreen("session");
+/** Mantiene el foco dentro de un diálogo o panel modal. */
+function trapFocus(container: HTMLElement | null, event: KeyboardEvent): void {
+  if (event.key !== "Tab" || !container) return;
+  const focusable = container.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  );
+  if (focusable.length === 0) return;
+  const first = focusable[0]!;
+  const last = focusable[focusable.length - 1]!;
+  if (!container.contains(document.activeElement)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
     return;
   }
-  setScreen(target);
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+async function openMobileNav(): Promise<void> {
+  mobileNavOpen.value = true;
+  await nextTick();
+  primaryNav.value?.querySelector<HTMLElement>("button")?.focus();
+}
+
+function closeMobileNav(restoreFocus = true): void {
+  if (!mobileNavOpen.value) return;
+  mobileNavOpen.value = false;
+  if (restoreFocus) menuButton.value?.focus();
+}
+
+function handleDrawerKeydown(event: KeyboardEvent): void {
+  if (!mobileNavOpen.value) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeMobileNav();
+    return;
+  }
+  trapFocus(primaryNav.value, event);
+}
+
+function handleGuardKeydown(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    cancelPendingSession();
+    return;
+  }
+  trapFocus(guardDialog.value, event);
 }
 
 function performStartSession(patternId: DiagnosisPatternId): void {
@@ -234,6 +322,7 @@ function confirmPendingSession(): void {
 
 function cancelPendingSession(): void {
   pendingPattern.value = null;
+  void nextTick(() => focusMainHeading());
 }
 
 function handleBeforeUnload(event: BeforeUnloadEvent): void {
@@ -245,22 +334,47 @@ function handleBeforeUnload(event: BeforeUnloadEvent): void {
 
 onMounted(() => {
   window.addEventListener("beforeunload", handleBeforeUnload);
+  window.addEventListener("popstate", handleLocationChange);
+  window.addEventListener("hashchange", handleLocationChange);
   let storedTheme: string | null = null;
   let storedProjector: string | null = null;
   try {
     storedTheme = window.localStorage.getItem("traza:theme");
     storedProjector = window.localStorage.getItem("traza:presentation");
   } catch {
-    // Sin almacenamiento se usan las preferencias del sistema.
+    // Sin almacenamiento se mantiene el tema claro predeterminado.
   }
-  const prefersDark =
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches;
-  applyTheme(storedTheme === "dark" || storedTheme === "light" ? (storedTheme as Theme) : prefersDark ? "dark" : "light");
+  // Tema claro por defecto: el oscuro es una alternativa elegida por la persona.
+  applyTheme(storedTheme === "dark" ? "dark" : "light");
   applyProjector(storedProjector === "1");
+  if (screen.value !== "session" && window.location.hash === SCREEN_HASH.session) {
+    writeHash(screen.value, true);
+  }
   if (!pact.session.value && !hasSeenOnboarding()) onboardingOpen.value = true;
 });
-onUnmounted(() => window.removeEventListener("beforeunload", handleBeforeUnload));
+onUnmounted(() => {
+  window.removeEventListener("beforeunload", handleBeforeUnload);
+  window.removeEventListener("popstate", handleLocationChange);
+  window.removeEventListener("hashchange", handleLocationChange);
+  document.body.classList.remove("nav-locked");
+});
+
+watch(
+  () => pendingPattern.value,
+  async (next) => {
+    if (!next) return;
+    await nextTick();
+    guardCancel.value?.focus();
+  },
+);
+
+watch(mobileNavOpen, (open) => {
+  document.body.classList.toggle("nav-locked", open);
+});
+
+watch(hasSession, (open) => {
+  if (!open && screen.value === "session") setScreen("home", { replace: true });
+});
 
 watch(screen, async (next) => {
   if (next !== "home" && onboardingOpen.value) {
@@ -359,10 +473,16 @@ function dismissResume(): void {
 <template>
   <div class="app-shell" :class="{ 'nav-open': mobileNavOpen }">
     <a class="skip-link" href="#main-content">Saltar al contenido</a>
-    <div v-if="mobileNavOpen" class="nav-scrim" aria-hidden="true" @click="mobileNavOpen = false"></div>
+    <div v-if="mobileNavOpen" class="nav-scrim" aria-hidden="true" @click="closeMobileNav()"></div>
 
-    <div v-if="pendingPattern" class="modal-scrim" @click.self="cancelPendingSession">
+    <div
+      v-if="pendingPattern"
+      class="modal-scrim"
+      @click.self="cancelPendingSession"
+      @keydown="handleGuardKeydown"
+    >
       <div
+        ref="guardDialog"
         class="session-guard"
         role="dialog"
         aria-modal="true"
@@ -385,7 +505,7 @@ function dismissResume(): void {
           <strong>{{ pendingPatternName }}</strong>.
         </p>
         <div class="guard-actions">
-          <button type="button" class="btn btn-secondary" data-testid="session-guard-cancel" @click="cancelPendingSession">
+          <button ref="guardCancel" type="button" class="btn btn-secondary" data-testid="session-guard-cancel" @click="cancelPendingSession">
             Cancelar y conservar
           </button>
           <button type="button" class="btn btn-signal" data-testid="session-guard-confirm" @click="confirmPendingSession">
@@ -397,8 +517,19 @@ function dismissResume(): void {
 
     <header class="app-topbar">
       <div class="topbar-left">
-        <button class="menu-button" type="button" aria-label="Abrir menú" @click="mobileNavOpen = true">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <button
+          ref="menuButton"
+          class="menu-button"
+          type="button"
+          :aria-label="mobileNavOpen ? 'Cerrar menú' : 'Abrir menú'"
+          :aria-expanded="mobileNavOpen"
+          aria-controls="primary-nav"
+          @click="mobileNavOpen ? closeMobileNav() : openMobileNav()"
+        >
+          <svg v-if="mobileNavOpen" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+          <svg v-else width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
@@ -412,16 +543,24 @@ function dismissResume(): void {
           </span>
         </button>
 
-        <nav class="topnav" aria-label="Secciones principales">
-          <button type="button" class="nav-item" :class="{ active: screen === 'home' }" @click="handleNav('home')">Inicio</button>
-          <button type="button" class="nav-item" :class="{ active: screen === 'learn' }" @click="handleNav('learn')">Aprender</button>
-          <button type="button" class="nav-item" :class="{ active: screen === 'experiment' }" @click="handleNav('experiment')">Experimentar</button>
-          <button type="button" class="nav-item" :class="{ active: screen === 'progress' }" @click="handleNav('progress')">Mi Progreso</button>
+        <nav
+          id="primary-nav"
+          ref="primaryNav"
+          class="topnav"
+          aria-label="Secciones principales"
+          @keydown="handleDrawerKeydown"
+        >
+          <button type="button" class="nav-item" :class="{ active: screen === 'home' }" :aria-current="screen === 'home' ? 'page' : undefined" @click="handleNav('home')">Inicio</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'learn' }" :aria-current="screen === 'learn' ? 'page' : undefined" @click="handleNav('learn')">Aprender</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'experiment' }" :aria-current="screen === 'experiment' ? 'page' : undefined" @click="handleNav('experiment')">Experimentar</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'recorrido' }" :aria-current="screen === 'recorrido' ? 'page' : undefined" @click="handleNav('recorrido')">Recorrido</button>
+          <button type="button" class="nav-item" :class="{ active: screen === 'progress' }" :aria-current="screen === 'progress' ? 'page' : undefined" @click="handleNav('progress')">Mi Progreso</button>
           <button
             v-if="hasSession"
             type="button"
             class="nav-item nav-item--session"
             :class="{ active: screen === 'session' }"
+            :aria-current="screen === 'session' ? 'page' : undefined"
             @click="handleNav('session')"
           >
             <span class="live-dot" aria-hidden="true"></span>
@@ -493,7 +632,7 @@ function dismissResume(): void {
             <circle cx="12" cy="12" r="9" />
             <polygon points="10 8 16 12 10 16 10 8" />
           </svg>
-          <span>Recorrido</span>
+          <span>Guía</span>
         </button>
         <button
           v-if="hasSession && screen !== 'session'"
@@ -604,12 +743,35 @@ function dismissResume(): void {
               </div>
               <span class="illustrative-tag">Ejemplo ilustrativo · no es una predicción real</span>
             </header>
-            <DoubleTrace
-              :rows="homeTraceRows"
-              title="for numero in range(2, 6)"
-              subtitle="Predicción de ejemplo: «creo que termina en 4». La salida observada de Python es 2, 3, 4, 5."
-              compact
-            />
+            <figure class="home-trace" aria-labelledby="home-trace-caption">
+              <figcaption id="home-trace-caption" class="sr-only">
+                Ejemplo ilustrativo de doble trazo: la predicción espera 2, 3, 4 y la
+                ejecución real de range(2, 6) produce 2, 3, 4, 5.
+              </figcaption>
+              <div class="home-trace-row">
+                <span class="home-trace-label">Predicción</span>
+                <span class="home-trace-line home-trace-line--prediction" aria-hidden="true">
+                  <i class="home-trace-point">2</i>
+                  <i class="home-trace-point">3</i>
+                  <i class="home-trace-point">4</i>
+                </span>
+                <span class="home-trace-note">«termina en 4»</span>
+              </div>
+              <div class="home-trace-row">
+                <span class="home-trace-label">Ejecución real</span>
+                <span class="home-trace-line home-trace-line--real" aria-hidden="true">
+                  <i class="home-trace-point">2</i>
+                  <i class="home-trace-point">3</i>
+                  <i class="home-trace-point">4</i>
+                  <i class="home-trace-point home-trace-point--divergent">5</i>
+                </span>
+                <span class="home-trace-note">range(2, 6) no incluye el 6</span>
+              </div>
+              <p class="home-trace-caption">
+                La divergencia aparece en el cuarto valor: la predicción se detiene en 4 y
+                Python todavía muestra 5. Esa diferencia es la información que se analiza.
+              </p>
+            </figure>
             <ul class="home-honesty-list" aria-label="Límites y garantías del entorno">
               <li><strong>Local.</strong> El código se ejecuta en tu navegador con Pyodide; no se envía a un servidor.</li>
               <li><strong>Sin cuentas.</strong> La sesión se guarda solo en este dispositivo y puede exportarse.</li>
@@ -617,13 +779,44 @@ function dismissResume(): void {
             </ul>
           </section>
 
-          <section class="home-next-step" aria-labelledby="home-next-title">
-            <div>
-              <p class="eyebrow">Tu recorrido</p>
-              <h2 id="home-next-title">Una idea nueva en cada lección.</h2>
-              <p>Observa el ejemplo, predice qué ocurrirá y ejecútalo para comprobarlo.</p>
-            </div>
-            <button type="button" class="btn btn-primary" @click="handleNav('learn')">Ver mi primera lección</button>
+          <section class="home-pact" aria-labelledby="home-pact-title">
+            <header class="home-pact-head">
+              <div>
+                <p class="eyebrow">Recorrido PACT</p>
+                <h2 id="home-pact-title">El método en cuatro estaciones.</h2>
+                <p class="home-pact-claim">Antes de ejecutar, predice. Después, comprende qué ocurrió.</p>
+              </div>
+              <div class="home-pact-actions">
+                <button type="button" class="btn btn-secondary" @click="handleNav('recorrido')">
+                  Ver el recorrido
+                </button>
+                <button type="button" class="btn btn-primary" @click="handleNav('learn')">
+                  Ver mi primera lección
+                </button>
+              </div>
+            </header>
+            <ol class="pact-rail">
+              <li>
+                <span class="pact-index">01</span>
+                <h3>Predicción</h3>
+                <p>Escribe qué crees que hará Python y por qué. La hipótesis queda registrada antes de ejecutar.</p>
+              </li>
+              <li>
+                <span class="pact-index">02</span>
+                <h3>Análisis</h3>
+                <p>Ejecuta el programa y lee la traza: líneas, eventos y variables, paso a paso.</p>
+              </li>
+              <li>
+                <span class="pact-index">03</span>
+                <h3>Contraste</h3>
+                <p>Pon a prueba tu explicación con micropruebas y observa qué evidencia la apoya o la contradice.</p>
+              </li>
+              <li>
+                <span class="pact-index">04</span>
+                <h3>Transferencia</h3>
+                <p>Aplica la misma idea en un problema distinto para separar la regla del ejemplo concreto.</p>
+              </li>
+            </ol>
           </section>
 
           <section v-if="hasSession" class="home-session-resume" aria-label="Sesión PACT en curso">
@@ -642,13 +835,82 @@ function dismissResume(): void {
         </section>
 
         <!-- ═══ EXPERIMENTAR ═══════════════════════════════════ -->
-        <section v-else-if="screen === 'experiment'" class="view view-experiment" aria-labelledby="experiment-title">
+        <section v-else-if="screen === 'experiment'" class="view view-experiment" aria-label="Experimentar">
           <ExperimentView @start-pact="startSession" />
+        </section>
+
+        <!-- ═══ RECORRIDO ═════════════════════════════════════ -->
+        <section v-else-if="screen === 'recorrido'" class="view view-recorrido" aria-labelledby="recorrido-title">
+          <header class="recorrido-head">
+            <p class="eyebrow">Recorrido</p>
+            <h1 id="recorrido-title">Cómo se aprende en TRAZA</h1>
+            <p class="recorrido-lead">
+              Una misma secuencia para cada idea: primero te comprometes con una predicción,
+              después observas lo que Python hizo y contrastas la diferencia con evidencia.
+            </p>
+            <div class="recorrido-actions">
+              <button type="button" class="btn btn-primary" @click="openDemo">
+                Abrir recorrido guiado
+              </button>
+              <button type="button" class="btn btn-secondary" @click="handleNav('experiment')">
+                Entrar al laboratorio
+              </button>
+            </div>
+          </header>
+
+          <section class="recorrido-method" aria-labelledby="recorrido-method-title">
+            <div class="recorrido-method-head">
+              <p class="eyebrow">Cinta de registro</p>
+              <h2 id="recorrido-method-title">Predecir, analizar, contrastar, transferir.</h2>
+            </div>
+            <ol class="recorrido-stages">
+              <li>
+                <span class="recorrido-number">01</span>
+                <div>
+                  <h3>Predicción</h3>
+                  <p>Antes de ejecutar, escribes qué esperas y por qué. No es una nota: es una hipótesis verificable.</p>
+                </div>
+              </li>
+              <li>
+                <span class="recorrido-number">02</span>
+                <div>
+                  <h3>Análisis</h3>
+                  <p>La traza muestra cada línea, evento y cambio de variables. Leer el proceso importa más que acertar la salida.</p>
+                </div>
+              </li>
+              <li>
+                <span class="recorrido-number">03</span>
+                <div>
+                  <h3>Contraste</h3>
+                  <p>Micropruebas breves producen evidencia a favor o en contra de tu explicación. La app muestra qué apoya cada dato.</p>
+                </div>
+              </li>
+              <li>
+                <span class="recorrido-number">04</span>
+                <div>
+                  <h3>Transferencia</h3>
+                  <p>Un problema nuevo comprueba si la idea se sostiene fuera del ejemplo original.</p>
+                </div>
+              </li>
+            </ol>
+          </section>
+
+          <aside class="recorrido-note" aria-label="Límites del recorrido">
+            <p class="eyebrow">Qué sí y qué no</p>
+            <p>
+              TRAZA registra evidencia observable y funciona sin conexión. No crea cuentas, no envía tu código
+              a un servidor y no certifica comprensión: muestra lo que hiciste y lo que Python produjo.
+            </p>
+          </aside>
         </section>
 
         <!-- ═══ MI PROGRESO ═══════════════════════════════════ -->
         <section v-else-if="screen === 'progress'" class="view view-progress" aria-labelledby="progress-title">
-          <ProgressView />
+          <ProgressView
+            @open-learn="handleNav('learn')"
+            @open-experiment="handleNav('experiment')"
+            @open-session="handleNav('session')"
+          />
         </section>
 
         <!-- ═══ SESIÓN / WORKSPACE ══════════════════════════════════ -->
@@ -931,7 +1193,7 @@ function dismissResume(): void {
   background: var(--ink);
 }
 .nav-item:focus-visible {
-  outline: 2px solid var(--hipotesis);
+  outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
 }
 .nav-item--session {
@@ -949,7 +1211,6 @@ function dismissResume(): void {
   height: 7px;
   border-radius: 50%;
   background: var(--discrepancia);
-  animation: pulse 2s ease-in-out infinite;
 }
 
 .engine-state {
@@ -980,7 +1241,6 @@ function dismissResume(): void {
 }
 .engine-state[data-tone="live"] .engine-dot {
   background: var(--color-warning);
-  animation: pulse 1.4s ease-in-out infinite;
 }
 .engine-state[data-tone="danger"] {
   color: var(--color-danger);
@@ -1008,7 +1268,7 @@ function dismissResume(): void {
   color: var(--ink);
 }
 .icon-btn:focus-visible {
-  outline: 2px solid var(--hipotesis);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .demo-open-btn {
@@ -1019,13 +1279,22 @@ function dismissResume(): void {
   color: var(--color-ink);
 }
 
+@media (max-width: 1180px) {
+  .engine-label {
+    display: none;
+  }
+  .nav-item {
+    padding: 0 var(--sp-2);
+  }
+}
+
 @media (max-width: 1024px) {
   .menu-button {
     display: grid;
   }
   .topnav {
     position: fixed;
-    top: 0;
+    top: var(--header-height);
     left: 0;
     bottom: 0;
     z-index: var(--z-sticky);
@@ -1034,9 +1303,11 @@ function dismissResume(): void {
     gap: 0;
     width: 260px;
     max-width: 80vw;
-    padding: var(--sp-6) var(--sp-3);
+    padding: var(--sp-3);
     background: var(--surface);
     border-right: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-line);
+    overflow-y: auto;
     transform: translateX(-100%);
     transition: transform var(--dur-base) var(--ease-standard);
   }
@@ -1059,6 +1330,9 @@ function dismissResume(): void {
     height: 52px;
     padding: 0 var(--sp-3);
     gap: var(--sp-2);
+  }
+  .topnav {
+    top: 52px;
   }
   .brand-copy {
     display: none;
@@ -1091,10 +1365,19 @@ function dismissResume(): void {
 
 .app-main {
   width: 100%;
-  max-width: 1440px;
+  max-width: var(--content-max);
   margin: 0 auto;
   padding: var(--space-6) var(--space-6) var(--space-16);
   min-width: 0;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-main :is(h1, h2):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
 }
 
 .session-warning {
@@ -1208,22 +1491,10 @@ function dismissResume(): void {
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-lg);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--r-2);
   padding: var(--space-4);
   background: var(--surface);
-  box-shadow: var(--shadow-lg);
-}
-.hero-code-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 38px 38px;
-  mask-image: linear-gradient(180deg, transparent, black 40%, transparent);
 }
 .hero-console {
   position: relative;
@@ -1317,6 +1588,99 @@ function dismissResume(): void {
   line-height: var(--leading-relaxed);
 }
 
+.home-trace {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-top: 3px solid var(--ink);
+  background: var(--surface);
+}
+
+.home-trace-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.home-trace-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.home-trace-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+
+.home-trace-line::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 2px dashed var(--prediccion);
+}
+
+.home-trace-line--real::before {
+  border-top: 2px solid var(--realidad);
+}
+
+.home-trace-point {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 1px solid var(--color-line-strong);
+  background: var(--surface);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  font-style: normal;
+}
+
+.home-trace-line--prediction .home-trace-point {
+  border-color: var(--prediccion);
+  color: var(--prediccion);
+}
+
+.home-trace-line--real .home-trace-point {
+  border-color: var(--realidad);
+  color: var(--realidad);
+}
+
+.home-trace-point--divergent {
+  border-color: var(--divergencia) !important;
+  color: var(--divergencia) !important;
+  background: var(--divergencia-wash) !important;
+}
+
+.home-trace-note {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
+  text-align: right;
+}
+
+.home-trace-caption {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  line-height: var(--leading-relaxed);
+}
+
 .illustrative-tag {
   display: inline-flex;
   align-items: center;
@@ -1353,39 +1717,208 @@ function dismissResume(): void {
   color: var(--color-ink);
 }
 
-.home-next-step,
+/* ── Cinta PACT de la portada ─────────────────────────────────── */
+.home-pact {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.home-pact-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+}
+
+.home-pact-head > div:first-child {
+  max-width: 60ch;
+}
+
+.home-pact-head h2 {
+  margin: 0.3rem 0 0;
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+}
+
+.home-pact-claim {
+  margin: 0.55rem 0 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-style: italic;
+  line-height: var(--leading-relaxed);
+  color: var(--ink);
+}
+
+.home-pact-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.pact-rail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.pact-rail li {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-right: 1px dotted var(--rule);
+}
+
+.pact-rail li:first-child {
+  padding-left: 0;
+}
+
+.pact-rail li:last-child {
+  border-right: 0;
+}
+
+.pact-index {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.14em;
+  color: var(--divergencia);
+}
+
+.pact-rail h3 {
+  margin: var(--space-2) 0 0.35rem;
+  font-size: var(--text-base);
+}
+
+.pact-rail p {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+}
+
 .home-session-resume {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  margin-top: var(--space-6);
-  padding: var(--space-5);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  margin-top: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--discrepancia);
+  border-bottom: 1px solid var(--color-line);
 }
 
-.home-next-step h2,
 .home-session-resume h2 {
   margin: 0.25rem 0;
   font-size: var(--text-xl);
 }
 
-.home-next-step p:not(.eyebrow),
 .home-session-resume p:not(.eyebrow) {
   margin: 0;
   color: var(--color-ink-soft);
 }
 
-.home-session-resume {
-  border-color: var(--discrepancia);
-  background: var(--discrepancia-wash);
-}
-
 .home-session-resume .eyebrow {
   margin: 0;
   color: var(--discrepancia);
+}
+
+/* ── Recorrido ─────────────────────────────────────────────────── */
+.view-recorrido {
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+  max-width: 76rem;
+}
+
+.recorrido-head {
+  max-width: 62rem;
+  padding-top: var(--space-6);
+}
+
+.recorrido-head h1 {
+  margin: 0.6rem 0 0;
+  max-width: 18ch;
+  font-size: clamp(2.3rem, 4.8vw, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+.recorrido-lead {
+  max-width: 58ch;
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-relaxed);
+  color: var(--color-ink-soft);
+}
+
+.recorrido-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-5);
+}
+
+.recorrido-method {
+  display: grid;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.recorrido-method-head h2 {
+  margin: 0.3rem 0 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+  letter-spacing: -0.03em;
+}
+
+.recorrido-stages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-line);
+}
+
+.recorrido-stages li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.recorrido-number {
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  letter-spacing: 0.12em;
+  color: var(--divergencia);
+}
+
+.recorrido-stages h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.recorrido-stages p {
+  max-width: 66ch;
+  margin: 0.3rem 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.recorrido-note {
+  max-width: 72ch;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--prediccion);
+  background: var(--prediccion-wash);
+}
+
+.recorrido-note p:not(.eyebrow) {
+  margin: 0.35rem 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
 }
 
 .workspace-learning-intro {
@@ -1457,30 +1990,19 @@ function dismissResume(): void {
   padding: var(--space-5);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, rgba(0, 0, 0, 0.028), transparent 48%);
+  background: var(--surface);
   overflow: hidden;
-  transition: border-color var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
+  transition: border-color var(--transition-base), transform var(--transition-base);
   isolation: isolate;
 }
 .pattern-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--pattern-color) 42%, transparent);
-  box-shadow: 0 26px 60px -38px var(--pattern-color);
+  border-color: var(--pattern-color);
 }
 .pattern-card.completed {
   border-color: rgba(61, 220, 151, 0.28);
 }
 .pattern-card-glow {
-  position: absolute;
-  top: -40%;
-  right: -20%;
-  width: 60%;
-  height: 70%;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--pattern-color), transparent 68%);
-  opacity: 0.09;
-  pointer-events: none;
-  z-index: -1;
+  display: none;
 }
 .pattern-card-header {
   display: flex;
@@ -1669,9 +2191,8 @@ function dismissResume(): void {
   left: 0;
   bottom: -1px;
   width: 76px;
-  height: 1px;
+  height: 2px;
   background: var(--pattern-accent);
-  box-shadow: 0 0 20px var(--pattern-accent);
 }
 .workspace-title {
   min-width: 0;
@@ -1746,7 +2267,6 @@ function dismissResume(): void {
   height: 6px;
   border-radius: 50%;
   background: var(--color-brand);
-  box-shadow: 0 0 6px var(--color-brand);
 }
 .prediction-guide-card {
   background: rgba(0, 0, 0, 0.02);
@@ -1802,8 +2322,7 @@ function dismissResume(): void {
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgba(0, 0, 0, 0.66);
-  backdrop-filter: blur(4px);
+  background: rgba(8, 9, 13, 0.72);
 }
 .session-guard {
   width: min(32rem, 100%);
@@ -1811,9 +2330,8 @@ function dismissResume(): void {
   gap: var(--space-3);
   padding: var(--space-6);
   border: 1px solid var(--color-signal-line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--r-2);
   background: var(--color-bg-elevated);
-  box-shadow: var(--shadow-xl);
 }
 .guard-icon {
   display: grid;
@@ -1927,6 +2445,18 @@ function dismissResume(): void {
   .empty-pattern-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .pact-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pact-rail li:nth-child(2) {
+    border-right: 0;
+  }
+  .pact-rail li:nth-child(-n + 2) {
+    border-bottom: 1px dotted var(--rule);
+  }
+  .pact-rail li:nth-child(3) {
+    padding-left: 0;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1958,6 +2488,34 @@ function dismissResume(): void {
   }
   .home-double-head {
     flex-direction: column;
+  }
+  .home-pact-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .home-trace-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .home-trace-note {
+    text-align: left;
+  }
+  .pact-rail {
+    grid-template-columns: 1fr;
+  }
+  .pact-rail li,
+  .pact-rail li:first-child,
+  .pact-rail li:nth-child(3) {
+    padding: var(--space-3) 0;
+    border-right: 0;
+    border-bottom: 1px dotted var(--rule);
+  }
+  .pact-rail li:last-child {
+    border-bottom: 0;
+  }
+  .recorrido-stages li {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
   }
   .hero-stats {
     grid-template-columns: 1fr 1fr;
@@ -2008,10 +2566,17 @@ function dismissResume(): void {
     width: 100%;
     justify-content: center;
   }
-  .home-next-step,
   .home-session-resume {
     align-items: stretch;
     flex-direction: column;
+  }
+  .home-pact-actions,
+  .recorrido-actions {
+    width: 100%;
+  }
+  .home-pact-actions .btn,
+  .recorrido-actions .btn {
+    flex: 1 1 auto;
   }
   .hero-stats {
     grid-template-columns: 1fr;

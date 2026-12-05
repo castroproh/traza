@@ -540,8 +540,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: clamp(0.75rem, 2vw, 2rem);
-  background: rgba(4, 6, 10, 0.92);
-  backdrop-filter: blur(10px);
+  background: rgba(8, 9, 13, 0.72);
   overflow-y: auto;
   animation: overlay-in 200ms var(--ease-out);
 }
@@ -560,10 +559,9 @@ onBeforeUnmount(() => {
   max-height: calc(100vh - 2rem);
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-elevated);
-  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -643,9 +641,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding: var(--space-5);
   overflow-y: auto;
-  background:
-    radial-gradient(70% 60% at 50% 0%, rgba(111, 141, 255, 0.08), transparent 70%),
-    var(--color-bg-deep);
+  background: var(--paper-2);
 }
 .demo-vignette {
   flex: 1 1 auto;

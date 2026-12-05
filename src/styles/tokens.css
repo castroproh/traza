@@ -81,9 +81,16 @@
   --r-1: 3px;
   --r-2: 6px;
 
+  /* Controles y foco */
+  --control-height: 44px;
+  --control-height-sm: 36px;
+  --focus-ring: var(--hipotesis);
+  --focus-offset: 2px;
+
   /* Shell */
   --sidebar-width: 215px;
   --header-height: 56px;
+  --content-max: 1320px;
 
   /* ── Alias de tokens heredados → nueva paleta ──────────────────── */
   --color-bg: var(--paper);
@@ -152,6 +159,7 @@
   --font-sans: var(--font-ui);
   --font-display: var(--font-ui);
   --font-mono: var(--font-code);
+  --font-serif: "IBM Plex Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
 
   color-scheme: light;
 }
@@ -160,6 +168,7 @@
   --paper: #0e1013;
   --paper-2: #15181d;
   --surface: #1a1d23;
+  --focus-ring: var(--prediccion);
   --ink: #ece9e1;
   --ink-2: #b5b9c4;
   --ink-3: #9aa0ad;
@@ -195,8 +204,15 @@
 }
 
 [data-presentation="true"] {
+  --fs-12: 14px;
+  --fs-14: 17px;
+  --fs-15: 18px;
   --fs-16: 20px;
   --fs-18: 22px;
+  --fs-20: 24px;
+  --fs-22: 26px;
+  --sp-6: 32px;
+  --sp-8: 40px;
   --r-1: 4px;
   --r-2: 8px;
 }
