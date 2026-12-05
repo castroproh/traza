@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { PactStage } from "../domain/pact/types";
+import StageIndicator from "./ui/StageIndicator.vue";
 
-const props = defineProps<{ stage: PactStage }>();
+const props = withDefaults(
+  defineProps<{
+    stage: PactStage;
+    hasDivergence?: boolean;
+  }>(),
+  {
+    hasDivergence: false,
+  },
+);
 
 const steps: { id: Exclude<PactStage, "completed">; label: string; short: string }[] = [
   { id: "prediction", label: "Predicción", short: "Lo que crees" },
@@ -15,22 +24,35 @@ const order = steps.map((step) => step.id);
 const currentIndex = computed(() => order.indexOf(props.stage as (typeof order)[number]));
 
 function stepStatus(stepId: PactStage): "completed" | "current" | "upcoming" {
+  if (props.stage === "completed") return "completed";
   if (stepId === props.stage) return "current";
   const index = order.indexOf(stepId as (typeof order)[number]);
-  if (index === -1) return "completed";
-  if (currentIndex.value === -1 || currentIndex.value === 4) return "completed";
+  if (index === -1 || currentIndex.value === -1) return "upcoming";
   return index < currentIndex.value ? "completed" : "upcoming";
 }
+
+const currentStepNumber = computed(() => {
+  if (props.stage === "completed") return order.length;
+  return currentIndex.value >= 0 ? currentIndex.value + 1 : 1;
+});
 
 const progress = computed(() => {
   if (props.stage === "completed") return 100;
   const index = currentIndex.value === -1 ? 0 : currentIndex.value;
-  return Math.round(((index + 0.4) / order.length) * 100);
+  return Math.round(((index + 0.5) / order.length) * 100);
 });
 </script>
 
 <template>
   <nav class="pact-progress" aria-label="Etapas del recorrido PACT" data-testid="stepper">
+    <div class="stepper-summary">
+      <StageIndicator
+        :current="currentStepNumber"
+        :total="steps.length"
+        :has-divergence="hasDivergence"
+        :completed="stage === 'completed'"
+      />
+    </div>
     <div class="stepper-rail" aria-hidden="true">
       <span class="stepper-rail-fill" :style="{ transform: `scaleX(${progress / 100})` }"></span>
     </div>
@@ -39,7 +61,7 @@ const progress = computed(() => {
         v-for="(step, index) in steps"
         :key="step.id"
         class="progress-step"
-        :class="[stepStatus(step.id), `stage-${step.id}`]"
+        :class="[stepStatus(step.id), `stage-${step.id}`, { 'has-divergence': stepStatus(step.id) === 'current' && hasDivergence }]"
         :aria-current="stage === step.id ? 'step' : undefined"
       >
         <span class="stage-circle" aria-hidden="true">
@@ -70,25 +92,34 @@ const progress = computed(() => {
   position: relative;
   width: 100%;
   min-width: 0;
+  display: grid;
+  gap: var(--sp-2);
 }
+
+.stepper-summary {
+  display: none;
+}
+
 .stepper-rail {
   position: absolute;
   top: 21px;
   left: 7%;
   right: 7%;
-  height: 1px;
-  background: var(--color-line);
+  height: 2px;
+  background: var(--rule);
   overflow: hidden;
 }
+
 .stepper-rail-fill {
   display: block;
   width: 100%;
   height: 100%;
   transform: scaleX(0);
   transform-origin: left center;
-  background: linear-gradient(90deg, var(--color-brand), rgba(111, 141, 255, 0.55));
-  transition: transform var(--transition-slow);
+  background: var(--color-realidad);
+  transition: transform var(--dur-slow, 400ms) var(--ease-standard, ease);
 }
+
 .progress-steps {
   display: flex;
   align-items: flex-start;
@@ -97,109 +128,134 @@ const progress = computed(() => {
   margin: 0;
   position: relative;
 }
+
 .progress-step {
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  padding: 0.2rem 0.4rem;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
 }
+
 .stage-circle {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--color-line-strong);
+  border: 1.5px dashed var(--rule-strong);
   border-radius: 50%;
-  background: var(--color-bg-deep);
-  color: var(--color-muted);
+  background: var(--surface);
+  color: var(--ink-3);
   transition:
-    border-color var(--transition-base),
-    background-color var(--transition-base),
-    color var(--transition-base),
-    box-shadow var(--transition-base);
+    border-color var(--dur-base, 240ms) ease,
+    background-color var(--dur-base, 240ms) ease,
+    color var(--dur-base, 240ms) ease;
 }
+
 .stage-number {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
 }
+
 .stage-copy {
   display: grid;
-  gap: 0.1rem;
+  gap: 2px;
   min-width: 0;
 }
+
 .stage-label {
-  font-size: var(--text-xs);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-muted);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  color: var(--ink-2);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+
 .stage-short {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.14em;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-muted-light);
+  color: var(--ink-3);
   white-space: nowrap;
 }
+
+/* Predicción activa: índigo + contorno discontinuo hueco */
 .progress-step.current .stage-circle {
-  border-color: var(--color-prediccion);
+  border: 2px dashed var(--color-prediccion);
+  background: var(--color-prediccion-wash);
   color: var(--color-prediccion);
-  box-shadow: 0 0 0 4px rgb(var(--paper-rgb) / 0.1), 0 0 22px -6px rgb(var(--ink-rgb) / 0.65);
 }
+
 .progress-step.current .stage-label {
-  color: var(--color-ink);
+  color: var(--ink);
 }
+
 .progress-step.current .stage-short {
   color: var(--color-prediccion);
 }
+
+/* Contraste o divergencia activa: ámbar */
+.progress-step.current.stage-contrast .stage-circle,
+.progress-step.current.has-divergence .stage-circle {
+  border-style: solid;
+  border-color: var(--color-divergencia);
+  background: var(--color-divergencia-wash);
+  color: var(--color-divergencia);
+}
+
+.progress-step.current.stage-contrast .stage-short,
+.progress-step.current.has-divergence .stage-short {
+  color: var(--color-divergencia);
+}
+
+/* Etapa completada: verde azulado sólido */
 .progress-step.completed .stage-circle {
-  border-color: var(--color-success-border);
-  color: var(--color-success);
-  background: var(--color-success-bg);
+  border: 1.5px solid var(--color-realidad);
+  color: var(--color-realidad);
+  background: var(--color-realidad-wash);
 }
+
 .progress-step.completed .stage-label {
-  color: var(--color-ink-soft);
+  color: var(--ink);
 }
+
 .progress-step.upcoming .stage-circle {
-  border-color: var(--color-line);
-  color: var(--color-muted-light);
+  border: 1px dashed var(--rule-strong);
+  color: var(--ink-3);
 }
 
 @media (max-width: 900px) {
-  .stage-copy {
+  .stepper-summary {
+    display: flex;
+    justify-content: flex-start;
+  }
+  .stepper-rail {
     display: none;
   }
   .progress-step {
-    gap: 0;
+    flex-direction: column;
+    gap: var(--sp-1);
+    text-align: center;
+    padding: var(--sp-1);
   }
   .stage-circle {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
   }
-  .stepper-rail {
-    top: 18px;
-    left: 10%;
-    right: 10%;
+  .stage-short {
+    display: none;
   }
-}
-
-@media (max-width: 480px) {
-  .stage-circle {
-    width: 30px;
-    height: 30px;
-    flex-basis: 30px;
-  }
-  .stage-number {
-    font-size: var(--text-xs);
-  }
-  .stepper-rail {
-    top: 16px;
+  .stage-label {
+    font-size: 11px;
+    white-space: normal;
+    line-height: 1.2;
   }
 }
 </style>

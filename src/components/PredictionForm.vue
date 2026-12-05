@@ -29,6 +29,12 @@ const iterationsText = ref("");
 const variableInputs = reactive<Record<string, string>>({});
 const localError = ref<string | null>(null);
 const showReview = ref(false);
+const attemptedSubmit = ref(false);
+const touched = reactive({
+  output: false,
+  explanation: false,
+  iterations: false,
+});
 
 function reset(): void {
   expectedOutput.value = "";
@@ -37,6 +43,10 @@ function reset(): void {
   iterationsText.value = "";
   localError.value = null;
   showReview.value = false;
+  attemptedSubmit.value = false;
+  touched.output = false;
+  touched.explanation = false;
+  touched.iterations = false;
   for (const key of Object.keys(variableInputs)) delete variableInputs[key];
   for (const name of props.exercise.variablesToPredict) variableInputs[name] = "";
 }
@@ -47,17 +57,27 @@ watch(
   { immediate: true },
 );
 
-const parsedVariables = computed<Record<string, number>>(() => {
+const variableState = computed<{
+  values: Record<string, number>;
+  errors: Record<string, string>;
+}>(() => {
   const values: Record<string, number> = {};
+  const varErrors: Record<string, string> = {};
   for (const name of props.exercise.variablesToPredict) {
     const raw = variableInputs[name]?.trim() ?? "";
     if (raw.length === 0) continue;
     const value = Number(raw);
-    if (Number.isFinite(value)) values[name] = value;
+    if (Number.isFinite(value)) {
+      values[name] = value;
+    } else {
+      varErrors[name] = `El valor de ${name} debe ser un número.`;
+    }
   }
-  return values;
+  return { values, errors: varErrors };
 });
 
+const parsedVariables = computed<Record<string, number>>(() => variableState.value.values);
+const variableErrors = computed<Record<string, string>>(() => variableState.value.errors);
 const parsedIterations = computed<number[] | null>(() => parseIterations(iterationsText.value));
 
 const input = computed<PredictionInput>(() => ({
@@ -70,9 +90,23 @@ const input = computed<PredictionInput>(() => ({
 
 const errors = computed(() => {
   const found = validatePrediction(input.value);
-  if (parsedIterations.value === null) found.push("Las vueltas deben ser números enteros positivos separados por comas.");
+  for (const message of Object.values(variableErrors.value)) {
+    found.push(message);
+  }
+  if (parsedIterations.value === null) {
+    found.push("Las vueltas deben ser números enteros positivos separados por comas.");
+  }
   return found;
 });
+
+const showOutputError = computed(
+  () => (touched.output || attemptedSubmit.value) && errors.value.includes("Escribe el resultado que esperas."),
+);
+const showExplanationError = computed(
+  () =>
+    (touched.explanation || attemptedSubmit.value) &&
+    errors.value.includes("Explica brevemente tu razonamiento."),
+);
 
 const canSubmit = computed(() => errors.value.length === 0 && props.prediction === null);
 
@@ -80,7 +114,12 @@ function variableId(name: string): string {
   return name.replace(/[^a-zA-Z0-9_-]/g, "-");
 }
 
+function fieldId(suffix: string): string {
+  return `${props.testIdPrefix}-${suffix}`;
+}
+
 function onSubmit(): void {
+  attemptedSubmit.value = true;
   localError.value = null;
   if (errors.value.length > 0) {
     localError.value = errors.value.join(" ");
@@ -103,11 +142,16 @@ function getConfidenceLabel(value: number): string {
 
 <template>
   <div class="prediction-form-wrapper" :data-testid="testIdPrefix">
-    <!-- Locked State - Prediction Already Submitted -->
-    <section v-if="prediction" class="card prediction-locked animate-lock" :data-testid="`${testIdPrefix}-locked`" aria-labelledby="locked-title">
+    <!-- Estado bloqueado: predicción registrada e inmutable -->
+    <section
+      v-if="prediction"
+      class="prediction-locked animate-lock"
+      :data-testid="`${testIdPrefix}-locked`"
+      :aria-labelledby="fieldId('locked-title')"
+    >
       <header class="locked-header">
         <div class="locked-icon" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             <circle cx="12" cy="16" r="1.5" fill="currentColor" />
@@ -116,10 +160,10 @@ function getConfidenceLabel(value: number): string {
         <div class="locked-meta">
           <div class="locked-badge">
             <span class="locked-dot" aria-hidden="true"></span>
-            Respuesta bloqueada para el análisis
+            Trazo de predicción · inmutable
           </div>
-          <h3 id="locked-title">Predicción registrada</h3>
-          <p class="muted">Se conserva tal como la enviaste antes de ejecutar y no puede modificarse.</p>
+          <h3 :id="fieldId('locked-title')">Predicción registrada</h3>
+          <p>Se conserva tal como la enviaste antes de ejecutar y no puede modificarse.</p>
         </div>
       </header>
 
@@ -130,22 +174,25 @@ function getConfidenceLabel(value: number): string {
         </div>
         <div v-if="exercise.expectedIterations.length > 0">
           <dt>Vueltas que esperabas</dt>
-          <dd>{{ prediction.expectedIterations.length ? prediction.expectedIterations.join(", ") : "No registradas" }}</dd>
+          <dd>
+            <code v-if="prediction.expectedIterations.length">{{ prediction.expectedIterations.join(", ") }}</code>
+            <span v-else class="muted-value">Sin registrar</span>
+          </dd>
         </div>
-        <div>
+        <div v-if="exercise.variablesToPredict.length > 0 || Object.keys(prediction.expectedVariables).length > 0">
           <dt>Valores de los datos</dt>
           <dd>
-            <template v-if="Object.keys(prediction.expectedVariables).length">
+            <code v-if="Object.keys(prediction.expectedVariables).length">
               {{ Object.entries(prediction.expectedVariables).map(([name, value]) => `${name} = ${value}`).join(", ") }}
-            </template>
-            <template v-else class="muted">No registrados</template>
+            </code>
+            <span v-else class="muted-value">Sin registrar</span>
           </dd>
         </div>
         <div>
-          <dt>Confianza</dt>
+          <dt>Confianza declarada</dt>
           <dd>
             <span class="confidence-chip">{{ prediction.confidence }}/100</span>
-            <span class="muted">(no es una calificación)</span>
+            <span class="muted-note">(no es una calificación)</span>
           </dd>
         </div>
         <div class="wide">
@@ -155,9 +202,8 @@ function getConfidenceLabel(value: number): string {
       </dl>
     </section>
 
-    <!-- Active Prediction Form -->
+    <!-- Formulario activo de predicción -->
     <form v-else class="prediction-form" @submit.prevent="onSubmit" novalidate>
-      <!-- Exercise Context -->
       <div class="exercise-context">
         <p class="prediction-question" :data-testid="`${testIdPrefix}-question`">{{ exercise.predictionQuestion }}</p>
         <details class="code-reference" v-if="code">
@@ -166,28 +212,29 @@ function getConfidenceLabel(value: number): string {
         </details>
       </div>
 
-      <!-- Expected Output -->
       <div class="field" :data-testid="`${testIdPrefix}-output-field`">
-        <label class="field-label" for="expected-output">
+        <label class="field-label" :for="fieldId('expected-output')">
           <span>¿Qué crees que aparecerá?</span>
-          <span class="field-required">*</span>
+          <span class="field-required">(obligatorio)</span>
         </label>
         <textarea
-          id="expected-output"
+          :id="fieldId('expected-output')"
           v-model="expectedOutput"
           rows="3"
           :data-testid="`${testIdPrefix}-output`"
+          :aria-invalid="showOutputError || undefined"
+          :aria-describedby="showOutputError ? fieldId('output-error') : undefined"
           placeholder="Escribe la salida exacta que esperas ver en consola"
+          @blur="touched.output = true"
           @input="localError = null"
         ></textarea>
-        <p v-if="errors.includes('El resultado esperado es obligatorio.')" class="field-error" role="alert">
-          El resultado esperado es obligatorio.
+        <p v-if="showOutputError" :id="fieldId('output-error')" class="field-error" role="alert">
+          Escribe el resultado que esperas.
         </p>
       </div>
 
-      <!-- Variable Predictions -->
       <fieldset v-if="exercise.variablesToPredict.length" class="field-group" :data-testid="`${testIdPrefix}-variables-fieldset`">
-        <legend class="field-label">¿Qué valor tendrá cada dato al final? <span class="muted">(opcional)</span></legend>
+        <legend class="field-label">¿Qué valor tendrá cada dato al final? <span class="field-optional">(opcional)</span></legend>
         <div class="variable-grid">
           <label v-for="name in exercise.variablesToPredict" :key="name" class="variable-field">
             <span class="variable-name"><code>{{ name }}</code></span>
@@ -197,63 +244,69 @@ function getConfidenceLabel(value: number): string {
               inputmode="numeric"
               :data-testid="`${testIdPrefix}-variable-${variableId(name)}`"
               :id="`${testIdPrefix}-variable-${variableId(name)}`"
+              :aria-invalid="Boolean(variableErrors[name]) || undefined"
               placeholder="—"
               @input="localError = null"
             />
+            <span v-if="variableErrors[name]" class="field-error" role="alert">
+              {{ variableErrors[name] }}
+            </span>
           </label>
         </div>
       </fieldset>
 
-      <!-- Iterations -->
       <div v-if="exercise.expectedIterations.length > 0" class="field" :data-testid="`${testIdPrefix}-iterations-field`">
-        <label class="field-label" for="iterations">
+        <label class="field-label" :for="fieldId('iterations')">
           <span>¿Cuántas vueltas hará el programa?</span>
-          <span class="muted">(opcional)</span>
+          <span class="field-optional">(opcional)</span>
         </label>
-        <p id="iterations-help" class="field-hint">
+        <p :id="fieldId('iterations-help')" class="field-hint">
           Si el programa repite instrucciones, escribe el número de cada vuelta (por ejemplo: <code>1, 2, 3</code>).
         </p>
         <input
-          id="iterations"
+          :id="fieldId('iterations')"
           v-model="iterationsText"
           type="text"
           :data-testid="`${testIdPrefix}-iterations`"
+          :aria-invalid="parsedIterations === null || undefined"
+          :aria-describedby="`${fieldId('iterations-help')}${parsedIterations === null ? ' ' + fieldId('iterations-error') : ''}`"
           placeholder="Ej: 1, 2, 3"
-          aria-describedby="iterations-help"
+          @blur="touched.iterations = true"
           @input="localError = null"
         />
-        <p v-if="parsedIterations === null" class="field-error" role="alert">
+        <p v-if="parsedIterations === null" :id="fieldId('iterations-error')" class="field-error" role="alert">
           Las vueltas deben ser números enteros positivos separados por comas.
         </p>
         <p v-else-if="parsedIterations.length" class="field-hint iterations-preview" role="status">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
-          {{ parsedIterations.length }} vuelta{{ parsedIterations.length !== 1 ? 's' : '' }}: {{ parsedIterations.join(", ") }}
+          {{ parsedIterations.length }} vuelta{{ parsedIterations.length !== 1 ? "s" : "" }}: {{ parsedIterations.join(", ") }}
         </p>
       </div>
 
-      <!-- Explanation -->
       <div class="field" :data-testid="`${testIdPrefix}-explanation-field`">
-        <label class="field-label" for="explanation">
+        <label class="field-label" :for="fieldId('explanation')">
           <span>¿Por qué crees que ocurrirá eso?</span>
-          <span class="field-required">*</span>
+          <span class="field-required">(obligatorio)</span>
         </label>
         <textarea
-          id="explanation"
+          :id="fieldId('explanation')"
           v-model="explanation"
           rows="4"
           :data-testid="`${testIdPrefix}-explanation`"
+          :aria-invalid="showExplanationError || undefined"
+          :aria-describedby="showExplanationError ? fieldId('explanation-error') : undefined"
           :placeholder="exercise.explanationPrompt"
+          @blur="touched.explanation = true"
           @input="localError = null"
         ></textarea>
-        <p v-if="errors.includes('La explicación es obligatoria.')" class="field-error" role="alert">
-          La explicación es obligatoria.
+        <p v-if="showExplanationError" :id="fieldId('explanation-error')" class="field-error" role="alert">
+          Explica brevemente tu razonamiento.
         </p>
       </div>
 
-      <!-- Confidence Slider -->
       <div class="field field-confidence" :data-testid="`${testIdPrefix}-confidence-field`">
         <div class="confidence-header">
-          <label class="field-label" for="confidence">Confianza en tu predicción</label>
+          <label class="field-label" :for="fieldId('confidence')">Confianza en tu predicción</label>
           <span class="confidence-value" aria-live="polite">
             <span class="conf-num">{{ confidence }}%</span>
             <span class="conf-badge" :data-level="confidence < 30 ? 'low' : confidence < 60 ? 'mid' : confidence < 85 ? 'high' : 'max'">
@@ -263,7 +316,7 @@ function getConfidenceLabel(value: number): string {
         </div>
         <div class="confidence-slider-wrap">
           <input
-            id="confidence"
+            :id="fieldId('confidence')"
             v-model.number="confidence"
             type="range"
             min="0"
@@ -287,22 +340,21 @@ function getConfidenceLabel(value: number): string {
         <p class="field-hint">La confianza no se convierte en calificación; solo registra tu certeza para comparar con la evidencia.</p>
       </div>
 
-      <!-- Review Panel -->
       <button
         type="button"
         class="review-toggle"
         @click="toggleReview"
         :aria-expanded="showReview"
-        aria-controls="prediction-review"
+        :aria-controls="fieldId('review')"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"/>
         </svg>
-        <span>{{ showReview ? 'Ocultar' : 'Mostrar' }} revisión previa</span>
+        <span>{{ showReview ? "Ocultar" : "Mostrar" }} revisión previa</span>
       </button>
 
       <section
-        id="prediction-review"
+        :id="fieldId('review')"
         v-show="showReview"
         class="prediction-review animate-slide-down"
         :data-testid="`${testIdPrefix}-review`"
@@ -311,35 +363,43 @@ function getConfidenceLabel(value: number): string {
         <header class="review-header">
           <strong>Revisa antes de enviar</strong>
           <span class="review-status" :class="{ valid: canSubmit, invalid: !canSubmit && (expectedOutput || explanation) }">
-            {{ canSubmit ? '✓ Lista para enviar' : 'Completa los campos obligatorios' }}
+            {{ canSubmit ? "✓ Lista para enviar" : "Completa los campos obligatorios" }}
           </span>
         </header>
         <dl class="review-grid">
           <div>
             <dt>Resultado esperado</dt>
-            <dd><code>{{ expectedOutput.trim() || "(sin escribir)" }}</code></dd>
-          </div>
-          <div>
-            <dt>Variables</dt>
             <dd>
-              {{ Object.keys(parsedVariables).length
-                ? Object.entries(parsedVariables).map(([n, v]) => `${n} = ${v}`).join(", ")
-                : '<span class="muted">no registradas</span>' }}
+              <code v-if="expectedOutput.trim()">{{ expectedOutput.trim() }}</code>
+              <span v-else class="muted-value">Sin escribir</span>
             </dd>
           </div>
-          <div>
+          <div v-if="exercise.variablesToPredict.length > 0">
+            <dt>Variables</dt>
+            <dd>
+              <span v-if="Object.keys(variableErrors).length" class="field-error">
+                {{ Object.values(variableErrors).join(" ") }}
+              </span>
+              <code v-else-if="Object.keys(parsedVariables).length">
+                {{ Object.entries(parsedVariables).map(([n, v]) => `${n} = ${v}`).join(", ") }}
+              </code>
+              <span v-else class="muted-value">Sin registrar</span>
+            </dd>
+          </div>
+          <div v-if="exercise.expectedIterations.length > 0">
             <dt>Iteraciones</dt>
             <dd>
-              {{ parsedIterations === null
-                ? '<span class="field-error">valor no válido</span>'
-                : parsedIterations.length
-                  ? parsedIterations.join(", ")
-                  : '<span class="muted">no registradas</span>' }}
+              <span v-if="parsedIterations === null" class="field-error">Valor no válido</span>
+              <code v-else-if="parsedIterations.length">{{ parsedIterations.join(", ") }}</code>
+              <span v-else class="muted-value">Sin registrar</span>
             </dd>
           </div>
           <div>
             <dt>Explicación</dt>
-            <dd>{{ explanation.trim() || '<span class="muted">sin escribir</span>' }}</dd>
+            <dd>
+              <span v-if="explanation.trim()">{{ explanation.trim() }}</span>
+              <span v-else class="muted-value">Sin escribir</span>
+            </dd>
           </div>
           <div>
             <dt>Confianza</dt>
@@ -348,13 +408,11 @@ function getConfidenceLabel(value: number): string {
         </dl>
       </section>
 
-      <!-- Global Error -->
       <div v-if="localError" class="alert alert-danger" role="alert">
-        <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span class="alert-content">{{ localError }}</span>
       </div>
 
-      <!-- Submit Button -->
       <div class="form-actions">
         <button
           type="submit"
@@ -374,68 +432,56 @@ function getConfidenceLabel(value: number): string {
 </template>
 
 <style scoped>
-/* ── Wrapper ────────────────────────────────────────────────────── */
-.prediction-form-wrapper { display: grid; gap: var(--space-5); }
-
-/* ── Locked State ───────────────────────────────────────────────── */
-.prediction-locked {
-  border: 1px solid rgba(61, 220, 151, 0.28);
-  background:
-    radial-gradient(ellipse at 90% 10%, rgba(61, 220, 151, 0.07), transparent 60%),
-    rgba(10, 13, 18, 0.95);
-  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.6), 0 0 20px -8px rgba(61, 220, 151, 0.15);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  position: relative;
-  overflow: hidden;
+.prediction-form-wrapper {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
 }
 
-.prediction-locked::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, #3ddc97, #5b7cff);
+/* ── Estado bloqueado (Identidad Doble Trazo: Predicción índigo + trazo discontinuo) ── */
+.prediction-locked {
+  border: 1.5px dashed var(--color-prediccion);
+  background: var(--surface);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  min-width: 0;
 }
 
 .animate-lock {
-  animation: lockEntry 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: lockEntry var(--dur-base, 240ms) var(--ease-out) both;
 }
 
 @keyframes lockEntry {
   from {
-    opacity: 0.8;
-    transform: translateY(4px) scale(0.995);
+    opacity: 0.75;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .locked-header {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-line);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--rule);
 }
 
 .locked-icon {
   flex-shrink: 0;
-  width: 48px;
-  height: 48px;
+  width: 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(61, 220, 151, 0.12);
-  color: var(--color-success);
-  border: 1px solid rgba(61, 220, 151, 0.3);
-  border-radius: var(--radius-md);
-  box-shadow: 0 0 16px -4px rgba(61, 220, 151, 0.25);
+  background: var(--color-prediccion-wash);
+  color: var(--color-prediccion);
+  border: 1.5px dashed var(--color-prediccion);
+  border-radius: var(--r-2);
 }
 
 .locked-meta {
@@ -446,299 +492,359 @@ function getConfidenceLabel(value: number): string {
 .locked-badge {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  gap: var(--sp-2);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-success);
-  background: rgba(61, 220, 151, 0.1);
-  border: 1px solid rgba(61, 220, 151, 0.25);
-  padding: 3px 9px;
-  border-radius: var(--radius-full);
-  margin-bottom: var(--space-1);
+  letter-spacing: 0.06em;
+  color: var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  border: 1px dashed var(--color-prediccion);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
+  margin-bottom: var(--sp-1);
 }
 
 .locked-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #3ddc97;
-  box-shadow: 0 0 6px #3ddc97;
+  border: 2px solid var(--color-prediccion);
+  background: var(--surface);
 }
 
 .locked-header h3 {
-  margin: 0 0 0.25rem;
-  font-size: var(--text-xl);
-  font-family: var(--font-display);
-  color: var(--color-ink);
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-18);
+  font-family: var(--font-ui);
+  color: var(--ink);
 }
 
 .locked-header p {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-muted);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
 }
 
 .prediction-readout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-4);
   margin: 0;
 }
 
 .prediction-readout dt {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-muted);
-  margin-bottom: var(--space-1);
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  margin-bottom: var(--sp-1);
 }
 
 .prediction-readout dd {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
+  font-size: var(--fs-14);
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .prediction-readout code {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
-  word-break: break-all;
-  padding: 3px 8px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  color: var(--color-brand-light);
+  display: inline-block;
+  font-family: var(--font-code);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  word-break: break-word;
+  padding: var(--sp-1) var(--sp-2);
+  background: var(--color-prediccion-wash);
+  border: 1px dashed var(--color-prediccion);
+  border-radius: var(--r-1);
+  color: var(--ink);
+}
+
+.muted-value {
+  color: var(--ink-2);
+  font-style: italic;
+}
+
+.muted-note {
+  color: var(--ink-3);
+  font-size: var(--fs-12);
 }
 
 .confidence-chip {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-family: var(--font-code);
+  font-size: var(--fs-14);
   font-weight: 700;
-  color: var(--color-brand-light);
-  margin-right: 0.35rem;
+  color: var(--color-prediccion);
+  margin-right: var(--sp-1);
 }
 
 .explanation-quote {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
-  line-height: var(--leading-relaxed);
-  color: var(--color-paper);
-  background: rgba(0, 0, 0, 0.25);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  border-left: 2px solid var(--color-line-strong);
+  font-size: var(--fs-16);
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-2);
+  border-left: 3px dashed var(--color-prediccion);
 }
 
 .prediction-readout .wide {
   grid-column: 1 / -1;
 }
 
-/* ── Active Form ────────────────────────────────────────────────── */
+/* ── Formulario activo ──────────────────────────────────────────── */
 .prediction-form {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--sp-4);
+  min-width: 0;
 }
 
 .exercise-context {
   display: grid;
-  gap: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--rule);
 }
 
 .prediction-question {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--fs-18);
+  font-weight: 600;
+  color: var(--ink);
   margin: 0;
-  line-height: var(--leading-snug);
+  line-height: 1.4;
 }
 
 .code-reference {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
   overflow: hidden;
+  background: var(--surface);
 }
 
 .code-reference summary {
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-bg-subtle);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--paper-2);
   cursor: pointer;
-  font-weight: var(--font-weight-medium);
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  font-weight: 500;
+  font-size: var(--fs-14);
+  color: var(--ink-2);
   list-style: none;
   display: flex;
   align-items: center;
 }
 
-.code-reference summary::-webkit-details-marker { display: none; }
+.code-reference summary::-webkit-details-marker {
+  display: none;
+}
+
 .code-reference summary::before {
   content: "›";
   display: inline-block;
-  font-size: 1.2rem;
-  margin-right: var(--space-2);
+  font-size: 1.15rem;
+  margin-right: var(--sp-2);
   transition: transform 0.2s ease;
 }
-.code-reference[open] summary::before { transform: rotate(90deg); }
-.code-reference pre {
-  margin: 0;
-  border-radius: 0;
-  border-top: 1px solid var(--color-line);
-  max-height: 280px;
-  background: var(--color-bg-deep);
+
+.code-reference[open] summary::before {
+  transform: rotate(90deg);
 }
 
-/* ── Form Fields ────────────────────────────────────────────────── */
+.code-reference pre {
+  margin: 0;
+  padding: var(--sp-3);
+  border-top: 1px solid var(--rule);
+  max-height: 280px;
+  overflow: auto;
+  background: var(--code-bg, #0f1424);
+  color: var(--code-text, #e6ebf5);
+}
+
+/* ── Campos del formulario ──────────────────────────────────────── */
 .field {
   display: grid;
-  gap: var(--space-2);
+  gap: var(--sp-2);
+  min-width: 0;
 }
 
 .field-label {
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  font-weight: 600;
+  color: var(--ink);
   display: flex;
   align-items: baseline;
-  gap: var(--space-1);
+  gap: var(--sp-2);
+  flex-wrap: wrap;
 }
 
 .field-required {
-  color: var(--color-signal);
-  font-weight: bold;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--color-prediccion);
+}
+
+.field-optional {
+  font-weight: 400;
+  font-size: var(--fs-12);
+  color: var(--ink-3);
 }
 
 .field-hint {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
   margin: 0;
+  line-height: 1.5;
+}
+
+.field-error {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  color: var(--color-divergencia);
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.variable-field input {
   width: 100%;
   font-family: inherit;
-  font-size: var(--text-base);
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-bg-elevated);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-ink);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  font-size: var(--fs-16);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--r-2);
+  color: var(--ink);
+  transition: border-color var(--dur-fast, 160ms) ease;
 }
 
 .field textarea {
-  line-height: var(--leading-normal);
+  line-height: 1.5;
   resize: vertical;
 }
 
 .field input:focus,
-.field textarea:focus {
-  border-color: var(--color-brand);
-  background: var(--color-bg-raised);
-  box-shadow: 0 0 0 3px var(--color-brand-lighter), 0 0 16px -4px var(--color-brand-lighter);
-  outline: none;
+.field textarea:focus,
+.variable-field input:focus {
+  border-color: var(--color-prediccion);
+  outline: 2px solid var(--color-prediccion);
+  outline-offset: 1px;
+}
+
+.field [aria-invalid="true"],
+.variable-field input[aria-invalid="true"] {
+  border-color: var(--color-divergencia);
 }
 
 .field-group {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-  background: var(--color-bg-subtle);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--paper-2);
+  margin: 0;
 }
 
 .variable-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 
 .variable-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--sp-1);
   min-width: 130px;
-  flex: 1;
+  flex: 1 1 140px;
 }
 
 .variable-name {
-  font-size: var(--text-sm);
-  font-family: var(--font-mono);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  font-family: var(--font-code);
+  color: var(--ink);
 }
 
 .iterations-preview {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--sp-1);
   margin: 0;
-  color: var(--color-success);
-  font-size: var(--text-sm);
+  color: var(--color-prediccion);
+  font-size: var(--fs-14);
+  font-weight: 500;
 }
 
-/* ── Confidence Slider Enhancements ─────────────────────────────── */
+/* ── Control deslizante de confianza ────────────────────────────── */
 .field-confidence {
-  padding: var(--space-3);
-  background: rgba(0, 0, 0, 0.02);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
 }
 
 .confidence-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-2);
+  gap: var(--sp-2);
+  flex-wrap: wrap;
 }
 
 .confidence-value {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--sp-2);
 }
 
 .conf-num {
-  font-family: var(--font-mono);
-  font-size: var(--text-base);
+  font-family: var(--font-code);
+  font-size: var(--fs-16);
   font-weight: 700;
-  color: var(--color-ink);
+  color: var(--ink);
 }
 
 .conf-badge {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
   font-weight: 600;
   text-transform: uppercase;
+  border: 1px solid transparent;
 }
 
 .conf-badge[data-level="low"] {
-  background: rgba(142, 140, 136, 0.15);
-  color: var(--color-muted);
+  background: var(--paper-2);
+  border-color: var(--rule-strong);
+  color: var(--ink-2);
 }
+
 .conf-badge[data-level="mid"] {
-  background: rgba(244, 193, 83, 0.15);
-  color: var(--color-warning);
+  background: var(--color-divergencia-wash);
+  border-color: var(--color-divergencia);
+  color: var(--color-divergencia);
 }
+
 .conf-badge[data-level="high"] {
-  background: rgba(91, 124, 255, 0.15);
-  color: var(--color-brand-light);
+  background: var(--color-prediccion-wash);
+  border-color: var(--color-prediccion);
+  color: var(--color-prediccion);
 }
+
 .conf-badge[data-level="max"] {
-  background: rgba(61, 220, 151, 0.15);
-  color: var(--color-success);
+  background: var(--color-realidad-wash);
+  border-color: var(--color-realidad);
+  color: var(--color-realidad);
 }
 
 .confidence-slider-wrap {
   position: relative;
-  margin: var(--space-2) 0;
+  margin: var(--sp-2) 0;
 }
 
 .confidence-slider-wrap input[type="range"] {
@@ -746,13 +852,14 @@ function getConfidenceLabel(value: number): string {
   -webkit-appearance: none;
   appearance: none;
   height: 8px;
-  border-radius: var(--radius-full);
+  border: 0;
+  border-radius: var(--radius-full, 999px);
   background: linear-gradient(
     to right,
-    var(--color-brand) 0%,
-    var(--color-brand) var(--fill-percent, 50%),
-    rgba(0, 0, 0, 0.08) var(--fill-percent, 50%),
-    rgba(0, 0, 0, 0.08) 100%
+    var(--color-prediccion) 0%,
+    var(--color-prediccion) var(--fill-percent, 50%),
+    var(--rule) var(--fill-percent, 50%),
+    var(--rule) 100%
   );
   outline: none;
   cursor: pointer;
@@ -765,141 +872,142 @@ function getConfidenceLabel(value: number): string {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #f0ede6;
-  border: 2px solid var(--color-brand);
-  box-shadow: 0 0 10px rgba(91, 124, 255, 0.5);
+  background: var(--surface);
+  border: 2.5px solid var(--color-prediccion);
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
-.confidence-slider-wrap input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.18);
-  box-shadow: 0 0 16px var(--color-brand);
+.confidence-slider-wrap input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2.5px solid var(--color-prediccion);
+  cursor: pointer;
 }
 
 .confidence-ticks {
   display: flex;
   justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted-light);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
   padding: 0 4px;
 }
 
-/* ── Review Panel ───────────────────────────────────────────────── */
+/* ── Panel de revisión previa ───────────────────────────────────── */
 .review-toggle {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: transparent;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  min-height: 40px;
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-2);
   font-family: inherit;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
   cursor: pointer;
-  transition: all 0.2s ease;
+  justify-self: start;
 }
 
 .review-toggle:hover {
-  background: var(--color-bg-subtle);
-  border-color: var(--color-line-strong);
-  color: var(--color-ink);
+  background: var(--paper-2);
+  color: var(--ink);
 }
 
 .review-toggle svg {
   transition: transform 0.2s ease;
 }
+
 .review-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 
 .prediction-review {
-  background: var(--color-bg-subtle);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
+  background: var(--surface);
+  border: 1.5px dashed var(--color-prediccion);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
 }
 
 .review-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-3);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--color-line);
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--rule);
 }
 
 .review-status {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
 }
+
 .review-status.valid {
-  background: rgba(61, 220, 151, 0.12);
-  color: var(--color-success);
+  background: var(--color-realidad-wash);
+  color: var(--color-realidad);
+  border: 1px solid var(--color-realidad);
 }
+
 .review-status.invalid {
-  background: rgba(244, 193, 83, 0.12);
-  color: var(--color-warning);
+  background: var(--color-divergencia-wash);
+  color: var(--color-divergencia);
+  border: 1px solid var(--color-divergencia);
 }
 
 .review-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--sp-3);
   margin: 0;
 }
 
 .review-grid dt {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  margin-bottom: 2px;
-}
-.review-grid dd {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+  margin-bottom: var(--sp-1);
 }
 
-/* ── Form Actions ───────────────────────────────────────────────── */
+.review-grid dd {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
 .form-actions {
   display: flex;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 
 .btn-lock-submit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
-  box-shadow: 0 4px 16px -2px rgb(var(--ink-rgb) / 0.4);
-  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  gap: var(--sp-2);
 }
 
-.btn-lock-submit:not(:disabled):hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -4px rgb(var(--ink-rgb) / 0.55);
-}
-
-.btn-lock-submit:not(:disabled):active {
-  transform: translateY(1px);
-}
-
-/* ── Responsive ─────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .prediction-readout {
+  .prediction-readout,
+  .review-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-lock,
-  .btn-lock-submit,
   .confidence-slider-wrap input[type="range"]::-webkit-slider-thumb {
     transition: none !important;
     animation: none !important;

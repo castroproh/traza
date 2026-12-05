@@ -6,8 +6,15 @@ const props = withDefaults(
     current: number;
     total?: number;
     label?: string;
+    hasDivergence?: boolean;
+    completed?: boolean;
   }>(),
-  { total: 4, label: "Etapa" },
+  {
+    total: 4,
+    label: "Etapa",
+    hasDivergence: false,
+    completed: false,
+  },
 );
 
 const segments = computed(() =>
@@ -23,7 +30,11 @@ const segments = computed(() =>
         v-for="segment in segments"
         :key="segment"
         class="stage-indicator__seg"
-        :class="{ 'is-on': segment <= current }"
+        :class="{
+          'is-done': completed || segment < current,
+          'is-contrast': !completed && segment === current && hasDivergence,
+          'is-on': !completed && segment === current && !hasDivergence,
+        }"
       ></span>
     </span>
   </div>
@@ -42,28 +53,24 @@ const segments = computed(() =>
 }
 .stage-indicator__track {
   display: inline-flex;
-  gap: 2px;
+  gap: 3px;
 }
 .stage-indicator__seg {
   width: 16px;
-  height: 4px;
+  height: 5px;
   border-radius: 2px;
   background: var(--rule);
+  border: 1px solid transparent;
+  box-sizing: border-box;
 }
-/* Etapas PACT con colores Doble Trazo */
 .stage-indicator__seg.is-on {
-  background: var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  border: 1px dashed var(--color-prediccion);
 }
-/* Etapa de análisis usa el color de divergencia cuándo hay diferencia */
 .stage-indicator__seg.is-contrast {
   background: var(--color-divergencia);
 }
-/* Cuando las etapas se completan, usan el color de realidad */
 .stage-indicator__seg.is-done {
   background: var(--color-realidad);
-}
-.stage-indicator:focus-visible {
-  outline: 2px solid var(--color-prediccion);
-  outline-offset: var(--sp-1);
 }
 </style>

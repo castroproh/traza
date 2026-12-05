@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { readableFinalState } from "../domain/pact/analysis";
 import type { PactAnalysis, PactPrediction } from "../domain/pact/types";
 import type { EngineStatus, ExecutionResult } from "../domain/types";
+import { describeProgramError } from "../engine/errors";
 import CodeWindow from "./CodeWindow.vue";
 import PythonConsole from "./PythonConsole.vue";
 import TraceTable from "./TraceTable.vue";
@@ -22,7 +24,14 @@ function handleTraceStep(payload: { line: number }): void {
 
 function handleCodeLine(line: number): void {
   if (line <= 0) return;
+  activeTraceLine.value = line;
   traceRef.value?.selectByLine(line);
+}
+
+function navigateToLine(line: number): void {
+  if (line <= 0) return;
+  handleCodeLine(line);
+  scrollToTrace();
 }
 
 const props = withDefaults(
@@ -46,7 +55,7 @@ const props = withDefaults(
     result: null,
     status: "idle",
     engineError: null,
-    accent: "var(--color-brand)",
+    accent: "var(--color-prediccion)",
   },
 );
 
@@ -62,17 +71,56 @@ const hasAnalysis = computed(() => props.analysis !== null);
 const busy = computed(() => props.status === "running" || props.status === "loading");
 const engineReady = computed(() => props.status === "ready" || props.status === "success");
 const canRun = computed(() => !hasAnalysis.value && engineReady.value && !busy.value);
-const needsRetrace = computed(() => hasAnalysis.value && !props.result?.snapshots.length);
-
-const allMatch = computed(() => props.analysis?.allMatch ?? false);
-const verdictMessage = computed(() =>
-  allMatch.value
-    ? "La predicción coincide con la ejecución observada."
-    : "Hay diferencias entre tu predicción y la ejecución.",
+const hasExecutionError = computed(
+  () =>
+    (props.result !== null && props.result.success === false) ||
+    (hasAnalysis.value && props.status === "error" && Boolean(props.engineError)),
+);
+const executionErrorMessage = computed(() => {
+  if (props.result && !props.result.success) {
+    return describeProgramError(
+      props.result.error ?? "",
+      props.result.errorKind,
+      props.result.errorLine,
+    );
+  }
+  return props.engineError;
+});
+const needsRetrace = computed(
+  () => hasAnalysis.value && props.result === null && !hasExecutionError.value,
 );
 
+const allMatch = computed(() => Boolean(props.analysis?.allMatch) && !hasExecutionError.value);
+const verdictMessage = computed(() => {
+  if (hasExecutionError.value) return "No se pudo completar la ejecución en Python.";
+  return allMatch.value
+    ? "La predicción coincide con la ejecución observada."
+    : "Hay diferencias entre tu predicción y la ejecución.";
+});
+
+const verdictSub = computed(() => {
+  if (hasExecutionError.value) {
+    return "Se produjo un error real durante la ejecución; revisa el mensaje antes de continuar.";
+  }
+  return allMatch.value
+    ? "Los datos registrados no muestran divergencias."
+    : "La comparación señala el primer punto donde tu modelo y la ejecución se separan.";
+});
+
+const savedVariablesText = computed(() => {
+  const entries = Object.entries(props.prediction.expectedVariables);
+  if (entries.length === 0) return null;
+  return entries.map(([name, value]) => `${name} = ${value}`).join(", ");
+});
+
+const observedStateSummary = computed(() => {
+  const state = props.analysis?.observedFinalState;
+  if (!state || Object.keys(state).length === 0) return "";
+  return readableFinalState(state);
+});
+
 /**
- * Filas de la Pista Doble. Solo traduce a texto los datos que ya calculó el
+ * Filas del Doble Trazo. Solo traduce a texto los datos que ya calculó el
  * dominio (`outputMatches`, `iterationsMatch`, `variableDiffs`): la interfaz
  * no infiere causas ni añade comparaciones que el motor no haya observado.
  */
@@ -82,23 +130,38 @@ const doubleTraceRows = computed<DoubleTraceRow[]>(() => {
   const rows: DoubleTraceRow[] = [
     {
       label: "Salida",
-      expected: formatOutput(analysis.expectedOutput),
+      expected: analysis.expectedOutput,
       observed: formatOutput(analysis.observedOutput),
-      matches: analysis.outputMatches,
-      note: analysis.outputMatches ? undefined : "La salida final no coincide.",
+      matches: analysis.outputMatches && !hasExecutionError.value,
+      executionError: hasExecutionError.value,
+      note: hasExecutionError.value
+        ? "La ejecución se detuvo con un error antes de completar la salida."
+        : analysis.outputMatches
+          ? undefined
+          : "La salida final no coincide.",
     },
   ];
   if (analysis.iterationsPredicted) {
     rows.push({
       label: "Iteraciones",
-      expected: analysis.expectedIterations.length
-        ? analysis.expectedIterations.join(", ")
-        : "Sin registrar",
+      expected: analysis.expectedIterations.join(", "),
       observed: analysis.observedIterations.length
         ? analysis.observedIterations.join(", ")
         : "Sin iteraciones",
-      matches: analysis.iterationsMatch,
+      matches: analysis.iterationsMatch && !hasExecutionError.value,
+      executionError: hasExecutionError.value,
+      line: analysis.iterationsMatch ? undefined : analysis.divergence.line,
       note: analysis.iterationsMatch ? undefined : "Las vueltas observadas no coinciden con las registradas.",
+    });
+  } else if (analysis.observedIterations.length > 0) {
+    rows.push({
+      label: "Iteraciones",
+      expected: null,
+      hasPrediction: false,
+      status: "unpredicted",
+      observed: analysis.observedIterations.join(", "),
+      matches: true,
+      note: "No registraste iteraciones antes de ejecutar; se muestran solo las observadas.",
     });
   }
   for (const diff of analysis.variableDiffs) {
@@ -106,7 +169,8 @@ const doubleTraceRows = computed<DoubleTraceRow[]>(() => {
       label: `Variable ${diff.name}`,
       expected: String(diff.expected),
       observed: diff.actual === undefined ? "No existe al terminar" : String(diff.actual),
-      matches: diff.matches,
+      matches: diff.matches && !hasExecutionError.value,
+      executionError: hasExecutionError.value,
       note: diff.matches ? undefined : `El valor final de ${diff.name} no coincide con el registrado.`,
     });
   }
@@ -180,7 +244,7 @@ function formatOutput(text: string | undefined): string {
         <section class="saved-prediction" data-testid="prediction-locked" aria-labelledby="saved-prediction-title">
           <header class="saved-head">
             <div>
-              <span class="saved-kicker">Tu respuesta inicial</span>
+              <span class="saved-kicker">Trazo de predicción · tu respuesta inicial</span>
               <h3 id="saved-prediction-title">Lo que escribiste antes de ejecutar</h3>
             </div>
             <span class="lock-pill">
@@ -202,10 +266,14 @@ function formatOutput(text: string | undefined): string {
             </div>
             <div>
               <span class="saved-label">Iteraciones</span>
-              <strong>{{ prediction.expectedIterations.length || "—" }}</strong>
+              <strong>{{ prediction.expectedIterations.length ? prediction.expectedIterations.join(", ") : "Sin registrar" }}</strong>
+            </div>
+            <div>
+              <span class="saved-label">Variables</span>
+              <strong>{{ savedVariablesText ?? "Sin registrar" }}</strong>
             </div>
           </div>
-          <p class="saved-explanation">{{ prediction.explanation }}</p>
+          <p class="saved-explanation">“{{ prediction.explanation }}”</p>
         </section>
 
         <section v-if="!hasAnalysis" class="run-console-panel" aria-labelledby="run-title">
@@ -263,11 +331,20 @@ function formatOutput(text: string | undefined): string {
         </section>
 
         <template v-else>
-          <section class="verdict-panel" :class="allMatch ? 'is-match' : 'is-different'" aria-live="polite">
+          <section
+            class="verdict-panel"
+            :class="hasExecutionError ? 'is-error' : allMatch ? 'is-match' : 'is-different'"
+            aria-live="polite"
+          >
             <div class="verdict-icon" aria-hidden="true">
-              <svg v-if="allMatch" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <svg v-if="hasExecutionError" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <circle cx="12" cy="12" r="10" />
-                <polyline points="16 8 12 12 8 16" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+              <svg v-else-if="allMatch" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="20 6 9 17 4 12" />
               </svg>
               <svg v-else width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
@@ -277,9 +354,7 @@ function formatOutput(text: string | undefined): string {
             </div>
             <div class="verdict-copy">
               <p class="verdict-message">{{ verdictMessage }}</p>
-              <p class="verdict-sub">
-                {{ allMatch ? "Los datos registrados no muestran divergencias." : "La comparación señala el primer punto donde tu modelo y la ejecución se separan." }}
-              </p>
+              <p class="verdict-sub">{{ verdictSub }}</p>
             </div>
             <button
               v-if="result?.snapshots.length"
@@ -294,46 +369,78 @@ function formatOutput(text: string | undefined): string {
             </button>
           </section>
 
+          <div v-if="hasExecutionError && executionErrorMessage" class="alert alert-danger" role="alert" data-testid="execution-error">
+            <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div class="alert-content">
+              <p class="alert-title">Error real de ejecución</p>
+              <p class="alert-message">{{ executionErrorMessage }}</p>
+            </div>
+          </div>
+
           <section class="console-result" aria-labelledby="main-output-title">
             <header class="result-head">
               <div>
                 <span class="saved-kicker">Salida observada</span>
                 <h3 id="main-output-title">Consola del programa</h3>
               </div>
-              <span class="badge badge-neutral">{{ analysis?.durationMs ?? 0 }} ms</span>
+              <span class="meta-pill">{{ analysis?.durationMs ?? 0 }} ms</span>
             </header>
             <pre class="main-output" data-testid="main-output"><code>{{ formatOutput(analysis?.observedOutput) }}</code></pre>
+            <p v-if="observedStateSummary" class="observed-state">
+              <span class="observed-state-label">Estado final observado:</span>
+              <code>{{ observedStateSummary }}</code>
+            </p>
           </section>
 
           <section class="comparison-block" data-testid="main-analysis" aria-labelledby="comparison-title">
             <header class="result-head">
               <div>
-                <span class="saved-kicker">Comparación</span>
+                <span class="saved-kicker">Doble Trazo</span>
                 <h3 id="comparison-title">Lo que esperabas y lo que hizo Python</h3>
               </div>
             </header>
 
             <DoubleTrace
               :rows="doubleTraceRows"
-              :title="allMatch ? 'Los dos trazos se funden' : 'Los dos trazos se separan'"
-              :subtitle="allMatch
-                ? 'La predicción registrada y la ejecución observada coinciden en los datos comparables.'
-                : 'Cada fila muestra solo lo registrado y lo observado; la divergencia es información, no una calificación.'"
+              :title="hasExecutionError ? 'Ejecución interrumpida' : allMatch ? 'Los dos trazos se funden' : 'Los dos trazos se separan'"
+              :subtitle="hasExecutionError
+                ? 'La ejecución real terminó con un error antes de completarse.'
+                : allMatch
+                  ? 'La predicción registrada y la ejecución observada coinciden en los datos comparables.'
+                  : 'Cada fila muestra solo lo registrado y lo observado; la divergencia es información, no una calificación.'"
               :divergence-line="analysis?.divergence.line"
+              :has-execution-error="hasExecutionError"
+              @navigate-line="navigateToLine"
             />
           </section>
 
-          <section class="divergence-panel" data-testid="main-divergence" :class="allMatch ? 'is-match' : 'is-different'">
+          <section
+            v-if="!hasExecutionError"
+            class="divergence-panel"
+            data-testid="main-divergence"
+            :class="allMatch ? 'is-match' : 'is-different'"
+          >
             <span class="divergence-kicker">{{ allMatch ? "Sin divergencia" : "Primer punto de divergencia" }}</span>
             <p>{{ analysis?.divergence.description }}</p>
-            <span v-if="analysis?.divergence.line && !allMatch" class="divergence-line">
+            <button
+              v-if="analysis?.divergence.line && !allMatch && result?.snapshots.length"
+              type="button"
+              class="divergence-line-btn"
+              @click="navigateToLine(analysis.divergence.line)"
+            >
+              Línea aproximada: {{ analysis.divergence.line }} · ir a la traza
+            </button>
+            <span v-else-if="analysis?.divergence.line && !allMatch" class="divergence-line">
               Línea aproximada: {{ analysis.divergence.line }}
             </span>
           </section>
 
           <div v-if="needsRetrace" class="analysis-actions">
             <button
-              v-if="needsRetrace"
               type="button"
               class="btn btn-secondary btn-lg"
               :disabled="!engineReady || busy"
@@ -355,7 +462,7 @@ function formatOutput(text: string | undefined): string {
                 <span class="saved-kicker">Traza real</span>
                 <h3 id="trace-section-title">Cómo llegó Python al resultado</h3>
               </div>
-              <span class="badge badge-brand">{{ result.snapshots.length }} eventos</span>
+              <span class="meta-pill is-reality">{{ result.snapshots.length }} eventos</span>
             </header>
             <TraceTable ref="traceRef" :snapshots="result.snapshots" :code="code" @step-change="handleTraceStep" />
             <footer class="post-trace-cta">
@@ -363,14 +470,14 @@ function formatOutput(text: string | undefined): string {
                 <span class="cta-check-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="12" cy="12" r="10" />
-                    <polyline points="16 8 12 12 8 16" />
+                    <polyline points="20 6 9 17 4 12" />
                   </svg>
                 </span>
                 <p>
-                <strong>Recorrido revisado:</strong> Continúa para comparar otras explicaciones con ejemplos cortos.
+                  <strong>Recorrido revisado:</strong> Continúa para comparar otras explicaciones con ejemplos cortos.
                 </p>
               </div>
-              <button type="button" class="btn btn-signal btn-lg" data-testid="go-contrast" @click="emit('complete')">
+              <button type="button" class="btn btn-primary btn-lg" data-testid="go-contrast" @click="emit('complete')">
                 Comparar otras explicaciones
                 <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M5 12h14M12 5l7 7-7 7" />
@@ -383,8 +490,19 @@ function formatOutput(text: string | undefined): string {
               La comparación se recuperó de tu sesión. La traza detallada solo vive en memoria:
               reconstruye el recorrido si quieres revisar los pasos.
             </p>
-            <button type="button" class="btn btn-signal btn-lg" data-testid="go-contrast" @click="emit('complete')">
-                Comparar otras explicaciones
+            <button type="button" class="btn btn-primary btn-lg" data-testid="go-contrast" @click="emit('complete')">
+              Comparar otras explicaciones
+              <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div v-else class="trace-empty">
+            <p>
+              No hay pasos de traza detallados disponibles para esta ejecución. Puedes continuar a comparar explicaciones.
+            </p>
+            <button type="button" class="btn btn-primary btn-lg" data-testid="go-contrast" @click="emit('complete')">
+              Comparar otras explicaciones
               <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
@@ -412,229 +530,287 @@ function formatOutput(text: string | undefined): string {
 <style scoped>
 .analysis-stage {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--sp-6);
   min-width: 0;
 }
+
 .analysis-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--sp-4);
   flex-wrap: wrap;
 }
+
 .analysis-head h2 {
-  margin: 0.35rem 0 0;
+  margin: var(--sp-1) 0 0;
   font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  color: var(--ink);
 }
+
 .analysis-purpose {
   max-width: 44rem;
-  margin: 0.45rem 0 0;
-  color: var(--color-muted);
-  font-size: var(--text-sm);
+  margin: var(--sp-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--fs-14);
 }
+
 .engine-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.42rem 0.65rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--ink-2);
   white-space: nowrap;
 }
+
 .engine-chip[data-tone="ok"] {
-  color: var(--color-success);
-  border-color: rgba(61, 220, 151, 0.25);
+  color: var(--color-realidad);
+  background: var(--color-realidad-wash);
+  border-color: var(--color-realidad);
 }
+
 .engine-chip[data-tone="live"] {
-  color: var(--color-signal-light);
-  border-color: var(--color-signal-line);
+  color: var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  border-color: var(--color-prediccion);
 }
+
 .engine-chip[data-tone="danger"] {
   color: var(--color-danger);
+  background: var(--color-danger-bg);
   border-color: var(--color-danger-border);
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-1);
+  background: var(--paper-2);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.meta-pill.is-reality {
+  background: var(--color-realidad-wash);
+  border-color: var(--color-realidad);
+  color: var(--color-realidad);
 }
 
 .analysis-workbench {
   display: grid;
   grid-template-columns: minmax(260px, 0.72fr) minmax(0, 1.55fr);
-  gap: var(--space-5);
+  gap: var(--sp-6);
   align-items: start;
   min-width: 0;
 }
+
 .analysis-code {
   position: sticky;
-  top: calc(var(--header-height) + var(--space-5));
+  top: calc(var(--header-height) + var(--sp-4));
   display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-.method-card {
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
-}
-.method-index {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-signal);
-}
-.method-card p {
-  margin: 0.4rem 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  line-height: var(--leading-relaxed);
-}
-.analysis-main {
-  display: grid;
-  gap: var(--space-4);
+  gap: var(--sp-4);
   min-width: 0;
 }
 
-.saved-prediction {
-  border: 1px solid var(--color-line);
-  border-left: 2px solid var(--stage-accent);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
-  background: linear-gradient(110deg, rgba(0, 0, 0, 0.035), transparent 55%);
+.method-card {
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
 }
+
+.method-index {
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-prediccion);
+}
+
+.method-card p {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-14);
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+.analysis-main {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* ── Predicción inicial guardada (trazo índigo discontinuo) ─────── */
+.saved-prediction {
+  border: 1.5px dashed var(--color-prediccion);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
+}
+
 .saved-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
 }
+
 .saved-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
+  display: block;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--ink-3);
 }
+
 .saved-head h3 {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-base);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-16);
+  color: var(--ink);
 }
+
 .lock-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-full);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  border: 1px dashed var(--color-prediccion);
+  border-radius: var(--r-1);
+  background: var(--color-prediccion-wash);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--color-prediccion);
 }
+
 .saved-grid {
   display: flex;
   align-items: stretch;
-  gap: var(--space-5);
+  gap: var(--sp-4);
   flex-wrap: wrap;
-  margin-top: var(--space-4);
+  margin-top: var(--sp-4);
 }
+
 .saved-output {
-  flex: 1 1 220px;
+  flex: 1 1 200px;
   min-width: 0;
 }
+
 .saved-label {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.13em;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-muted-light);
-  margin-bottom: 0.3rem;
+  color: var(--ink-3);
+  margin-bottom: var(--sp-1);
 }
+
 .saved-output code {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 1.02rem;
-  color: var(--color-ink);
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-xs);
-  padding: 0.55rem 0.65rem;
+  font-family: var(--font-code);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--color-prediccion-wash);
+  border: 1px dashed var(--color-prediccion);
+  border-radius: var(--r-1);
+  padding: var(--sp-2) var(--sp-3);
   white-space: pre-wrap;
   word-break: break-word;
 }
+
 .saved-grid strong {
-  font-family: var(--font-mono);
-  font-size: 1.02rem;
-  color: var(--color-ink);
+  font-family: var(--font-code);
+  font-size: var(--fs-15);
+  color: var(--ink);
 }
+
 .saved-grid strong small {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  font-size: var(--fs-12);
+  color: var(--ink-3);
 }
+
 .saved-explanation {
-  margin: var(--space-3) 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-  line-height: var(--leading-relaxed);
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 2px dashed var(--color-prediccion);
+  background: var(--paper-2);
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: var(--fs-15);
+  color: var(--ink);
+  line-height: 1.55;
 }
 
 .run-console-panel,
 .console-result,
 .comparison-block {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
-  background: rgba(0, 0, 0, 0.014);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
+  min-width: 0;
 }
+
 .run-head,
 .result-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--sp-3);
 }
+
 .run-head h3,
 .result-head h3 {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-base);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-16);
+  color: var(--ink);
 }
-.console-result {
-  animation: card-in 320ms var(--ease-out) 80ms both;
-}
-.comparison-block {
-  animation: card-in 320ms var(--ease-out) 120ms both;
-}
+
 .run-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  gap: var(--sp-1);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--ink-2);
 }
+
 .run-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--sp-4);
   flex-wrap: wrap;
-  margin-top: var(--space-4);
+  margin-top: var(--sp-4);
 }
+
 .run-hint {
   margin: 0;
-  max-width: 25rem;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-  line-height: var(--leading-normal);
+  max-width: 26rem;
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+  line-height: 1.5;
 }
+
 .btn-spinner {
   width: 15px;
   height: 15px;
@@ -643,38 +819,44 @@ function formatOutput(text: string | undefined): string {
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
-.engine-alert {
-  margin-top: 0;
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
+.engine-alert {
+  margin-top: 0;
+  margin-bottom: var(--sp-3);
+}
+
+/* ── Veredicto ──────────────────────────────────────────────────── */
 .verdict-panel {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  animation: verdict-in 360ms var(--ease-out) both;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding: var(--sp-4);
+  border: 1.5px solid var(--rule);
+  border-radius: var(--r-2);
 }
 
-@keyframes verdict-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.992);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
 .verdict-panel.is-match {
-  background: var(--color-success-bg);
-  border-color: var(--color-success-border);
+  background: var(--color-funde);
+  border-color: var(--color-realidad);
 }
+
 .verdict-panel.is-different {
-  background: rgba(255, 181, 71, 0.06);
-  border-color: rgba(255, 181, 71, 0.24);
+  background: var(--color-divergencia-wash);
+  border-color: var(--color-divergencia);
 }
+
+.verdict-panel.is-error {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+
 .verdict-icon {
   flex: 0 0 38px;
   width: 38px;
@@ -682,29 +864,39 @@ function formatOutput(text: string | undefined): string {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid currentColor;
+  border: 1.5px solid currentColor;
 }
+
 .is-match .verdict-icon {
-  color: var(--color-success);
+  color: var(--color-realidad);
 }
+
 .is-different .verdict-icon {
-  color: var(--color-warning);
+  color: var(--color-divergencia);
 }
+
+.is-error .verdict-icon {
+  color: var(--color-danger);
+}
+
 .verdict-message {
   margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-ink);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  color: var(--ink);
 }
+
 .verdict-sub {
-  margin: 0.22rem 0 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-14);
+  color: var(--ink-2);
 }
+
 .verdict-copy {
   flex: 1 1 18rem;
   min-width: 0;
 }
+
 .verdict-link {
   margin-left: auto;
   align-self: center;
@@ -712,273 +904,214 @@ function formatOutput(text: string | undefined): string {
 
 .main-output {
   margin: 0;
-  padding: var(--space-4);
-  border: 1px solid rgba(240, 237, 230, 0.08);
-  border-radius: var(--radius-xs);
-  background: #050608;
-  color: var(--code-text);
-  font-size: 0.8rem;
-  line-height: 1.7;
+  padding: var(--sp-4);
+  border: 1px solid var(--color-realidad);
+  border-radius: var(--r-1);
+  background: var(--code-bg, #0f1424);
+  color: var(--code-text, #e6ebf5);
+  font-size: var(--fs-14);
+  line-height: 1.65;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
 }
+
 .main-output code {
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
 }
 
-.comparison-grid {
-  display: grid;
-  gap: var(--space-3);
-}
-.compare-card {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-xs);
-  overflow: hidden;
-  animation: card-in 320ms var(--ease-out) both;
-}
-.compare-card:nth-child(1) {
-  animation-delay: 140ms;
-}
-.compare-card:nth-child(2) {
-  animation-delay: 200ms;
-}
-.compare-card:nth-child(3) {
-  animation-delay: 260ms;
-}
-.compare-card:nth-child(4) {
-  animation-delay: 320ms;
-}
-
-@keyframes card-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.compare-card > header {
+.observed-state {
+  margin: var(--sp-3) 0 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 0.45rem 0.65rem;
-  border-bottom: 1px solid var(--color-line);
-  background: rgba(0, 0, 0, 0.22);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-muted);
-}
-.compare-card.is-match .compare-state {
-  color: var(--color-success);
-}
-.compare-card.is-different .compare-state {
-  color: var(--color-warning);
-}
-.compare-panes,
-.iteration-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  background: var(--color-line);
-}
-.compare-panes > div,
-.iteration-pair > div {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.65rem;
-  background: var(--color-bg-elevated);
-}
-.compare-label {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-muted-light);
-}
-.compare-panes code {
-  font-size: 0.72rem;
-  color: var(--color-ink);
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.iteration-list {
-  display: flex;
-  gap: 0.25rem;
+  align-items: baseline;
+  gap: var(--sp-2);
   flex-wrap: wrap;
-}
-.iteration-list span {
-  min-width: 1.6rem;
-  padding: 0.15rem 0.3rem;
-  text-align: center;
-  border: 1px solid var(--color-line);
-  border-radius: 2px;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-}
-.iteration-list.is-observed span {
-  border-color: rgba(61, 220, 151, 0.28);
-  color: var(--color-success);
-}
-.iteration-list em {
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-.variable-table {
-  padding: 0.4rem 0.65rem;
-  background: var(--color-bg-elevated);
-}
-.variable-row {
-  display: grid;
-  grid-template-columns: 1fr 5rem 5rem;
-  gap: var(--space-2);
-  padding: 0.3rem 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-ink-soft);
-  border-bottom: 1px solid rgba(240, 237, 230, 0.05);
-}
-.variable-row:last-child {
-  border-bottom: 0;
-}
-.variable-row.is-different {
-  color: var(--color-warning);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
 }
 
-.divergence-panel {
-  padding: var(--space-4);
-  border: 1px solid var(--color-line);
-  border-left: 2px solid var(--color-warning);
-  border-radius: var(--radius-xs);
-  background: rgba(255, 181, 71, 0.035);
-  animation: card-in 320ms var(--ease-out) 360ms both;
-}
-.divergence-panel.is-match {
-  border-left-color: var(--color-brand);
-  background: rgba(91, 124, 255, 0.04);
-}
-.divergence-kicker {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.14em;
+.observed-state-label {
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
   text-transform: uppercase;
-  color: var(--color-muted);
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
 }
+
+.observed-state code {
+  font-family: var(--font-code);
+  color: var(--color-realidad);
+  background: var(--color-realidad-wash);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-1);
+}
+
+/* ── Panel de divergencia ───────────────────────────────────────── */
+.divergence-panel {
+  padding: var(--sp-4);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--color-divergencia);
+  border-radius: var(--r-2);
+  background: var(--color-divergencia-wash);
+}
+
+.divergence-panel.is-match {
+  border-left-color: var(--color-realidad);
+  background: var(--color-funde);
+}
+
+.divergence-kicker {
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-divergencia);
+  font-weight: 600;
+}
+
+.divergence-panel.is-match .divergence-kicker {
+  color: var(--color-realidad);
+}
+
 .divergence-panel p {
-  margin: 0.35rem 0 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
-  line-height: var(--leading-relaxed);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-14);
+  color: var(--ink);
+  line-height: 1.55;
 }
+
 .divergence-line {
   display: inline-block;
-  margin-top: 0.4rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--color-muted);
+  margin-top: var(--sp-2);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  color: var(--ink-2);
+}
+
+.divergence-line-btn {
+  margin-top: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: 1px solid var(--color-divergencia);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--color-divergencia);
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.divergence-line-btn:hover {
+  background: var(--paper-2);
 }
 
 .post-trace-cta {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--sp-4);
   flex-wrap: wrap;
-  margin-top: var(--space-5);
-  padding: var(--space-4);
-  border-radius: var(--radius-sm);
-  background: rgba(91, 124, 255, 0.05);
-  border: 1px solid rgba(91, 124, 255, 0.2);
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  border-radius: var(--r-2);
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
 }
+
 .post-trace-note {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--sp-3);
 }
+
 .cta-check-icon {
-  color: var(--color-brand-light);
+  color: var(--color-realidad);
   display: grid;
   place-items: center;
 }
+
 .post-trace-note p {
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-ink-soft);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
 }
 
 .analysis-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  padding-top: var(--space-2);
+  padding-top: var(--sp-2);
 }
 
 .trace-section {
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
+  min-width: 0;
 }
+
 .trace-section-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--sp-4);
 }
+
 .trace-section-head h3 {
-  margin: 0.25rem 0 0;
-  font-size: var(--text-base);
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-16);
+  color: var(--ink);
 }
+
 .trace-empty {
-  border: 1px dashed var(--color-line-strong);
-  border-radius: var(--radius-xs);
-  padding: var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-2);
+  padding: var(--sp-4);
+  background: var(--surface);
 }
+
 .trace-empty p {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  font-size: var(--fs-14);
+  color: var(--ink-2);
   max-width: 52rem;
 }
+
 .trace-empty .btn {
-  margin-top: var(--space-3);
+  margin-top: var(--sp-3);
 }
 
 .technical-panel {
-  border-top: 1px solid var(--color-line);
-  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sp-3);
 }
+
 .technical-panel summary {
   cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.13em;
+  font-family: var(--font-code);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-muted-light);
+  color: var(--ink-2);
 }
+
 .technical-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--sp-3);
   flex-wrap: wrap;
-  margin-top: var(--space-3);
+  margin-top: var(--sp-3);
 }
+
 .technical-body p {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--color-muted);
-}
-.technical-body code {
-  font-size: 0.9em;
+  font-size: var(--fs-12);
+  color: var(--ink-2);
 }
 
 @media (max-width: 1080px) {
@@ -995,14 +1128,15 @@ function formatOutput(text: string | undefined): string {
   .analysis-code {
     grid-template-columns: 1fr;
   }
-  .compare-panes,
-  .iteration-pair {
-    grid-template-columns: 1fr;
-  }
   .saved-grid {
-    gap: var(--space-3);
+    gap: var(--sp-3);
   }
-  .analysis-actions .btn {
+  .verdict-link {
+    margin-left: 0;
+  }
+  .analysis-actions .btn,
+  .post-trace-cta .btn,
+  .trace-empty .btn {
     width: 100%;
   }
 }

@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { computed } from "vue";
-
-type PactStage = "prediction" | "analysis" | "contrast" | "transfer";
+import type { PactStage } from "../../domain/pact/types";
 
 const props = withDefaults(
   defineProps<{
     stage: PactStage;
     completed?: boolean;
+    hasDivergence?: boolean;
+    matched?: boolean;
   }>(),
-  { completed: false },
+  {
+    completed: false,
+    hasDivergence: false,
+    matched: false,
+  },
 );
 
-const STEPS: { id: PactStage; label: string }[] = [
+const STEPS: { id: Exclude<PactStage, "completed">; label: string }[] = [
   { id: "prediction", label: "Predicción" },
   { id: "analysis", label: "Análisis" },
   { id: "contrast", label: "Contraste" },
   { id: "transfer", label: "Transferencia" },
 ];
 
-const currentIndex = computed(() => STEPS.findIndex((step) => step.id === props.stage));
+const isCompleted = computed(() => props.completed || props.stage === "completed");
+const currentIndex = computed(() =>
+  isCompleted.value ? STEPS.length : STEPS.findIndex((step) => step.id === props.stage),
+);
 </script>
 
 <template>
@@ -28,10 +36,13 @@ const currentIndex = computed(() => STEPS.findIndex((step) => step.id === props.
       :key="step.id"
       class="pact-thread__step"
       :class="{
-        'is-active': !completed && index === currentIndex,
-        'is-done': completed || index < currentIndex,
+        'is-active': !isCompleted && index === currentIndex,
+        'is-done': isCompleted || index < currentIndex,
+        'is-prediction': !isCompleted && index === currentIndex && step.id === 'prediction',
+        'is-contrast': !isCompleted && index === currentIndex && (step.id === 'contrast' || hasDivergence),
+        'is-funde': !isCompleted && index === currentIndex && matched && !hasDivergence,
       }"
-      :aria-current="!completed && index === currentIndex ? 'step' : undefined"
+      :aria-current="!isCompleted && index === currentIndex ? 'step' : undefined"
     >
       <span class="pact-thread__dot" aria-hidden="true"></span>
       <span class="pact-thread__label">{{ step.label }}</span>
@@ -43,7 +54,8 @@ const currentIndex = computed(() => STEPS.findIndex((step) => step.id === props.
 .pact-thread {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,36 +71,43 @@ const currentIndex = computed(() => STEPS.findIndex((step) => step.id === props.
   gap: var(--sp-1);
 }
 .pact-thread__dot {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  border: 1px solid var(--rule-strong);
+  border: 1.5px dashed var(--rule-strong);
   background: transparent;
 }
 .pact-thread__step.is-active {
   color: var(--color-prediccion);
-  font-weight: 500;
+  font-weight: 600;
+}
+.pact-thread__step.is-active.is-prediction .pact-thread__dot {
+  background: transparent;
+  border: 2px dashed var(--color-prediccion);
 }
 .pact-thread__step.is-active .pact-thread__dot {
   background: var(--color-prediccion);
-  border-color: var(--color-prediccion);
+  border: 1.5px solid var(--color-prediccion);
+}
+.pact-thread__step.is-done {
+  color: var(--color-realidad);
 }
 .pact-thread__step.is-done .pact-thread__dot {
   background: var(--color-realidad);
-  border-color: var(--color-realidad);
+  border: 1.5px solid var(--color-realidad);
 }
-/* Pista Doble: estados de la etapa PACT */
-.pact-thread__step.is-contrast .pact-thread__dot {
+.pact-thread__step.is-active.is-contrast {
+  color: var(--color-divergencia);
+}
+.pact-thread__step.is-active.is-contrast .pact-thread__dot {
   background: var(--color-divergencia);
-  border-color: var(--color-divergencia);
+  border: 1.5px solid var(--color-divergencia);
 }
-/* Cuando la predicción y realidad coinciden, el punto se funde */
-.pact-thread__step.is-funde .pact-thread__dot {
+.pact-thread__step.is-active.is-funde {
+  color: var(--color-realidad);
+}
+.pact-thread__step.is-active.is-funde .pact-thread__dot {
   background: var(--color-funde);
-  border-color: var(--color-funde);
-}
-.pact-thread__step:focus-visible {
-  outline: 2px solid var(--color-prediccion);
-  outline-offset: var(--sp-1);
+  border: 2px solid var(--color-realidad);
 }
 </style>
