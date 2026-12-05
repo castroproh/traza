@@ -188,6 +188,15 @@ async function runCode(): Promise<void> {
     }
     if (codeVersion.value !== version || receipt.source !== code.value) return;
     execution.value = receipt;
+    // Inicializar currentStep y activeLine desde los snapshots recibidos
+    // para que la salida y variables correspondan al mismo estado de ejecución
+    if (receipt.result.snapshots.length > 0) {
+      currentStep.value = 0;
+      activeLine.value = receipt.result.snapshots[0]?.line ?? 0;
+    } else {
+      currentStep.value = 0;
+      activeLine.value = 0;
+    }
     status.value = receipt.result.success ? "success" : "error";
     if (!receipt.result.success) {
       error.value = describeProgramError(
@@ -546,7 +555,6 @@ function cancelExecution(): void {
 
 .exercise-select {
   min-height: 44px;
-  min-width: 220px;
   max-width: 100%;
   padding: 0.5rem 2.5rem 0.5rem 0.75rem;
   border: 1px solid var(--color-line);
@@ -1004,9 +1012,10 @@ function cancelExecution(): void {
     grid-template-areas:
       "sheet"
       "evidence"
-      "rule";
   }
-
+  .exercise-select {
+    min-width: 0;
+  }
   .lab-sheet-foot {
     flex-direction: column;
     align-items: flex-start;

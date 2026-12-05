@@ -254,7 +254,6 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 </style>
-
 .console-content code {
   background: transparent;
   padding: 0;
@@ -298,4 +297,3 @@ onBeforeUnmount(() => {
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
-</style>
