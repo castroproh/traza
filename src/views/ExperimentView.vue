@@ -578,7 +578,10 @@ function cancelExecution(): void {
 }
 
 .load-hint {
-  flex-basis: 100%;
+  flex-basis: auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
   margin: 0;
   font-size: var(--fs-12);
   color: var(--ink-3);
@@ -924,13 +927,23 @@ function cancelExecution(): void {
 .pact-practice-card p {
   color: var(--color-ink-soft);
   line-height: var(--leading-relaxed);
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
 }
 
 .pact-practice-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
+  min-width: 0;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+@media (min-width: 761px) {
+  .pact-practice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .pact-practice-card {
@@ -1000,6 +1013,7 @@ function cancelExecution(): void {
 
   .pact-practice-grid {
     grid-template-columns: 1fr;
+    min-width: 0;
     padding-inline: var(--space-3);
   }
 
