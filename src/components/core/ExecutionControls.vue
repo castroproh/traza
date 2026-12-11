@@ -8,6 +8,7 @@ interface Props {
   canStepBack: boolean;
   canStepForward: boolean;
   speed: number;
+  stepDescription?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
   canStepBack: false,
   canStepForward: false,
   speed: 500,
+  stepDescription: "",
 });
 
 const emit = defineEmits<{
@@ -41,6 +43,11 @@ const speedLabels: Record<number, string> = {
 const progressPercent = computed(() => {
   if (props.totalSteps <= 1) return 0;
   return Math.round((props.currentStep / (props.totalSteps - 1)) * 100);
+});
+
+const positionText = computed<string>(() => {
+  const base = `Paso ${props.currentStep + 1} de ${props.totalSteps}`;
+  return props.stepDescription ? `${base}: ${props.stepDescription}` : base;
 });
 
 function handlePlay(): void {
@@ -84,7 +91,6 @@ function handleSpeedChange(event: Event): void {
         class="control-btn control-btn-main"
         :class="{ playing: isPlaying }"
         :aria-label="isPlaying ? 'Pausar' : 'Reproducir'"
-        aria-keyshortcuts="Space"
         data-testid="execution-play"
         :disabled="totalSteps === 0"
         @click="handleTogglePlay"
@@ -103,7 +109,6 @@ function handleSpeedChange(event: Event): void {
         class="control-btn"
         :disabled="!canStepBack"
         aria-label="Paso anterior"
-        aria-keyshortcuts="ArrowLeft"
         data-testid="execution-prev"
         @click="handleStepBack"
       >
@@ -118,7 +123,6 @@ function handleSpeedChange(event: Event): void {
         class="control-btn"
         :disabled="!canStepForward"
         aria-label="Paso siguiente"
-        aria-keyshortcuts="ArrowRight"
         data-testid="execution-next"
         @click="handleStepForward"
       >
@@ -129,7 +133,7 @@ function handleSpeedChange(event: Event): void {
       </button>
     </div>
 
-    <div class="controls-progress" aria-label="Progreso de ejecución">
+    <div class="controls-progress">
       <label class="sr-only" :for="`${uid}-step-slider`">Paso actual</label>
       <input
         :id="`${uid}-step-slider`"
@@ -140,14 +144,19 @@ function handleSpeedChange(event: Event): void {
         :max="Math.max(0, totalSteps - 1)"
         :value="currentStep"
         :disabled="totalSteps <= 1"
-        @input="handleJump"
-        @change="handleJump"
+        :style="{ '--progress': progressPercent + '%' }"
+        :aria-valuetext="positionText"
         aria-valuemin="0"
         :aria-valuemax="Math.max(0, totalSteps - 1)"
         :aria-valuenow="currentStep"
+        @input="handleJump"
+        @change="handleJump"
       >
-      <div class="progress-fill" :style="{ width: progressPercent + '%' }" aria-hidden="true"></div>
-      <span class="step-counter" data-testid="execution-position" aria-live="polite">
+      <span
+        class="step-counter"
+        data-testid="execution-position"
+        :aria-live="isPlaying ? 'off' : 'polite'"
+      >
         Paso {{ currentStep + 1 }} de {{ totalSteps }}
       </span>
     </div>
@@ -159,8 +168,8 @@ function handleSpeedChange(event: Event): void {
         class="speed-select"
         data-testid="execution-speed"
         :value="speed"
-        @change="handleSpeedChange"
         aria-label="Velocidad de reproducción"
+        @change="handleSpeedChange"
       >
         <option v-for="s in speeds" :key="s" :value="s">{{ speedLabels[s] }}</option>
       </select>
@@ -174,11 +183,11 @@ function handleSpeedChange(event: Event): void {
   align-items: center;
   gap: var(--space-4);
   flex-wrap: wrap;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-elevated);
   min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--surface);
 }
 
 .controls-main {
@@ -193,10 +202,10 @@ function handleSpeedChange(event: Event): void {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-elevated);
-  color: var(--color-ink-soft);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--ink-2);
   cursor: pointer;
   transition:
     background-color var(--transition-fast),
@@ -207,9 +216,14 @@ function handleSpeedChange(event: Event): void {
 }
 
 .control-btn:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-  color: var(--color-ink);
-  border-color: var(--color-line-strong);
+  background: var(--paper-2);
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.control-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 .control-btn:disabled {
@@ -220,46 +234,28 @@ function handleSpeedChange(event: Event): void {
 .control-btn-main {
   width: 48px;
   height: 48px;
-  border: 2px solid var(--color-line);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: none;
+  border: 2px solid var(--action);
+  background: var(--action);
+  color: var(--action-on);
   flex-shrink: 0;
 }
 
 .control-btn-main:hover:not(:disabled) {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--color-line-strong);
+  background: var(--action-strong);
+  border-color: var(--action-strong);
+  color: var(--action-on);
 }
 
 .control-btn-main.playing {
-  border-color: var(--color-realidad);
-  background: var(--realidad-wash);
-  color: var(--color-realidad);
-  box-shadow: none;
+  background: var(--action-strong);
+  border-color: var(--action-strong);
+  color: var(--action-on);
 }
 
 .control-btn-main.playing:hover:not(:disabled) {
-  background: var(--realidad-wash);
-  color: var(--color-realidad);
-  border-color: var(--color-realidad);
-}
-
-/* Pista doble visual: botones de control con colores de predicción/realidad */
-.control-btn.prediction {
-  color: var(--color-prediccion);
-}
-
-.control-btn.prediction:hover:not(:disabled) {
-  background: var(--color-prediccion-wash);
-  border-color: var(--color-prediccion);
-  color: var(--color-prediccion);
-}
-
-/* Estado "jugando" usa el tono realidad */
-.control-btn.playing {
-  color: var(--color-realidad);
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-on);
 }
 
 .controls-progress {
@@ -268,12 +264,14 @@ function handleSpeedChange(event: Event): void {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  position: relative;
+  flex-wrap: wrap;
 }
 
 .step-slider {
   flex: 1;
-  height: 6px;
+  min-width: 120px;
+  height: 44px;
+  margin: 0;
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
@@ -282,51 +280,83 @@ function handleSpeedChange(event: Event): void {
 
 .step-slider::-webkit-slider-runnable-track {
   height: 6px;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-full);
-  background: var(--color-bg-deep);
-  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(
+      to right,
+      var(--action) 0,
+      var(--action) var(--progress, 0%),
+      var(--paper-2) var(--progress, 0%),
+      var(--paper-2) 100%
+    );
+}
+
+.step-slider::-moz-range-track {
+  height: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-full);
+  background: var(--paper-2);
+}
+
+.step-slider::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--action);
 }
 
 .step-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--color-brand);
-  border: 2px solid var(--color-bg);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-  margin-top: -6px;
+  background: var(--action);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  margin-top: -8px;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.step-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--action);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .step-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-  box-shadow: 0 4px 12px rgba(91, 124, 255, 0.5);
+  transform: scale(1.1);
+}
+
+.step-slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+}
+
+.step-slider:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-full);
 }
 
 .step-slider:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.progress-fill {
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  height: 6px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--color-brand), var(--color-signal));
-  pointer-events: none;
-  z-index: -1;
-}
-
 .step-counter {
-  flex: 0 0 7.5rem;
-  text-align: right;
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: var(--action);
+  color: var(--action-on);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--color-muted);
+  font-size: var(--fs-12);
+  line-height: 20px;
   white-space: nowrap;
 }
 
@@ -338,33 +368,37 @@ function handleSpeedChange(event: Event): void {
 
 .speed-label {
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--fs-12);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-muted);
+  color: var(--ink-2);
   white-space: nowrap;
 }
 
 .speed-select {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0.4rem 2rem 0.4rem 0.7rem;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-xs);
-  background: var(--color-bg-elevated);
-  color: var(--color-ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background-color: var(--surface);
+  color: var(--ink);
   font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--fs-12);
   cursor: pointer;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8c88' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235f6473' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
 }
 
-.speed-select:focus {
-  border-color: var(--color-brand);
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(91, 124, 255, 0.14);
+.speed-select:hover {
+  border-color: var(--ink-3);
+}
+
+.speed-select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+  border-color: var(--action);
 }
 
 .sr-only {
@@ -384,17 +418,41 @@ function handleSpeedChange(event: Event): void {
     flex-direction: column;
     align-items: stretch;
   }
-  
+
   .controls-main {
     justify-content: center;
   }
-  
+
   .controls-progress {
     min-width: 0;
   }
-  
+
   .controls-speed {
     justify-content: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .controls-main {
+    gap: var(--space-1);
+  }
+
+  .step-counter {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control-btn,
+  .step-slider::-webkit-slider-thumb,
+  .step-slider::-moz-range-thumb {
+    transition: none;
+  }
+
+  .step-slider::-webkit-slider-thumb:hover,
+  .step-slider::-moz-range-thumb:hover {
+    transform: none;
   }
 }
 </style>
