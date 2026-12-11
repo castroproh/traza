@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import type { TraceSnapshot, TraceValue } from "../../domain/types";
 import { formatValue } from "../../domain/rows";
 import { isUnsupported } from "../../domain/normalize";
@@ -37,6 +37,9 @@ export interface VariableMemoryViewProps {
   mode?: "auto" | "guided";
   showHistory?: boolean;
   compact?: boolean;
+  variant?: "cards" | "rows";
+  includeUnborn?: boolean;
+  title?: string;
   onInit?: (api: {
     selectVariable: (name: string) => void;
     handleStepJump: (sequence: number) => void;
@@ -57,6 +60,9 @@ const props = withDefaults(defineProps<VariableMemoryViewProps>(), {
   mode: "auto",
   showHistory: true,
   compact: false,
+  variant: "cards",
+  includeUnborn: false,
+  title: "Memoria de variables",
 });
 
 const emit = defineEmits<VariableMemoryViewEmits>();
@@ -359,11 +365,14 @@ const localCards = computed<VariableCardData[]>(() => {
     return props.focusVariables.map((name) => buildVariableCard(name, "local", s, step));
   }
 
-  // Modo auto: recopilar todas las variables locales que hayan aparecido hasta el paso actual
+  // Modo auto: recopilar las variables locales. En el laboratorio se incluye
+  // la traza completa para que la lista no crezca ni se reordene por pasos.
   const seen = new Set<string>();
   const ordered: string[] = [];
 
-  const limit = Math.min(step, props.snapshots.length - 1);
+  const limit = props.includeUnborn
+    ? props.snapshots.length - 1
+    : Math.min(step, props.snapshots.length - 1);
   for (let i = 0; i <= limit; i++) {
     const snap = props.snapshots[i];
     if (!snap) continue;
@@ -403,7 +412,9 @@ const globalCards = computed<VariableCardData[]>(() => {
   const seen = new Set<string>();
   const ordered: string[] = [];
 
-  const limit = Math.min(step, props.snapshots.length - 1);
+  const limit = props.includeUnborn
+    ? props.snapshots.length - 1
+    : Math.min(step, props.snapshots.length - 1);
   for (let i = 0; i <= limit; i++) {
     const snap = props.snapshots[i];
     if (snap?.globals) {
@@ -420,6 +431,29 @@ const globalCards = computed<VariableCardData[]>(() => {
 });
 
 const allCards = computed<VariableCardData[]>(() => [...localCards.value, ...globalCards.value]);
+
+function statusText(status: VariableVisualStatus): string {
+  switch (status) {
+    case "CREATED":
+      return "Nace";
+    case "UPDATED":
+      return "Cambia";
+    case "UNBORN":
+      return "Aún no creada";
+    default:
+      return "Conserva";
+  }
+}
+
+function rowAriaLabel(card: VariableCardData): string {
+  const value =
+    card.status === "UNBORN"
+      ? "sin valor"
+      : card.status === "UPDATED"
+        ? `${card.previousFormatted} a ${card.currentFormatted}`
+        : card.currentFormatted;
+  return `Variable ${card.name}, tipo ${card.pythonType}, valor ${value}, estado ${statusText(card.status)}`;
+}
 
 const explanation = computed<string>(() => {
   const s = currentSnapshot.value;
@@ -502,6 +536,13 @@ const explanation = computed<string>(() => {
   return "La memoria continúa vacía en este paso.";
 });
 
+// La explicación se anuncia solo cuando el estudiante selecciona una variable;
+// los cambios automáticos de paso no saturan la región viva.
+const selectionAnnouncement = ref("");
+watch(selectedVarName, (name) => {
+  selectionAnnouncement.value = name ? explanation.value : "";
+});
+
 defineExpose({
   selectedVariable: selectedVarName,
   selectVariable,
@@ -517,16 +558,16 @@ defineExpose({
 <template>
   <section
     class="variable-memory-view"
-    :class="{ compact, 'is-empty': allCards.length === 0 }"
+    :class="{ compact, 'is-empty': allCards.length === 0, 'is-rows': variant === 'rows' }"
     role="region"
-    aria-label="Memoria de variables y estado de ejecución"
+    :aria-label="variant === 'rows' ? title : 'Memoria de variables y estado de ejecución'"
     data-testid="variable-memory-view"
   >
     <header class="memory-header">
       <div class="header-main">
         <div class="header-led" aria-hidden="true"></div>
         <div>
-          <h3 class="memory-title">Memoria de variables</h3>
+          <h3 class="memory-title">{{ title }}</h3>
           <p class="memory-subtitle">
             Estado observado por Python en el
             <span class="mono-badge">paso {{ safeStep + 1 }}</span>
@@ -553,7 +594,7 @@ defineExpose({
 
     <!-- Estado vacío si no hay variables en memoria -->
     <div
-      v-if="allCards.length === 0 || (allCards.every(c => c.status === 'UNBORN') && mode !== 'guided')"
+      v-if="allCards.length === 0 || (allCards.every(c => c.status === 'UNBORN') && mode !== 'guided' && !includeUnborn)"
       class="memory-empty"
       data-testid="memory-empty"
     >
@@ -567,8 +608,109 @@ defineExpose({
       </p>
     </div>
 
-    <!-- Cuadrícula de variables locales y globales -->
     <div v-else class="memory-content">
+      <!-- Registro estable en filas para el laboratorio libre -->
+      <template v-if="variant === 'rows'">
+        <div v-if="localCards.length > 0" class="scope-group">
+          <div v-if="isInsideFunction" class="scope-group-header">
+            <span class="scope-badge local">Variables locales · {{ frameLabel }}</span>
+          </div>
+          <ul class="var-row-list" role="list">
+            <li v-for="card in localCards" :key="card.name">
+              <button
+                type="button"
+                class="var-row"
+                :class="[
+                  `status-${card.status.toLowerCase()}`,
+                  {
+                    'is-selected': card.isSelected,
+                    'is-focus': card.isFocus,
+                  },
+                ]"
+                :data-testid="`var-card-${card.name}`"
+                :data-status="card.status"
+                :aria-pressed="card.isSelected"
+                :aria-label="rowAriaLabel(card)"
+                @click="selectVariable(card.name)"
+              >
+                <span class="row-identity">
+                  <span class="row-name" :title="card.name">{{ card.name }}</span>
+                  <span class="type-badge" :data-type="card.pythonType">{{ card.pythonType }}</span>
+                </span>
+                <span
+                  class="row-value"
+                  :class="{ 'is-updated': card.status === 'UPDATED', 'is-unborn': card.status === 'UNBORN' }"
+                >
+                  <template v-if="card.status === 'UPDATED'">
+                    <span class="val-prev">{{ card.previousFormatted }}</span>
+                    <span class="flow-arrow" aria-hidden="true">→</span>
+                    <span class="val-display val-new">{{ card.currentFormatted }}</span>
+                  </template>
+                  <template v-else-if="card.status === 'UNBORN'">—</template>
+                  <template v-else>{{ card.currentFormatted }}</template>
+                </span>
+                <span class="row-state">
+                  <span v-if="card.status === 'CREATED'" class="status-pill birth">Nace</span>
+                  <span v-else-if="card.status === 'UPDATED'" class="status-pill update">Cambia</span>
+                  <span v-else-if="card.status === 'IDLE'" class="status-pill idle">Conserva</span>
+                  <span v-else class="status-pill unborn">Aún no creada</span>
+                </span>
+                <span v-if="card.isSelected" class="sr-only">Seleccionada</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="isInsideFunction && globalCards.length > 0" class="scope-group">
+          <div class="scope-group-header">
+            <span class="scope-badge global">Variables globales (módulo)</span>
+          </div>
+          <ul class="var-row-list" role="list">
+            <li v-for="card in globalCards" :key="`glob-${card.name}`">
+              <button
+                type="button"
+                class="var-row is-global"
+                :class="[
+                  `status-${card.status.toLowerCase()}`,
+                  { 'is-selected': card.isSelected },
+                ]"
+                :data-testid="`var-card-global-${card.name}`"
+                :data-status="card.status"
+                :aria-pressed="card.isSelected"
+                :aria-label="rowAriaLabel(card)"
+                @click="selectVariable(card.name)"
+              >
+                <span class="row-identity">
+                  <span class="row-name" :title="card.name">{{ card.name }}</span>
+                  <span class="type-badge" :data-type="card.pythonType">{{ card.pythonType }}</span>
+                </span>
+                <span
+                  class="row-value"
+                  :class="{ 'is-updated': card.status === 'UPDATED', 'is-unborn': card.status === 'UNBORN' }"
+                >
+                  <template v-if="card.status === 'UPDATED'">
+                    <span class="val-prev">{{ card.previousFormatted }}</span>
+                    <span class="flow-arrow" aria-hidden="true">→</span>
+                    <span class="val-display val-new">{{ card.currentFormatted }}</span>
+                  </template>
+                  <template v-else-if="card.status === 'UNBORN'">—</template>
+                  <template v-else>{{ card.currentFormatted }}</template>
+                </span>
+                <span class="row-state">
+                  <span v-if="card.status === 'CREATED'" class="status-pill birth">Nace</span>
+                  <span v-else-if="card.status === 'UPDATED'" class="status-pill update">Cambia</span>
+                  <span v-else-if="card.status === 'IDLE'" class="status-pill idle">Conserva</span>
+                  <span v-else class="status-pill unborn">Aún no creada</span>
+                </span>
+                <span v-if="card.isSelected" class="sr-only">Seleccionada</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </template>
+
+      <template v-else>
+      <!-- Cuadrícula de variables locales y globales -->
       <!-- Sección local -->
       <div class="scope-group" v-if="localCards.length > 0">
         <div v-if="isInsideFunction" class="scope-group-header">
@@ -714,7 +856,10 @@ defineExpose({
           </article>
         </div>
       </div>
+      </template>
     </div>
+
+    <p class="sr-only" role="status" aria-live="polite">{{ selectionAnnouncement }}</p>
   </section>
 </template>
 
@@ -1142,6 +1287,198 @@ defineExpose({
   font-weight: var(--font-weight-semibold);
 }
 
+/* ── Variante de filas estable (laboratorio libre) ─────────────── */
+.variable-memory-view.is-rows {
+  padding: 0;
+  gap: 0;
+  background: var(--surface);
+  border-color: var(--rule);
+  border-radius: var(--r-2);
+  overflow: hidden;
+}
+
+.is-rows .memory-header {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--rule);
+}
+
+.is-rows .memory-title {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.is-rows .memory-subtitle {
+  color: var(--ink-3);
+}
+
+.is-rows .header-led {
+  background: var(--action);
+  box-shadow: none;
+}
+
+.is-rows .mono-badge {
+  color: var(--action-strong);
+}
+
+.is-rows .scope-pill {
+  background: var(--action-wash);
+  color: var(--action-strong);
+  border-color: var(--action);
+}
+
+.is-rows .explanation-banner {
+  margin: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--action);
+  border-radius: var(--r-1);
+  background: var(--paper-2);
+}
+
+.is-rows .explanation-text {
+  color: var(--ink-2);
+}
+
+.is-rows .memory-content,
+.is-rows .scope-group {
+  gap: 0;
+}
+
+.is-rows .scope-group-header {
+  padding: var(--sp-2) var(--sp-4) 0;
+}
+
+.is-rows .memory-empty {
+  margin: var(--sp-3) var(--sp-4);
+  background: var(--paper-2);
+}
+
+.var-row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.var-row {
+  display: grid;
+  grid-template-columns: minmax(8ch, 18ch) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.var-row:hover {
+  background: var(--paper-2);
+}
+
+.var-row:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+.var-row.is-selected {
+  background: var(--action-wash);
+  box-shadow: inset 3px 0 0 var(--action);
+}
+
+.row-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.row-name {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  font-weight: var(--font-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-value {
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.row-value .val-display {
+  font-size: var(--fs-14);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+  word-break: normal;
+}
+
+.row-value .val-prev {
+  font-size: var(--fs-14);
+}
+
+.row-value .flow-arrow {
+  color: var(--color-warning);
+}
+
+.row-value.is-unborn {
+  color: var(--ink-3);
+}
+
+.row-state {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.var-row .status-pill {
+  white-space: nowrap;
+}
+
+.var-row.status-unborn .row-name,
+.var-row.status-unborn .type-badge {
+  color: var(--ink-3);
+}
+
+@media (max-width: 560px) {
+  .var-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "identity state"
+      "value value";
+    row-gap: var(--sp-1);
+  }
+
+  .row-identity {
+    grid-area: identity;
+  }
+
+  .row-state {
+    grid-area: state;
+  }
+
+  .row-value {
+    grid-area: value;
+  }
+}
+
 @media (max-width: 640px) {
   .cards-grid {
     grid-template-columns: 1fr;
@@ -1150,7 +1487,8 @@ defineExpose({
 
 @media (prefers-reduced-motion: reduce) {
   .memory-card,
-  .history-pill {
+  .history-pill,
+  .var-row {
     transition: none !important;
   }
 }
