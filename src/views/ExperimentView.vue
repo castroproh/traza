@@ -333,7 +333,8 @@ function cancelExecution(): void {
               <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <polygon points="6 4 20 12 6 20 6 4" />
               </svg>
-              {{ status === 'running' ? 'Ejecutando...' : 'Ejecutar (Ctrl+Enter)' }}
+              <template v-if="status === 'running'">Ejecutando...</template>
+              <template v-else>Ejecutar<span class="lab-run-hint"> (Ctrl+Enter)</span></template>
             </button>
           </div>
         </header>
@@ -376,6 +377,7 @@ function cancelExecution(): void {
           :active-line="activeLine"
           :is-running="status === 'running'"
           :animation-speed="speed"
+          :status="status"
         />
 
         <div v-if="error" class="lab-error" role="alert">
@@ -683,6 +685,7 @@ function cancelExecution(): void {
 
 .lab-run {
   min-height: 44px;
+  white-space: nowrap;
 }
 
 .lab-run.running {
@@ -977,7 +980,12 @@ function cancelExecution(): void {
 
   .lab-head-tools {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+  }
+
+  .load-hint {
+    flex-basis: auto;
   }
 
   .exercise-select {
@@ -1019,6 +1027,9 @@ function cancelExecution(): void {
   .lab-sheet-foot {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .lab-run-hint {
+    display: none;
   }
 }
 </style>
