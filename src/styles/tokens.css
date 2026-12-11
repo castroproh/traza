@@ -81,10 +81,24 @@
   --r-1: 3px;
   --r-2: 6px;
 
+  /* Acción: solo interacción, foco, selección y paso activo. */
+  --action: #145cff;
+  --action-strong: #0b47d1;
+  --action-on: #ffffff;
+  --action-wash: #e4e9ff;
+  --action-rgb: 20 92 255;
+
+  /* Consola: superficie clara de evidencia; nunca usa --code-text. */
+  --console-bg: var(--surface);
+  --console-header-bg: var(--paper-2);
+  --console-ink: var(--ink);
+  --console-muted: var(--ink-2);
+  --console-rule: var(--rule);
+
   /* Controles y foco */
   --control-height: 44px;
   --control-height-sm: 36px;
-  --focus-ring: var(--hipotesis);
+  --focus-ring: var(--action);
   --focus-offset: 2px;
 
   /* Shell */
@@ -168,7 +182,12 @@
   --paper: #0e1013;
   --paper-2: #15181d;
   --surface: #1a1d23;
-  --focus-ring: var(--prediccion);
+  --action: #9db5ff;
+  --action-strong: #b8c8ff;
+  --action-on: #0e1013;
+  --action-wash: #1b2650;
+  --action-rgb: 157 181 255;
+  --focus-ring: var(--action);
   --ink: #ece9e1;
   --ink-2: #b5b9c4;
   --ink-3: #9aa0ad;
@@ -215,4 +234,48 @@
   --sp-8: 40px;
   --r-1: 4px;
   --r-2: 8px;
+  --content-max: 1500px;
+}
+
+/* En proyector se refuerzan tinta y bordes del tema claro. Nunca se cambia
+   el significado de un color: solo se oscurece para ganar contraste. */
+[data-theme="light"][data-presentation="true"] {
+  --ink-2: #2f333d;
+  --ink-3: #404550;
+  --rule: #b6afa0;
+  --rule-strong: #5c574c;
+}
+
+/* Menos metadatos: se retiran códigos de sesión y ayudas de teclado que no
+   aportan durante una explicación. La información pedagógica permanece. */
+html[data-presentation="true"] .session-code,
+html[data-presentation="true"] .nav-stage,
+html[data-presentation="true"] .lab-sheet-foot,
+html[data-presentation="true"] .demo-kicker-time {
+  display: none;
+}
+
+/* Trazos más gruesos y contornos marcados. */
+html[data-presentation="true"] .dt-track--prediction,
+html[data-presentation="true"] .dt-track--reality {
+  border-width: 2.5px;
+}
+html[data-presentation="true"] .stepper-rail {
+  height: 4px;
+}
+html[data-presentation="true"] .stage-circle {
+  border-width: 2.5px;
+}
+html[data-presentation="true"] .nav-item {
+  font-size: var(--fs-16);
+}
+
+/* Foco visible también en proyector. */
+html[data-presentation="true"] :where(button, a, input, select, textarea):focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+
+html[data-presentation="true"] .btn {
+  min-height: 48px;
 }

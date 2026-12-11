@@ -28,7 +28,12 @@ const ratio = (a, b) => {
 const themes = {
   claro: {
     paper: "#f4f1ea",
+    "paper-2": "#ece8de",
     surface: "#fbfaf6",
+    action: "#145cff",
+    "action-strong": "#0b47d1",
+    "action-on": "#ffffff",
+    "action-wash": "#e4e9ff",
     ink: "#14161b",
     "ink-soft": "#4b505c",
     muted: "#4b505c",
@@ -56,7 +61,12 @@ const themes = {
   },
   oscuro: {
     paper: "#0e1013",
+    "paper-2": "#15181d",
     surface: "#1a1d23",
+    action: "#9db5ff",
+    "action-strong": "#b8c8ff",
+    "action-on": "#0e1013",
+    "action-wash": "#1b2650",
     ink: "#ece9e1",
     "ink-soft": "#b5b9c4",
     muted: "#b5b9c4",
@@ -108,6 +118,13 @@ const pairs = [
   ["ink / funde (texto sobre funde)", "ink", "funde", 4.5],
   ["cabezal / paper", "cabezal", "paper", 4.5],
   ["cabezal-ink / cabezal", "cabezal-ink", "cabezal", 4.5],
+  ["action / surface (UI 3:1)", "action", "surface", 3.0],
+  ["action / paper (UI 3:1)", "action", "paper", 3.0],
+  ["action / paper-2 (UI 3:1)", "action", "paper-2", 3.0],
+  ["action-on / action (texto)", "action-on", "action", 4.5],
+  ["action-strong / paper-2 (texto)", "action-strong", "paper-2", 4.5],
+  ["ink / console-bg (salida)", "ink", "surface", 4.5],
+  ["ink / console-header (título)", "ink", "paper-2", 4.5],
 ];
 
 let failures = 0;
