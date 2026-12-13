@@ -62,6 +62,11 @@ test("FUNCIONES: recorrido PACT completo con return, parámetros y ámbito local
   await waitForContrastEvidence(page, 2);
   await expect(page.getByTestId("contrast-evidence")).toContainText("NameError");
   await expect(page.getByTestId("contrast-evidence")).toContainText("coincide");
+  const localScopeAnswer = page
+    .getByTestId("contrast-evidence")
+    .locator("article")
+    .filter({ hasText: "func-local-print-01" });
+  await expect(localScopeAnswer.getByText("Coincide", { exact: true })).toBeVisible();
 
   // 3) Orden de los argumentos.
   await chooseContrastText(page, "7");

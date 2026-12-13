@@ -29,7 +29,7 @@ seguridad externa ni una garantía para código arbitrario.
 - La respuesta se etiqueta con `activityId` y `codeVersion`; el cliente descarta respuestas que no coincidan con la versión/solicitud vigente (evita carreras al editar y ejecutar rápido).
 - El historial del Laboratorio se conserva en memoria (máx. 20 entradas) y no se persiste.
 
-## 3. Controles verificados
+## 3. Controles revisados en código (sin auditoría externa)
 
 - **Lista blanca en el recorrido PACT.** `EXERCISES` contiene los ejercicios PACT y las micropruebas; un identificador desconocido produce error antes de ejecutar.
 - **Builtins reducidos.** El programa recibe solo `print` y `range`; los `import` fallan.
@@ -75,7 +75,8 @@ Cambios aplicados en 0.7.0:
 | `vitest` | 2.1.8 | 5.1.1 | Elimina las advisories críticas/altas de la cadena 2.x. |
 | `vue-tsc` | 2.1.10 | 3.3.14 | Compatible con TypeScript 5.6; typecheck limpio. |
 
-Resultado: `npm audit` → **0 vulnerabilidades** en la fecha de esa revisión. Requisito derivado:
+Resultado histórico: `npm audit` → **0 vulnerabilidades** en la revisión del 18–20 de noviembre
+de 2026. **No se reejecutó** en el árbol actual ni en la Fase 3 documental. Requisito derivado:
 Node.js **>= 22.12** (Vitest 5). El lockfile se regeneró con `npm install`.
 
 > Nota: la ausencia de avisos no demuestra ausencia de vulnerabilidades; es el resultado de la base

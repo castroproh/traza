@@ -59,6 +59,7 @@ test("editar la solución invalida la comprobación anterior y otra fase no la p
 
   await checkEditor.fill('print("Mi nombre es Ada")\nprint("Mi edad es 26")');
   await expect(page.locator('[data-phase="check"] .check-success')).toHaveCount(0);
-  await expect(page.locator('[data-phase="check"] .console-content')).not.toContainText("Mi edad es 25");
+  await expect(page.locator('[data-phase="check"] .console-empty')).toBeVisible();
+  await expect(page.locator('[data-phase="check"] .console-view')).toHaveAttribute("data-status", "idle");
   await expect(page.getByRole("button", { name: "Lección completada" })).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 /**
- * Línea base visual y de comportamiento de TRAZA (Fase 0, DOBLE TRAZO).
+ * Línea base y captura final de TRAZA (DOBLE TRAZO).
  *
  * Este script es evidencia de auditoría, no una prueba de producto:
  *  - captura nueve viewports exigidos por el encargo;
@@ -8,9 +8,13 @@
  *  - comprueba que el motor real sigue ejecutando después de cortar la red;
  *  - registra peticiones externas, errores de consola y errores de página.
  *
- * No modifica src/. Escribe en docs/rediseno/evidencia/linea-base/.
+ * No modifica src/. Por defecto escribe en
+ * docs/rediseno/evidencia/linea-base/. Para la captura final:
  *
- * Uso: node scripts/audit-baseline.mjs
+ *   TRAZA_EVIDENCE_DIR=docs/rediseno/evidencia/final \
+ *   TRAZA_EVIDENCE_NAME=final node scripts/audit-final.mjs
+ *
+ * (scripts/audit-final.mjs es un alias de este mismo arnés.)
  */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
@@ -22,7 +26,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, "..");
 const PORT = 4176;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
-const OUT_DIR = join(root, "docs", "rediseno", "evidencia", "linea-base");
+const EVIDENCE_DIR =
+  process.env.TRAZA_EVIDENCE_DIR || join("docs", "rediseno", "evidencia", "linea-base");
+const EVIDENCE_NAME = process.env.TRAZA_EVIDENCE_NAME || "linea-base";
+const OUT_DIR = join(root, EVIDENCE_DIR);
 const SHOTS_DIR = join(OUT_DIR, "capturas");
 const DATA_DIR = join(OUT_DIR, "datos");
 mkdirSync(SHOTS_DIR, { recursive: true });
@@ -751,8 +758,8 @@ async function main() {
     if (serverProcess) serverProcess.kill("SIGTERM");
   }
 
-  writeFileSync(join(DATA_DIR, "linea-base.json"), JSON.stringify(report, null, 2));
-  log(`\nDatos: ${join(DATA_DIR, "linea-base.json")}`);
+  writeFileSync(join(DATA_DIR, `${EVIDENCE_NAME}.json`), JSON.stringify(report, null, 2));
+  log(`\nDatos: ${join(DATA_DIR, `${EVIDENCE_NAME}.json`)}`);
   log(`Capturas: ${SHOTS_DIR}`);
 }
 

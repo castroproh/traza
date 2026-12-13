@@ -404,6 +404,9 @@ function cancelExecution(): void {
           <p>Cuando ejecutes un programa, aquí aparecerán la salida real y las variables observadas.</p>
           <p class="lab-empty-note">No se muestra ningún estado que Python no haya registrado.</p>
         </div>
+        <div v-if="snapshots.length && snapshots.length <= 1" class="evidence-hint">
+          <p>Este programa produce un solo paso: no hay una secuencia que reproducir.</p>
+        </div>
       </section>
 
       <section v-if="snapshots.length > 1" class="lab-panel lab-rule" aria-labelledby="lab-rule-title">
@@ -441,9 +444,7 @@ function cancelExecution(): void {
       </section>
     </div>
 
-    <div v-if="snapshots.length && snapshots.length <= 1" class="no-steps-hint">
-      <p>Este programa produce un solo paso: no hay una secuencia que reproducir.</p>
-    </div>
+
 
     <details v-if="history.length" class="lab-history">
       <summary>Historial local de esta visita ({{ history.length }})</summary>
@@ -1017,9 +1018,11 @@ function cancelExecution(): void {
 
 @media (max-width: 560px) {
   .lab-bench {
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "sheet"
-      "evidence"
+      "rule"
+      "evidence";
   }
   .exercise-select {
     min-width: 0;

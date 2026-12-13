@@ -222,8 +222,18 @@ text {
   stroke: var(--glyph-accent);
 }
 
+/* Antes apuntaba a un @keyframes inexistente («dash»). El flujo se
+   sustituye por una respiración de opacidad, permitida por el sistema. */
 .glyph-flow {
-  animation: dash 3s linear infinite;
+  animation: glyph-breathe 6s var(--ease-standard) infinite alternate;
+}
+@keyframes glyph-breathe {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 0.6;
+  }
 }
 .pattern-glyph.compact .glyph-flow {
   animation: none;

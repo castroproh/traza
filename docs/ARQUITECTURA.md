@@ -1,6 +1,6 @@
 # Arquitectura de TRAZA (0.8.0)
 
-> Tema visual: tema claro por defecto (tokens WCAG AA en `:root`); tema oscuro opcional con `[data-theme="dark"]`.
+> Tema visual: tema claro por defecto (tokens con objetivos de contraste AA en `:root`; no es una certificación WCAG 2.2 AA); tema oscuro opcional con `[data-theme="dark"]`.
 
 ## Capas
 
@@ -119,15 +119,16 @@ Reglas de diseño:
 3. Consumo de memoria sin tope (listas enormes, cadenas).
 4. `sys.settrace` penaliza el rendimiento; programas largos serán lentos.
 5. Posible interferencia del código del estudiante con `sys.settrace`/`sys.gettrace`.
-6. Trazado de funciones propias, recursión, generadores, `while` complejos y bucles anidados: sin diseñar ni probar.
+6. Trazado de llamadas a funciones propias de nivel superior: **implementado y cubierto** por el patrón FUNCIONES y `e2e/functions.spec.ts`. Sin diseñar ni probar: recursión, generadores, `while` complejos y bucles anidados.
 7. Aislamiento recomendado antes de código libre: iframe con `sandbox` y CSP estricta, y/o Worker aislado por ejecución, además de límites de memoria.
 8. Privacidad: esta versión no recopila datos de estudiantes ni personales.
 
-Detalle y controles verificados en [`SEGURIDAD.md`](SEGURIDAD.md).
+Detalle y controles revisados en código en [`SEGURIDAD.md`](SEGURIDAD.md); no hay auditoría externa.
 
 ## Carga local de Pyodide
 
 El runtime se copia de `node_modules/pyodide` a `public/pyodide/` (`scripts/copy-pyodide.mjs`) y se
 carga con `indexURL`. `optimizeDeps.exclude: ["pyodide"]` evita el pre-empaquetado con esbuild y
-`worker.format: "es"` fuerza un Worker ESM. La carga real en navegador está verificada por las
-pruebas E2E de Playwright/Chromium.
+`worker.format: "es"` fuerza un Worker ESM. La carga real en navegador está cubierta por las
+pruebas E2E de Playwright/Chromium; el estado de la última ejecución se registra en
+[`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md) y no se reejecutó en la Fase 3 documental.

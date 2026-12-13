@@ -360,6 +360,13 @@ samp {
   color: var(--color-ink);
 }
 
+/* Los resúmenes de <details> son controles: se les garantiza el mínimo
+   táctil de 24 px sin cambiar su aspecto editorial. */
+summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
 /* Foco visible para cualquier control interactivo, incluso los que no
    declaran estilos propios. La especificidad cero permite que cada
    componente lo refine sin pelearse con esta regla. */
@@ -880,7 +887,35 @@ body.nav-locked {
   }
 }
 
-/* Las reglas responsive de la aplicación viven en los componentes y en
-   App.vue. Este archivo ya no duplica media queries sobre clases legacy
-   (.page, .masthead, .actions, .main, .code) que no existen en el markup
-   actual: esas reglas solo producían tamaños inconsistentes. */
+/* ── Modo proyector: fuentes y radios ampliados para presentación ────── */
+
+[data-presentation="true"] {
+  font-size: 20px; /* cuerpo 16 → 20 px */
+}
+
+[data-presentation="true"] h1 {
+  font-size: clamp(2rem, 4vw, 3rem) !important;
+}
+
+[data-presentation="true"] h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem) !important; /* 18 → 22 px aprox. */
+}
+
+[data-presentation="true"] .radius-md,
+[data-presentation="true"] [data-theme="dark"] .radius-md,
+[data-presentation="true"] .btn,
+[data-presentation="true"] .demo-dialog,
+[data-presentation="true"] .pact-progress .stage-circle {
+  border-radius: var(--radius-lg) !important;
+}
+
+/* Sin desbordamiento en resoluciones de proyector (1280×720 y 1024×768) */
+@media (max-width: 1280px) and (max-height: 720px),
+  (max-width: 1024px) and (max-height: 768px) {
+  [data-presentation="true"] .app-main {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+  [data-presentation="true"] .view {
+    min-width: 0;
+  }
+}

@@ -1,4 +1,9 @@
-# Revisión docente — TRAZA 0.7.0
+# Revisión docente — TRAZA 0.7.0 (histórico)
+
+> **HISTÓRICO — 0.7.0.** Este documento describe dos patrones y 12 micropruebas. No evalúa
+> 0.8.0 (cuatro patrones, 26 micropruebas y Laboratorio libre). Se conserva como registro de la
+> revisión preparada. La revisión docente externa sigue **pendiente** y no debe marcarse como
+> realizada sin evidencia real.
 
 **Estado: pendiente de revisión externa.** Este documento prepara el material para que docentes o
 especialistas en educación en tecnología revisen el instrumento. **No constituye una aprobación
@@ -98,7 +103,7 @@ una revisión real y firmada.** Las columnas de resultado se dejan vacías a pro
 ## 6. Próximas mejoras recomendadas (sujetas a revisión)
 
 - Validar el banco con docentes antes de ampliar patrones.
-- Diseñar condicionales y funciones (0.8.0) solo después de esta revisión.
+- Diseñar condicionales y funciones (0.8.0) solo después de esta revisión. *(En 0.8.0 ya se implementaron; este documento no los evalúa.)*
 - Estudiar formatos de respuesta más naturales sin perder determinismo.
 - Medir usabilidad y duración en un piloto controlado, con consentimiento y sin datos personales.
 

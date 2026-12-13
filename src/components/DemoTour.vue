@@ -71,7 +71,7 @@ const scenes: DemoScene[] = [
     kicker: "06 · Ciclo completo",
     title: "Predecir, ejecutar, comparar y transferir.",
     caption:
-      "Ese es el ciclo PACT. Todo ocurre en el navegador y queda en este dispositivo, incluso sin conexión.",
+      "Ese es el ciclo PACT. Todo ocurre en el navegador y queda en este dispositivo; una recarga en frío depende de la caché del navegador.",
     duration: 18_000,
   },
 ];
@@ -96,6 +96,10 @@ const dialog = ref<HTMLElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 let ticker: number | null = null;
 let previousFocus: HTMLElement | null = null;
+
+const projector = computed(() =>
+  document.documentElement.dataset.presentation === "true",
+);
 
 const scene = computed(() => scenes[index.value] ?? scenes[0]!);
 const progress = computed(() => Math.min(100, (elapsed.value / scene.value.duration) * 100));
@@ -239,6 +243,7 @@ onBeforeUnmount(() => {
     <div
       v-if="open"
       class="demo-overlay"
+      :class="{ projector }"
       data-testid="demo-tour"
     >
       <section
@@ -261,6 +266,7 @@ onBeforeUnmount(() => {
             <div>
               <span class="demo-kicker">Recorrido guiado<span class="demo-kicker-time"> · 2 minutos</span></span>
               <strong>TRAZA en acción</strong>
+              <span class="demo-example-tag">Viñetas de ejemplo · no es una sesión real</span>
             </div>
           </div>
           <div class="demo-head-actions">
@@ -310,7 +316,7 @@ onBeforeUnmount(() => {
 <span class="ln">2</span>    print(numero)</code></pre>
                 </div>
                 <div class="mini-card prediction-card">
-                  <span class="mini-kicker">Tu predicción</span>
+                  <span class="mini-kicker">Predicción de ejemplo</span>
                   <div class="mini-field">
                     <span>Salida esperada</span>
                     <strong>2, 3, 4</strong>
@@ -329,7 +335,7 @@ onBeforeUnmount(() => {
                       <rect x="4" y="10" width="16" height="11" rx="2" />
                       <path d="M8 10V7a4 4 0 0 1 8 0v3" />
                     </svg>
-                    Predicción guardada
+                    Predicción de ejemplo guardada
                   </span>
                 </div>
               </div>
@@ -358,7 +364,7 @@ onBeforeUnmount(() => {
 3
 4
 5</code></pre>
-                  <span class="mini-footnote">Web Worker + Pyodide · ejecución local (vignette ilustrativa)</span>
+                  <span class="mini-footnote">Web Worker + Pyodide · ejecución local (viñeta ilustrativa)</span>
                 </div>
               </div>
 
@@ -372,13 +378,13 @@ onBeforeUnmount(() => {
                     </svg>
                   </span>
                   <div>
-                    <strong>Hay diferencias entre tu predicción y la ejecución.</strong>
-                    <p>La comparación señala el primer punto donde tu modelo y Python se separan.</p>
+                    <strong>Hay diferencias entre la predicción de ejemplo y la ejecución.</strong>
+                    <p>La comparación señala el primer punto donde la predicción de ejemplo y Python se separan.</p>
                   </div>
                 </div>
                 <div class="mini-compare">
                   <div>
-                    <span class="mini-kicker">Tú esperabas</span>
+                    <span class="mini-kicker">Predicción de ejemplo</span>
                     <code>2, 3, 4</code>
                   </div>
                   <div>
@@ -461,7 +467,7 @@ onBeforeUnmount(() => {
                 <div class="close-badges">
                   <span><i></i> Sin cuentas</span>
                   <span><i></i> Sin servidores</span>
-                  <span><i></i> Funciona sin conexión</span>
+                  <span><i></i> Datos en tu dispositivo</span>
                 </div>
                 <p class="close-note">El botón <strong>Comenzar práctica</strong> abre el laboratorio sin crear cuenta.</p>
               </div>
@@ -474,6 +480,9 @@ onBeforeUnmount(() => {
             <span class="demo-kicker">{{ scene.kicker }}</span>
             <h2 id="demo-title">{{ scene.title }}</h2>
             <p id="demo-caption">{{ scene.caption }}</p>
+            <p class="demo-disclaimer">
+              Viñetas ilustrativas con datos de ejemplo: no reproducen la sesión de un estudiante real.
+            </p>
           </div>
           <div class="demo-navigation">
             <button
@@ -592,6 +601,14 @@ onBeforeUnmount(() => {
   margin-top: 0.1rem;
   font-size: var(--text-base);
   color: var(--color-ink);
+}
+.demo-example-tag {
+  display: block;
+  margin-top: 0.15rem;
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  color: var(--color-divergencia);
 }
 .demo-kicker {
   display: block;
@@ -1154,6 +1171,14 @@ onBeforeUnmount(() => {
   line-height: var(--leading-relaxed);
   color: var(--color-ink-soft);
 }
+.demo-copy .demo-disclaimer {
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-line);
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
 .demo-navigation {
   display: flex;
   align-items: center;
@@ -1195,27 +1220,33 @@ onBeforeUnmount(() => {
   padding: 0 0.35rem;
 }
 .demo-dot {
-  width: 8px;
-  height: 8px;
+  position: relative;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--color-line-strong);
+  background: transparent;
   cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    transform var(--transition-fast);
 }
-.demo-dot:hover {
-  transform: scale(1.25);
+.demo-dot::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--color-line-strong);
+  transition: transform var(--transition-fast);
+}
+.demo-dot:hover::after {
+  transform: scale(1.35);
   background: var(--color-muted);
 }
-.demo-dot.done {
+.demo-dot.done::after {
   background: var(--color-brand);
 }
-.demo-dot.active {
+.demo-dot.active::after {
   background: var(--color-brand-light);
-  transform: scale(1.25);
+  transform: scale(1.35);
 }
 .demo-progress {
   position: absolute;
@@ -1315,5 +1346,29 @@ onBeforeUnmount(() => {
   .demo-dots {
     display: none;
   }
+}
+
+.demo-overlay.projector .demo-dialog {
+  width: min(1080px, 92%);
+}
+
+.demo-overlay.projector .demo-dialog .demo-head {
+  padding: var(--space-5) var(--space-6);
+}
+
+.demo-overlay.projector .demo-dialog .demo-stage {
+  padding: var(--space-6);
+}
+
+.demo-overlay.projector .demo-dialog .demo-caption {
+  padding: var(--space-6);
+}
+
+.demo-overlay.projector .demo-dialog .demo-caption h2 {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+
+.demo-overlay.projector .demo-dialog .demo-caption p {
+  font-size: var(--text-lg);
 }
 </style>

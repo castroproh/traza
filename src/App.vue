@@ -18,7 +18,6 @@ import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
 import DemoTour from "./components/DemoTour.vue";
 import OnboardingCoach from "./components/OnboardingCoach.vue";
-import BrandMark from "./components/ui/BrandMark.vue";
 import { copy } from "./ui/copy.es";
 import type { SourceRunReceipt } from "./engine/messages";
 
@@ -30,7 +29,8 @@ const engine = useTraceEngine();
 /**
  * Navegación sin dependencias: cada pantalla tiene una ruta hash propia y
  * estable. Así el botón Atrás del navegador, una recarga y un enlace directo
- * conservan la pantalla, y la aplicación sigue funcionando sin conexión.
+ * conservan la pantalla. El motor es local; sin service worker, una recarga
+ * en frío depende de la caché del navegador.
  */
 const SCREEN_HASH: Record<Screen, string> = {
   home: "",
@@ -406,13 +406,25 @@ async function handleRetrace(): Promise<void> {
   await engine.run(exercise.exerciseId);
 }
 
+/**
+ * La observación de una microprueba incluye el error real cuando lo hay.
+ * Algunas micropruebas terminan deliberadamente con una excepción (por ejemplo,
+ * NameError al usar una variable local fuera de su función); el mensaje de
+ * error forma parte del resultado que el estudiante debe contrastar.
+ */
+function contrastObservation(result: { output: string; error?: string }): string {
+  const output = result.output.trimEnd();
+  if (!result.error) return output;
+  return output.length > 0 ? `${output}\n${result.error}` : result.error;
+}
+
 async function handleContrastCheck(microtestId: string, response: string): Promise<void> {
   const result = await engine.run(microtestExerciseId(microtestId));
   if (!result) return;
   pact.answerContrast({
     microtestId,
     response,
-    observedOutput: result.output,
+    observedOutput: contrastObservation(result),
   });
   if (!result.success) engine.clearProgramError();
 }
@@ -515,7 +527,7 @@ function dismissResume(): void {
       </div>
     </div>
 
-    <header class="app-topbar">
+    <header class="app-topbar" :class="{ 'has-session': hasSession }">
       <div class="topbar-left">
         <button
           ref="menuButton"
@@ -534,12 +546,29 @@ function dismissResume(): void {
           </svg>
         </button>
         <button class="brand" type="button" aria-label="Ir al inicio de TRAZA" @click="handleNav('home')">
-          <span class="brand-mark">
-            <BrandMark :size="32" />
-          </span>
           <span class="brand-copy">
-            <strong>TRAZA</strong>
-            <span>{{ copy.brandSubtitle }}</span>
+            <img
+              class="brand-logo brand-logo--light"
+              src="/logo-traza-negro.png"
+              alt=""
+              aria-hidden="true"
+              width="1424"
+              height="392"
+              decoding="async"
+              draggable="false"
+            />
+            <img
+              class="brand-logo brand-logo--dark"
+              src="/logo-traza-blanco.png"
+              alt=""
+              aria-hidden="true"
+              width="1424"
+              height="392"
+              decoding="async"
+              draggable="false"
+            />
+            <span class="brand-fallback" aria-hidden="true">TRAZA</span>
+            <span class="brand-subtitle">{{ copy.brandSubtitle }}</span>
           </span>
         </button>
 
@@ -561,10 +590,11 @@ function dismissResume(): void {
             class="nav-item nav-item--session"
             :class="{ active: screen === 'session' }"
             :aria-current="screen === 'session' ? 'page' : undefined"
+            :aria-label="stage === 'completed' ? 'Sesión activa, resumen' : `Sesión activa, etapa ${stagePresentation.label}`"
             @click="handleNav('session')"
           >
             <span class="live-dot" aria-hidden="true"></span>
-            Sesión activa
+            Sesión
             <span class="nav-stage">{{ stage === "completed" ? "Resumen" : stagePresentation.label }}</span>
           </button>
         </nav>
@@ -625,7 +655,7 @@ function dismissResume(): void {
           type="button"
           class="btn btn-ghost btn-sm demo-open-btn"
           data-testid="open-demo"
-          aria-label="Abrir recorrido guiado"
+          aria-label="Guía: abrir recorrido"
           @click="openDemo"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -645,7 +675,13 @@ function dismissResume(): void {
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
         </button>
-        <span v-if="screen === 'session' && session" class="session-code">{{ session.sessionId.slice(-6) }}</span>
+        <span
+          v-if="screen === 'session' && session"
+          class="session-code"
+          :title="`Código de sesión local: ${session.sessionId.slice(-6)}`"
+        >
+          <span class="sr-only">Código de sesión local: </span>{{ session.sessionId.slice(-6) }}
+        </span>
       </div>
     </header>
 
@@ -776,6 +812,7 @@ function dismissResume(): void {
               <li><strong>Local.</strong> El código se ejecuta en tu navegador con Pyodide; no se envía a un servidor.</li>
               <li><strong>Sin cuentas.</strong> La sesión se guarda solo en este dispositivo y puede exportarse.</li>
               <li><strong>Sin promesas de aprendizaje.</strong> La app muestra evidencia observable; no mide ni certifica comprensión.</li>
+              <li><strong>Offline con matices.</strong> No hay service worker: sin caché del navegador, una recarga en frío puede necesitar el servidor local.</li>
             </ul>
           </section>
 
@@ -858,6 +895,17 @@ function dismissResume(): void {
             </div>
           </header>
 
+          <section v-if="hasSession" class="recorrido-progress" aria-label="Progreso de la sesión PACT">
+            <PACTProgress :stage="stage!" />
+          </section>
+          <section v-else class="recorrido-progress" aria-label="Progreso de la sesión PACT">
+            <div class="recorrido-progress-empty">
+              <p class="eyebrow">Progreso</p>
+              <h2>Sin sesión iniciada</h2>
+              <p>Inicia una práctica guiada para ver tu avance aquí.</p>
+            </div>
+          </section>
+
           <section class="recorrido-method" aria-labelledby="recorrido-method-title">
             <div class="recorrido-method-head">
               <p class="eyebrow">Cinta de registro</p>
@@ -898,8 +946,9 @@ function dismissResume(): void {
           <aside class="recorrido-note" aria-label="Límites del recorrido">
             <p class="eyebrow">Qué sí y qué no</p>
             <p>
-              TRAZA registra evidencia observable y funciona sin conexión. No crea cuentas, no envía tu código
-              a un servidor y no certifica comprensión: muestra lo que hiciste y lo que Python produjo.
+              TRAZA registra evidencia observable y se ejecuta en tu navegador. No crea cuentas, no envía
+              tu código a un servidor y no certifica comprensión: muestra lo que hiciste y lo que Python
+              produjo. Sin service worker, una recarga en frío puede depender de la caché del navegador.
             </p>
           </aside>
         </section>
@@ -1076,7 +1125,6 @@ function dismissResume(): void {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -1086,30 +1134,47 @@ function dismissResume(): void {
   font-family: inherit;
   text-align: left;
 }
-.brand-mark {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  display: grid;
-  place-items: center;
-}
-.brand-mark svg {
-  width: 32px;
-  height: 32px;
-}
 .brand-copy {
   display: grid;
-  gap: 0.1rem;
+  gap: 0.15rem;
   min-width: 0;
   line-height: 1;
 }
-.brand-copy strong {
-  font-family: var(--font-display);
-  font-size: 1.22rem;
-  letter-spacing: 0.09em;
-  color: var(--color-ink);
+.brand-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
-.brand-copy span {
+.brand-logo--dark {
+  display: none;
+}
+[data-theme="dark"] .brand-logo--light {
+  display: none;
+}
+[data-theme="dark"] .brand-logo--dark {
+  display: block;
+}
+.brand-fallback {
+  display: none;
+}
+@media (forced-colors: active) {
+  /* Los PNG no se recolorean con los colores del sistema: se usa el
+     wordmark textual para no perder la marca en alto contraste. */
+  html .brand .brand-logo {
+    display: none;
+  }
+  .brand-fallback {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.22rem;
+    line-height: 1;
+    letter-spacing: 0.09em;
+    color: CanvasText;
+  }
+}
+.brand-subtitle {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.03em;
@@ -1151,6 +1216,7 @@ function dismissResume(): void {
 }
 .topnav {
   display: flex;
+  align-self: stretch;
   align-items: stretch;
   gap: var(--sp-1);
   min-width: 0;
@@ -1279,16 +1345,63 @@ function dismissResume(): void {
   color: var(--color-ink);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1280px) {
+  /* El estado del motor conserva su texto para lectores de pantalla;
+     en pantalla queda solo el punto cuando no cabe la etiqueta. */
   .engine-label {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
   .nav-item {
     padding: 0 var(--sp-2);
   }
 }
 
-@media (max-width: 1024px) {
+/* Con una sesión activa la cabecera necesita sitio para la etapa. Se retira
+   la etapa duplicada (la página ya la muestra) y se compactan las acciones
+   antes de que la navegación invada los controles. */
+@media (max-width: 1599px) {
+  .app-topbar.has-session .nav-stage {
+    display: none;
+  }
+}
+
+@media (max-width: 1400px) {
+  .app-topbar.has-session .demo-open-btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .app-topbar.has-session .engine-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+/* La navegación se convierte en cajón antes de que los cinco destinos y
+   las acciones choquen. El cajón cerrado no debe recibir foco ni quedar
+   en el árbol de accesibilidad. */
+@media (max-width: 1200px) {
   .menu-button {
     display: grid;
   }
@@ -1308,11 +1421,20 @@ function dismissResume(): void {
     border-right: 1px solid var(--color-line);
     border-top: 1px solid var(--color-line);
     overflow-y: auto;
+    visibility: hidden;
     transform: translateX(-100%);
-    transition: transform var(--dur-base) var(--ease-standard);
+    transition:
+      transform var(--dur-base) var(--ease-standard),
+      visibility 0s linear var(--dur-base);
   }
   .nav-open .topnav {
+    visibility: visible;
     transform: translateX(0);
+    /* Al abrir, visibility cambia de inmediato para que el foco
+       programático pueda entrar en el primer destino. */
+    transition:
+      transform var(--dur-base) var(--ease-standard),
+      visibility 0s linear 0s;
   }
   .nav-item {
     padding: var(--sp-3);
@@ -1325,6 +1447,14 @@ function dismissResume(): void {
     background: rgba(20, 22, 27, 0.4);
   }
 }
+/* Sin animación el cajón no necesita retardo de visibility: se abre y se
+   cierra de inmediato, y el foco programático siempre encuentra el destino. */
+@media (max-width: 1200px) and (prefers-reduced-motion: reduce) {
+  .topnav,
+  .nav-open .topnav {
+    transition: none;
+  }
+}
 @media (max-width: 640px) {
   .app-topbar {
     height: 52px;
@@ -1334,11 +1464,8 @@ function dismissResume(): void {
   .topnav {
     top: 52px;
   }
-  .brand-copy {
-    display: none;
-  }
-  .engine-label {
-    display: none;
+  .brand-logo {
+    height: 28px;
   }
   .demo-open-btn span {
     display: none;
@@ -1698,7 +1825,7 @@ function dismissResume(): void {
 
 .home-honesty-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-4);
   margin: 0;
   padding: 0;
@@ -1917,6 +2044,31 @@ function dismissResume(): void {
 
 .recorrido-note p:not(.eyebrow) {
   margin: 0.35rem 0 0;
+  color: var(--color-ink-soft);
+  line-height: var(--leading-relaxed);
+}
+
+.recorrido-progress {
+  max-width: 62rem;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-4);
+}
+
+.recorrido-progress-empty {
+  text-align: center;
+  padding: var(--space-8) 0;
+  max-width: 62rem;
+}
+
+.recorrido-progress-empty h2 {
+  margin: 0.5rem 0 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.3rem);
+  letter-spacing: -0.03em;
+}
+
+.recorrido-progress-empty p {
+  margin: 0.5rem 0 0;
+  max-width: 48ch;
   color: var(--color-ink-soft);
   line-height: var(--leading-relaxed);
 }
@@ -2400,6 +2552,14 @@ function dismissResume(): void {
 }
 
 /* ═══ Responsive ════════════════════════════════════════════════ */
+/* Cuatro garantías: en tableta se agrupan 2 × 2 para no dejar una
+   columna huérfana al final de la tira. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .home-honesty-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 1180px) {
   .home-hero {
     grid-template-columns: 1fr;
@@ -2462,7 +2622,7 @@ function dismissResume(): void {
 @media (max-width: 900px) {
   /* La marca completa no cabe junto a los controles en tableta; se conserva
      el wordmark y se evita que el subtítulo choque con «Python listo». */
-  .brand-copy span {
+  .brand-subtitle {
     display: none;
   }
 }

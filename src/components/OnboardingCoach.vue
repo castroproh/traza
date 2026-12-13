@@ -185,6 +185,10 @@ onBeforeUnmount(() => {
   color: var(--color-brand-light);
 }
 .coach-skip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0.2rem 0.35rem;
   border: 0;
   background: transparent;

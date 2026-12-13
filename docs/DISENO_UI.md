@@ -2,7 +2,7 @@
 
 Documento vivo del sistema visual (Etapa 3). Fuente de verdad: `src/styles/tokens.css`
 (paleta, tipografía, escala, espaciado, radios) y `src/styles/motion.css` (movimiento).
-Contraste verificado por `scripts/audit-contrast.mjs` (AA en claro, oscuro y proyección).
+Compuerta de contraste disponible en `scripts/audit-contrast.mjs` (objetivo de contraste AA en claro, oscuro y proyección; no es una evaluación WCAG 2.2 AA); no se reejecutó en la Fase 3 documental y no hay artefacto de la última corrida.
 
 ## 1. Idea rectora
 Una **cinta de registro**: papel cálido, tinta nítida, un solo acento por evento. Lo demás
@@ -18,7 +18,7 @@ es sobrio. El código es el protagonista; la interfaz enmarca, no compite.
 | `--ink-2` | `#4b505c` | `#b5b9c4` | Texto secundario |
 | `--ink-3` | `#5f6473` | `#9aa0ad` | Metadatos / eyebrows |
 | `--rule` | `#d6d1c3` | `#2a2e36` | Bordes y separadores |
-| `--rule-strong` | `#8a8375` | `#7a8290` | Borde UI (contraste ≥3:1) |
+| `--rule-strong` | `#8a8375` | `#7a8290` | Borde UI (objetivo de contraste ≥3:1) |
 
 Acentos semánticos (uno por mensaje):
 | Rol | Token | Claro | Oscuro |
@@ -33,20 +33,11 @@ colores compitiendo en la misma zona.
 
 ## 3. Tipografía
 - UI: **IBM Plex Sans** (400/500/600). Código: **IBM Plex Mono** (400/500).
-- `@font-face` en `tokens.css` con `font-display: swap`, estructura **latin + latin-ext**
-  (10 caras, `unicode-range` por subconjunto).
-- **Ubicación canónica (especificación):** `src/assets/fonts/`. El cableado actual usa rutas
-  `/fonts/` (directorio `public/fonts/`) para no romper el build de Vite ante archivos
-  ausentes; al colocar los archivos, o se copian a `public/fonts/` con estos nombres, o se
-  cambia `url()` a relativo (`../assets/fonts/...`).
-- **Archivos que faltan (10, WOFF2, presupuesto total ≤150 KB):**
-  - `ibm-plex-sans-400-latin.woff2`, `ibm-plex-sans-400-latin-ext.woff2`
-  - `ibm-plex-sans-500-latin.woff2`, `ibm-plex-sans-500-latin-ext.woff2`
-  - `ibm-plex-sans-600-latin.woff2`, `ibm-plex-sans-600-latin-ext.woff2`
-  - `ibm-plex-mono-400-latin.woff2`, `ibm-plex-mono-400-latin-ext.woff2`
-  - `ibm-plex-mono-500-latin.woff2`, `ibm-plex-mono-500-latin-ext.woff2`
-- Si no están disponibles, se conserva la pila de respaldo (`system-ui`, `ui-monospace`) sin
-  romper el build. No se descargan fuentes ni se agregan dependencias.
+- **No se distribuyen archivos de fuente:** `tokens.css` no declara `@font-face`, no existe
+  `public/fonts/` y no hay WOFF2 en el repositorio.
+- Si IBM Plex está instalada localmente se usa; si no, se aplica la pila del sistema
+  (`Avenir Next`, `Segoe UI`, `system-ui`; `SFMono-Regular`, `Menlo`, `Consolas`, `ui-monospace`).
+  No se descargan fuentes de la red ni se agregan dependencias.
 - Escala: `--fs-12/14/16/18/22/28/36/44`. Titular editorial 36–44; cuerpo 16; metadatos 12.
 
 ## 4. Espaciado y radios
@@ -73,8 +64,9 @@ Todas usan tokens, `<script setup lang="ts">`, props tipadas, foco visible y
 `prefers-reduced-motion`. No se crearon componentes duplicados ni abstracciones extra.
 
 ## 6. Modo proyección
-`[data-presentation="true"]` aumenta cuerpo (16→20, 18→22) y radios; el contraste se
-verifica con el mismo par de valores (tema claro) en `audit-contrast.mjs`.
+`[data-presentation="true"]` aumenta cuerpo (16→20, 18→22) y radios; el contraste debe
+comprobarse con el mismo par de valores (tema claro) cuando se ejecute `audit-contrast.mjs`;
+no hay medición registrada en la Fase 3 documental.
 
 ## 7. Compatibilidad
 `tokens.css` aliasa los `--color-*` heredados a la paleta nueva, por lo que las vistas

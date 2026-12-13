@@ -14,6 +14,24 @@
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 
+/* Regla de sistema: aunque un componente antiguo declare otra propiedad,
+   solo transform y opacity pueden transicionar. Los cambios de color,
+   borde o tamaño ocurren de inmediato. */
+@media (prefers-reduced-motion: no-preference) {
+  *,
+  *::before,
+  *::after {
+    transition-property: transform, opacity !important;
+  }
+
+  /* El cajón de navegación usa visibility para salir del foco y del árbol
+     de accesibilidad. No es una transición visual: el retardo solo evita
+     cortar la salida del panel. */
+  .topnav {
+    transition-property: transform, visibility !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -1,8 +1,13 @@
-# Plan de patrones 0.8.0 — condicionales y funciones
+# Plan de patrones 0.8.0 — condicionales y funciones (histórico: implementado)
 
-**Estado: propuesta, no implementada.** TRAZA 0.7.0 solo cubre `RANGE` y `ACUMULADORES`. Este
-documento describe cómo se añadirían dos patrones nuevos sin romper el recorrido PACT ni el
-diagnóstico existente. No debe presentarse como funcionalidad disponible.
+**Estado: implementado en 0.8.0; este documento se conserva como registro de diseño.** TRAZA 0.7.0
+solo cubría `RANGE` y `ACUMULADORES`; 0.8.0 incorporó `CONDICIONALES` y `FUNCIONES`. El documento
+describe el diseño previsto y puede no coincidir con todos los detalles finales. No debe presentarse
+como funcionalidad pendiente ni como estado actual.
+
+> **Nota (2026-12-08):** el trazado de funciones de nivel superior ya está implementado y cubierto
+> por el patrón FUNCIONES y `e2e/functions.spec.ts`. Recursión, generadores y bucles anidados siguen
+> fuera de alcance.
 
 ## 1. Objetivo
 
@@ -110,8 +115,11 @@ representación distinta (por ejemplo, tuplas o mensajes formateados).
 
 ## 4. Requisitos técnicos previos a implementar
 
-La versión 0.7.0 no rastrea funciones definidas por el estudiante, recursión, generadores ni
-bucles anidados. Antes de 0.8.0 hay que resolver:
+La versión 0.7.0 no rastreaba funciones definidas por el estudiante, recursión, generadores ni
+bucles anidados. Antes de 0.8.0 se previó resolver:
+
+> **Nota (2026-12-08):** el trazado de funciones de nivel superior ya está implementado en 0.8.0.
+> Recursión, generadores y bucles anidados siguen fuera de alcance.
 
 | Requisito | Por qué |
 |---|---|

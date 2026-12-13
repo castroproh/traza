@@ -765,6 +765,20 @@ function formatOutput(text: string | undefined): string {
   padding: var(--sp-4);
   background: var(--surface);
   min-width: 0;
+  /* Revelación breve y no bloqueante: los controles ya están disponibles.
+     Reduced motion la reduce a cambio instantáneo desde motion.css. */
+  animation: double-trace-reveal 480ms var(--ease-enter) both;
+}
+
+@keyframes double-trace-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .run-head,

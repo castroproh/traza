@@ -851,7 +851,7 @@ function getConfidenceLabel(value: number): string {
   width: 100%;
   -webkit-appearance: none;
   appearance: none;
-  height: 8px;
+  height: 24px;
   border: 0;
   border-radius: var(--radius-full, 999px);
   background: linear-gradient(
@@ -861,6 +861,9 @@ function getConfidenceLabel(value: number): string {
     var(--rule) var(--fill-percent, 50%),
     var(--rule) 100%
   );
+  background-size: 100% 8px;
+  background-repeat: no-repeat;
+  background-position: center;
   outline: none;
   cursor: pointer;
   padding: 0;

@@ -325,7 +325,7 @@ async function copyCode(): Promise<void> {
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
           <polyline points="14 2 14 8 20 8" />
         </svg>
-        {{ title }}
+        <span class="code-file-name">{{ title }}</span>
       </span>
       <span class="code-lang">{{ filename }}</span>
       <button v-if="showCopy" type="button" class="code-copy" @click="copyCode">
@@ -474,13 +474,23 @@ async function copyCode(): Promise<void> {
   display: inline-flex;
   align-items: center;
   gap: 0.38rem;
+  min-width: 0;
+  flex: 0 1 auto;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-ink-soft);
   letter-spacing: 0.03em;
 }
 
+.code-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .code-lang {
+  flex: 0 0 auto;
   margin-left: auto;
   font-family: var(--font-mono);
   font-size: 0.75rem;
@@ -492,8 +502,17 @@ async function copyCode(): Promise<void> {
   border-radius: 3px;
 }
 
+@media (max-width: 420px) {
+  /* En pantallas muy estrechas el distintivo de lenguaje es redundante:
+     el nombre del archivo ya lo indica y necesita el ancho. */
+  .code-lang {
+    display: none;
+  }
+}
+
 .code-copy {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   gap: 0.35rem;
   border: 1px solid transparent;

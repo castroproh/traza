@@ -1,16 +1,42 @@
+# Dependencias y compilación
 node_modules/
 dist/
 public/pyodide/
-*.log
-.DS_Store
-__pycache__/
+*.tsbuildinfo
+.vite/
+
+# Resultados y reportes de pruebas
 test-results/
 playwright-report/
 blob-report/
+coverage/
+
+# Bytecode y entornos Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Herramientas de agentes
 .aider*
 .qwen/
-.qwen/
-.qwen/
-screenshots/
-__pycache__/
+
+# Temporales de macOS, Windows y editores
 .DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Logs y temporales
+*.log
+*.tmp
+.cache/
+
+# Archivos de entorno y secretos (se permite la plantilla)
+.env
+.env.*
+!.env.example
+
+# Evidencia visual legacy (política existente)
+screenshots/

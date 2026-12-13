@@ -24,6 +24,7 @@
     "tests/**/*.ts",
     "vite.config.ts",
     "playwright.config.ts",
+    "playwright.engine.config.ts",
     "playwright.preview.config.ts"
   ]
 }

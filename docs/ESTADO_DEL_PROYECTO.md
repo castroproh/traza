@@ -1,6 +1,10 @@
-# Estado del proyecto — TRAZA 0.8.0 (recorrido PACT + Laboratorio libre)
+# Estado del proyecto — TRAZA 0.7.0 (histórico)
 
-Registro de lo que existe y de **cómo se verificó**. Última actualización: 2026-11-18.
+> **HISTÓRICO — 0.7.0.** Este documento describe la entrega 0.7.0 y **no describe 0.8.0**.
+> Se conserva como registro de lo que existía y de cómo se verificó. La fuente de estado actual
+> es [`ESTADO_ACTUAL.md`](ESTADO_ACTUAL.md). Cierre de la versión: 2026-11-18.
+
+Registro histórico de lo que existía y de **cómo se verificó en 0.7.0**.
 
 ## 1. Diagnóstico inicial de la entrega
 
@@ -125,14 +129,14 @@ terminación se hace a nivel de navegador con importaciones dinámicas reales de
 | Documentación actualizada | Cumplido | README, arquitectura, estado, seguridad, revisión docente y plan 0.8. |
 | Revisión pedagógica externa | **No cumplido** | Documento preparado; no hay revisiones reales. |
 | Estudio de efectividad educativa | **No cumplido** | Fuera del alcance; no se inventan resultados. |
-| Patrones de condicionales/funciones | **No implementados** | Plan en `docs/PLAN_PATRONES_0_8.md`. |
+| Patrones de condicionales/funciones | **No implementados en 0.7.0** | Implementados en 0.8.0; plan histórico en `docs/PLAN_PATRONES_0_8.md`. |
 
 ## 5. Limitaciones y pendientes
 
 - Revisión pedagógica externa real: pendiente. No se han realizado revisiones ni estudios.
 - El recorrido PACT usa ejercicios controlados de la lista blanca; el Laboratorio libre ejecuta código del estudiante acotado por `TRACE_LIMITS` (no es aislamiento de seguridad).
 - El Worker **no es un sandbox**; ver riesgos en `docs/SEGURIDAD.md`.
-- No se rastrean funciones definidas por el estudiante, recursión, generadores ni bucles anidados.
+- En 0.7.0 no se rastreaban funciones definidas por el estudiante, recursión, generadores ni bucles anidados. En 0.8.0 se añadió FUNCIONES; recursión, generadores y bucles anidados siguen fuera de alcance.
 - El timeout de la interfaz no se puede provocar con los ejercicios actuales (son cortos); el
   camino de timeout/terminación se verifica a nivel de motor en el navegador.
 - No hay backend, cuentas ni sincronización entre dispositivos.
@@ -154,4 +158,4 @@ terminación se hace a nivel de navegador con importaciones dinámicas reales de
 
 - 0.6.0: instrumento diagnóstico (hipótesis, 12 micropruebas, evidencia, selección, exportación).
 - 0.7.0: recorrido PACT completo con Pyodide real, persistencia, transferencia y E2E.
-- Siguiente propuesto: 0.8.0, patrones de condicionales y funciones (ver plan).
+- 0.8.0 (posterior): patrones de condicionales y funciones; estado actual en `docs/ESTADO_ACTUAL.md`.

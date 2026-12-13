@@ -15,7 +15,11 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "npm run test:e2e:main",
+    "test:e2e:main": "playwright test --config=playwright.config.ts",
+    "test:e2e:engine": "playwright test --config=playwright.engine.config.ts",
+    "test:e2e:preview": "npm run build && playwright test --config=playwright.preview.config.ts",
+    "test:e2e:all": "npm run test:e2e:main && npm run test:e2e:engine && npm run test:e2e:preview"
   },
   "dependencies": {
     "pyodide": "0.27.2",

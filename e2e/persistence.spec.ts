@@ -61,3 +61,33 @@ test("persistencia: recarga y continúa en la etapa correcta sin repetir pregunt
   session = await storedSession(page);
   expect(session?.["stage"]).toBe("transfer");
 });
+
+test("reinicio de sesión: vuelve a Predicción y descarta el avance guardado", async ({ page }) => {
+  await startPattern(page, "RANGE");
+  await fillPrediction(page, "prediction", {
+    output: "2, 3, 4, 5",
+    explanation: "range(2, 6) empieza en 2 y termina antes de 6.",
+    variables: { numero: "5" },
+    iterations: "1, 2, 3, 4",
+  });
+  await page.getByTestId("prediction-submit").click();
+  await expect(page.getByTestId("analysis-stage")).toBeVisible();
+
+  const before = await storedSession(page);
+  expect(before?.["stage"]).toBe("analysis");
+  expect(before?.["prediction"]).not.toBeNull();
+
+  await page.getByRole("button", { name: "Reiniciar", exact: true }).click();
+
+  await expect(page.getByTestId("prediction-stage")).toBeVisible();
+  const after = await storedSession(page);
+  expect(after?.["stage"]).toBe("prediction");
+  expect(after?.["prediction"]).toBeNull();
+  expect(after?.["sessionId"]).not.toBe(before?.["sessionId"]);
+
+  // `Reiniciar` re-siembra una sesión nueva: la clave se reescribe, no se elimina.
+  // Lo que debe desaparecer es el avance anterior, no la clave en sí.
+  const raw = await page.evaluate(() => window.localStorage.getItem("traza:pact-session"));
+  expect(raw).not.toBeNull();
+  expect(raw).not.toContain(String(before?.["sessionId"]));
+});

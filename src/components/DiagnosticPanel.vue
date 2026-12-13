@@ -637,9 +637,9 @@ function getEvaluationsForHypothesis(hypothesisId: string): EvidenceEvaluation[]
 }
 
 .option-radio {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   accent-color: var(--color-prediccion);
   cursor: pointer;
