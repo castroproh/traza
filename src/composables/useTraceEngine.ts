@@ -11,6 +11,10 @@ function createEngineRuntime() {
   const result = shallowRef<ExecutionResult | null>(null);
   const errorMessage = ref<string | null>(null);
 
+  // Una ejecución a la vez, pero sin confundirla con la carga del motor:
+  // la precarga puede estar en curso cuando el usuario pulsa Ejecutar.
+  let inFlight = false;
+
   const client = new TraceEngineClient(createBrowserWorker, {
     onStatus: (next) => {
       // "running"/"success" los decide run(); aquí solo la carga del motor.
@@ -24,17 +28,21 @@ function createEngineRuntime() {
       await client.init();
       if (status.value !== "running") status.value = "ready";
     } catch (cause) {
-      status.value = "error";
+      const cancelled = cause instanceof EngineError && cause.kind === "cancelled";
+      status.value = cancelled ? "cancelled" : "error";
       errorMessage.value = describeError(cause);
     }
   }
 
   async function run(exerciseId: ExerciseId): Promise<ExecutionResult | null> {
-    if (status.value === "running" || status.value === "loading") return null;
-    status.value = "running";
+    if (inFlight) return null;
+    inFlight = true;
     errorMessage.value = null;
     result.value = null;
+    status.value = "loading";
     try {
+      await client.init();
+      status.value = "running";
       const outcome = await client.run(exerciseId);
       result.value = outcome;
       if (outcome.success) {
@@ -45,18 +53,24 @@ function createEngineRuntime() {
       }
       return outcome;
     } catch (cause) {
-      status.value = "error";
+      const cancelled = cause instanceof EngineError && cause.kind === "cancelled";
+      status.value = cancelled ? "cancelled" : "error";
       errorMessage.value = describeError(cause);
       return null;
+    } finally {
+      inFlight = false;
     }
   }
 
   async function runSource(input: SourceRunInput): Promise<SourceRunReceipt | null> {
-    if (status.value === "running") return null;
-    status.value = "running";
+    if (inFlight) return null;
+    inFlight = true;
     errorMessage.value = null;
     result.value = null;
+    status.value = "loading";
     try {
+      await client.init();
+      status.value = "running";
       const receipt = await client.runSource(input);
       result.value = receipt.result;
       if (receipt.result.success) {
@@ -71,17 +85,20 @@ function createEngineRuntime() {
       }
       return receipt;
     } catch (cause) {
-      status.value = "error";
+      const cancelled = cause instanceof EngineError && cause.kind === "cancelled";
+      status.value = cancelled ? "cancelled" : "error";
       errorMessage.value = cause instanceof EngineError && cause.kind === "run"
         ? cause.message
         : describeError(cause);
       return null;
+    } finally {
+      inFlight = false;
     }
   }
 
   function cancel(): void {
     client.cancel();
-    status.value = "error";
+    status.value = "cancelled";
     errorMessage.value = "La ejecución se canceló. Python se volverá a cargar antes del siguiente intento.";
   }
 
@@ -113,11 +130,19 @@ function createEngineRuntime() {
 const engineRuntime = createEngineRuntime();
 let mountedConsumers = 0;
 
+export interface UseTraceEngineOptions {
+  /**
+   * Precarga Pyodide al montar la vista. Reservado para laboratorio y lecciones;
+   * la portada y las pantallas informativas no lo necesitan.
+   */
+  eager?: boolean;
+}
+
 /** All app areas share one client, Worker and Pyodide runtime. */
-export function useTraceEngine() {
+export function useTraceEngine(options: UseTraceEngineOptions = {}) {
   onMounted(() => {
     mountedConsumers += 1;
-    void engineRuntime.initialize();
+    if (options.eager) void engineRuntime.initialize();
   });
   onBeforeUnmount(() => {
     mountedConsumers = Math.max(0, mountedConsumers - 1);

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import ConsoleView from "../../src/components/core/ConsoleView.vue";
+import ConsoleView from "../../src/components/console/ConsoleView.vue";
 
 const baseProps = {
   output: "",
@@ -61,6 +61,14 @@ describe("ConsoleView · estados y accesibilidad", () => {
     expect(html).toContain("La ejecución terminó con error.");
   });
 
+  it("distingue una cancelación y anuncia que se puede volver a intentar", async () => {
+    const html = await render({ output: "", status: "cancelled" });
+    expect(html).toContain("La ejecución se canceló antes de mostrar la salida.");
+    expect(html).toContain("Cancelada");
+    expect(html).toContain("Puedes volver a ejecutar el programa.");
+    expect(html).toContain("La ejecución se canceló.");
+  });
+
   it("muestra el estado running sin inyectar texto en la salida", async () => {
     const html = await render({ output: "", isRunning: true });
     expect(html).toContain("Ejecutando en tu navegador…");
@@ -77,7 +85,7 @@ describe("ConsoleView · estados y accesibilidad", () => {
 
   it("no conserva animación de typing, cursor ni CSS después de </style>", () => {
     const source = readFileSync(
-      new URL("../../src/components/core/ConsoleView.vue", import.meta.url),
+      new URL("../../src/components/console/ConsoleView.vue", import.meta.url),
       "utf8",
     );
     expect(source).not.toContain("animatedOutput");

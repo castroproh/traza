@@ -1,5 +1,9 @@
 # README — Expediente TRAZA DGETI 0.9.1
 
+> **Vigencia:** corte histórico del 2026-11-20. Las cifras 197/17 y los estados «VERIFICADO» sin
+> artefacto no describen el árbol de la Fase 2. Leer [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md)
+> y [`../estado/ESTADO_ACTUAL.md`](../estado/ESTADO_ACTUAL.md) antes de citar este expediente.
+
 **Proyecto**: TRAZA — Laboratorio de diagnóstico contrastivo del razonamiento algorítmico
 **Versión expediente**: 0.9.1-consolidada
 **Fecha**: 2026-11-20
@@ -14,7 +18,7 @@
 
 ```
 docs/expediente_0_9_1/
-├── 00_MATRIZ_CUMPLIMIENTO_DGETI.md      # Matriz 17 requisitos × 8 columnas (ESTADO OFICIAL)
+├── 00_MATRIZ_CUMPLIMIENTO_DGETI.md      # Matriz interna de los 17 requisitos declarados
 ├── 01_INTRODUCCION.md                    # Requisito 1: Introducción
 ├── 02_PLANTEAMIENTO_PROBLEMA.md          # Requisito 2: Planteamiento del problema
 ├── 03_JUSTIFICACION.md                   # Requisito 3: Justificación
@@ -37,6 +41,7 @@ docs/expediente_0_9_1/
 ├── GUIA_REVISION_DOCENTE.md              # Guía revisión docente (4 patrones)
 ├── CONTROL_BIBLIOGRAFICO_0.9.1.md        # Control individual 42 referencias
 ├── MATRIZ_PENDIENTES_0.9.1.md            # Pendientes priorizados con grafo dependencias
+├── MATRIZ_PENDIENTES.md                  # Matriz complementaria heredada, con IDs propios
 ├── SOLICITUD_DOCUMENTACION_DGETI.md      # Modelo oficio convocatoria/rúbrica 2027
 ├── SOLICITUD_REVISION_INSTITUCIONAL.md   # Modelo oficio 7 revisiones internas
 ├── CONTROL_DE_CAMBIOS_0.9.1.md           # Trazabilidad 0.9.0 → 0.9.1
@@ -47,7 +52,7 @@ docs/expediente_0_9_1/
 
 ---
 
-## Convenciones de estado (taxonomía oficial 0.9.1)
+## Convenciones internas de estado del expediente 0.9.1
 
 | Estado | Significado | Uso |
 |--------|-------------|-----|
@@ -56,7 +61,9 @@ docs/expediente_0_9_1/
 | **PENDIENTE** | Falta producir, revisar o completar; acción interna | Búsqueda bibliográfica, generación anexos, actualizaciones post-revisión/piloto |
 | **BLOQUEADO** | Depende de institución, autoridad, tercero o autorización externa | Convocatoria DGETI, comité ética, titularidad PI, cotizaciones formales, infraestructura plantel |
 
-> **Regla**: No se marca VERIFICADO solo por existir un archivo. Debe haber evidencia comprobable.
+> Esta es la taxonomía interna del expediente, no una clasificación publicada por DGETI. No se marca VERIFICADO solo por existir un archivo: debe haber evidencia comprobable.
+
+La matriz `MATRIZ_PENDIENTES_0.9.1.md` es la referencia de seguimiento citada por este README y el documento integrador. `MATRIZ_PENDIENTES.md` se conserva como complemento histórico: sus identificadores P01–P20 no corresponden a los mismos pendientes uno por uno y no deben cruzarse como si fueran la misma tabla. Las dos matrices describen el corte documental del 20 de noviembre de 2026; ninguna acredita el estado actual del producto ni sustituye la convocatoria y rúbrica oficiales.
 
 ---
 

@@ -5,8 +5,11 @@
  * las transiciones permitidas. La interfaz solo interpreta este estado.
  */
 
-import type { EvidenceEvaluation, EvidenceStatus } from "../diagnosis/hypotheses";
-import type { DiagnosisPatternId } from "../diagnosis/hypotheses";
+import type {
+  DiagnosisPatternId,
+  EvidenceEvaluation,
+  EvidenceStatus,
+} from "../diagnosis/hypotheses";
 import type { PactExerciseId } from "../exercises";
 import type { TraceValue } from "../types";
 

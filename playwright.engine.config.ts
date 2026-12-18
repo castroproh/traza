@@ -6,8 +6,10 @@ import { defineConfig, devices } from "@playwright/test";
  * Vite se inicia directamente para no ejecutar prepare:pyodide desde npm run dev.
  */
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./e2e/engine",
   testMatch: ["app.spec.ts", "worker-timeout.spec.ts"],
+  // Evita colisiones de artefactos si las suites se ejecutan en paralelo.
+  outputDir: "test-results/engine",
   timeout: 180_000,
   expect: { timeout: 30_000 },
   fullyParallel: false,

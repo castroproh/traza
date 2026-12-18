@@ -1,5 +1,8 @@
 # EXPEDIENTE INTEGRADOR TRAZA DGETI 0.9.1
 
+> **Vigencia:** corte histórico del 2026-11-20. Las cifras 197/17 y los estados «VERIFICADO» sin
+> artefacto no describen el árbol de la Fase 2. Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 **Proyecto**: TRAZA — Laboratorio de diagnóstico contrastivo del razonamiento algorítmico
 **Versión**: 0.9.1-consolidada
 **Fecha**: 2026-11-20

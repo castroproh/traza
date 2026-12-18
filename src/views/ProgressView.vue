@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { usePact } from "../composables/usePact";
-import { PACT_STAGE_PRESENTATION } from "../components/patternMeta";
+import { PACT_STAGE_PRESENTATION } from "../components/patterns/patternMeta";
 import { PATTERNS } from "../domain/diagnosis/hypotheses";
 import { getAllLessons, registerLesson } from "../content/lessons";
 import { lesson01 } from "../content/lessons/0.1";
-import { plural } from "../ui/copy.es";
+import { plural } from "../content/interface/copy.es";
 
 // La vista de progreso también lista el catálogo publicado, así que necesita
 // el mismo registro que Aprender (el registro vive en memoria).
@@ -365,6 +365,7 @@ function exportProgress(): void {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-3) var(--space-3) 0;
   border-right: 1px dotted var(--rule);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .stage-register li:last-child {
@@ -376,6 +377,7 @@ function exportProgress(): void {
   font-size: var(--fs-12);
   letter-spacing: 0.08em;
   color: var(--ink-3);
+  transition: color var(--transition-fast);
 }
 
 .stage-register-dot {
@@ -384,11 +386,13 @@ function exportProgress(): void {
   border: 1px solid var(--rule-strong);
   border-radius: 50%;
   background: transparent;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .stage-register-label {
   font-size: var(--fs-14);
   color: var(--color-ink-soft);
+  transition: color var(--transition-fast);
 }
 
 .stage-register-state {
@@ -401,26 +405,42 @@ function exportProgress(): void {
 }
 
 .stage-register li[data-state="done"] .stage-register-dot {
-  background: var(--realidad);
-  border-color: var(--realidad);
+  background: var(--color-success);
+  border-color: var(--color-success);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .stage-register li[data-state="done"] .stage-register-label {
-  color: var(--actual);
+  color: var(--color-success);
+  transition: color var(--transition-fast);
 }
 
 .stage-register li[data-state="current"] .stage-register-dot {
-  background: var(--discrepancia);
-  border-color: var(--discrepancia);
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .stage-register li[data-state="current"] .stage-register-label {
   color: var(--color-ink);
   font-weight: var(--font-weight-semibold);
+  transition: color var(--transition-fast), font-weight var(--transition-fast);
 }
 
 .stage-register li[data-state="current"] .stage-register-state {
-  color: var(--discrepancia);
+  color: var(--color-brand);
+  transition: color var(--transition-fast);
+}
+
+.stage-register li[data-state="pending"] .stage-register-dot {
+  background: transparent;
+  border-color: var(--color-line-strong);
+  transition: border-color var(--transition-fast);
+}
+
+.stage-register li[data-state="pending"] .stage-register-label {
+  color: var(--color-muted);
+  transition: color var(--transition-fast);
 }
 
 .level-register {

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import PythonEditor from "../../src/components/PythonEditor.vue";
+import PythonEditor from "../../src/components/editor/PythonEditor.vue";
 
 describe("PythonEditor · contratos actuales", () => {
   it("conserva el textarea, su valor, su nombre accesible y la ayuda de teclado", async () => {
@@ -14,6 +14,7 @@ describe("PythonEditor · contratos actuales", () => {
     );
     expect(html).toContain('data-testid="python-editor"');
     expect(html).toContain('aria-label="Tu código Python"');
+    expect(html).toContain('wrap="off"');
     expect(html).toContain('rows="6"');
     expect(html).toContain('print(&quot;hola&quot;)');
     expect(html).toContain("Ctrl+Enter ejecuta");
@@ -61,7 +62,7 @@ describe("PythonEditor · línea activa", () => {
 
   it("conserva el atajo Ctrl/Cmd+Enter en el template", () => {
     const source = readFileSync(
-      new URL("../../src/components/PythonEditor.vue", import.meta.url),
+      new URL("../../src/components/editor/PythonEditor.vue", import.meta.url),
       "utf8",
     );
     expect(source).toContain("@keydown.ctrl.enter.prevent=\"emit('run')\"");

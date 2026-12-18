@@ -1,8 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./e2e/production",
   testMatch: "production.spec.ts",
+  // Evita colisiones de artefactos si las suites se ejecutan en paralelo.
+  outputDir: "test-results/preview",
   fullyParallel: false,
   reporter: "list",
   timeout: 120_000,

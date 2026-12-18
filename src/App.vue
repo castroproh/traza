@@ -5,21 +5,22 @@ import { useTraceEngine } from "./composables/useTraceEngine";
 import { getExercise, microtestExerciseId } from "./domain/exercises";
 import { PATTERNS, type DiagnosisPatternId } from "./domain/diagnosis/hypotheses";
 import type { PredictionInput } from "./domain/pact/types";
-import { PATTERN_PRESENTATION, PACT_STAGE_PRESENTATION } from "./components/patternMeta";
-import PredictionForm from "./components/PredictionForm.vue";
-import AnalysisSummary from "./components/AnalysisSummary.vue";
-import DiagnosticPanel from "./components/DiagnosticPanel.vue";
-import PACTProgress from "./components/PACTProgress.vue";
-import TransferStage from "./components/TransferStage.vue";
-import CompletionSummary from "./components/CompletionSummary.vue";
-import CodeWindow from "./components/CodeWindow.vue";
+import { PATTERN_PRESENTATION, PACT_STAGE_PRESENTATION } from "./components/patterns/patternMeta";
+import PredictionForm from "./components/editor/PredictionForm.vue";
+import AnalysisSummary from "./components/feedback/AnalysisSummary.vue";
+import DiagnosticPanel from "./components/feedback/DiagnosticPanel.vue";
+import PACTProgress from "./components/pact/PACTProgress.vue";
+import TransferStage from "./components/pact/TransferStage.vue";
+import CompletionSummary from "./components/feedback/CompletionSummary.vue";
+import CodeWindow from "./components/editor/CodeWindow.vue";
 import LearnView from "./views/LearnView.vue";
 import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
-import DemoTour from "./components/DemoTour.vue";
-import OnboardingCoach from "./components/OnboardingCoach.vue";
-import { copy } from "./ui/copy.es";
+import DemoTour from "./components/layout/DemoTour.vue";
+import OnboardingCoach from "./components/feedback/OnboardingCoach.vue";
+import { copy } from "./content/interface/copy.es";
 import type { SourceRunReceipt } from "./engine/messages";
+import { describeProgramError } from "./engine/errors";
 
 type Screen = "home" | "learn" | "experiment" | "progress" | "recorrido" | "session";
 
@@ -412,10 +413,17 @@ async function handleRetrace(): Promise<void> {
  * NameError al usar una variable local fuera de su función); el mensaje de
  * error forma parte del resultado que el estudiante debe contrastar.
  */
-function contrastObservation(result: { output: string; error?: string }): string {
+function contrastObservation(result: {
+  output: string;
+  error?: string;
+  errorKind?: "syntax" | "unsupported" | "runtime" | "resource";
+  errorLine?: number;
+}): string {
   const output = result.output.trimEnd();
   if (!result.error) return output;
-  return output.length > 0 ? `${output}\n${result.error}` : result.error;
+  // El número de línea se informa en el diagnóstico; no forma parte de la salida observada.
+  const observedError = describeProgramError(result.error, result.errorKind);
+  return output.length > 0 ? `${output}\n${observedError}` : observedError;
 }
 
 async function handleContrastCheck(microtestId: string, response: string): Promise<void> {
@@ -545,7 +553,7 @@ function dismissResume(): void {
             <path d="M4 7h16M4 12h16M4 17h16" />
           </svg>
         </button>
-        <button class="brand" type="button" aria-label="Ir al inicio de TRAZA" @click="handleNav('home')">
+        <button class="brand" type="button" :aria-label="`Ir al inicio de TRAZA · ${copy.brandSubtitle}`" @click="handleNav('home')">
           <span class="brand-copy">
             <img
               class="brand-logo brand-logo--light"
@@ -605,7 +613,7 @@ function dismissResume(): void {
           class="engine-state"
           role="status"
           aria-live="polite"
-          :data-tone="engine.status.value === 'error' ? 'danger' : engine.status.value === 'ready' || engine.status.value === 'success' ? 'ok' : 'live'"
+          :data-tone="engine.status.value === 'error' ? 'danger' : engine.status.value === 'cancelled' ? 'warn' : engine.status.value === 'ready' || engine.status.value === 'success' ? 'ok' : 'live'"
         >
           <span class="engine-dot" aria-hidden="true"></span>
           <span class="engine-label">
@@ -614,6 +622,8 @@ function dismissResume(): void {
                 ? "Cargando Python"
                 : engine.status.value === "running"
                   ? "Ejecutando"
+                  : engine.status.value === "cancelled"
+                    ? "Ejecución cancelada"
                   : engine.status.value === "error"
                     ? "Motor con error"
                     : engine.status.value === "ready" || engine.status.value === "success"
@@ -982,7 +992,8 @@ function dismissResume(): void {
 
           <PACTProgress v-if="stage && stage !== 'completed'" :stage="stage" class="workspace-stepper" />
 
-          <div class="workspace-body">
+          <Transition name="stage-swap" mode="out-in">
+            <div :key="stage ?? 'pending'" class="workspace-body">
             <div v-if="stage === 'prediction' && mainExercise" class="stage-shell stage-shell-prediction" data-testid="prediction-stage">
               <div class="prediction-laboratory-layout">
                 <aside class="prediction-code-col">
@@ -1088,7 +1099,8 @@ function dismissResume(): void {
               @back="handleBackToPatterns"
               @restart="handleRestartSession"
             />
-          </div>
+            </div>
+          </Transition>
         </section>
       </main>
 
@@ -1237,7 +1249,8 @@ function dismissResume(): void {
   white-space: nowrap;
   transition:
     color var(--dur-fast) var(--ease-standard),
-    background-color var(--dur-fast) var(--ease-standard);
+    background-color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
 }
 .nav-item::after {
   content: "";
@@ -1246,17 +1259,23 @@ function dismissResume(): void {
   right: 0;
   bottom: 0;
   height: 2px;
-  background: transparent;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-fast) var(--ease-standard);
 }
 .nav-item:hover {
   color: var(--ink);
   background: var(--paper-2);
 }
+.nav-item:active {
+  transform: translateY(1px);
+}
 .nav-item.active {
   color: var(--ink);
 }
 .nav-item.active::after {
-  background: var(--ink);
+  transform: scaleX(1);
 }
 .nav-item:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1314,6 +1333,12 @@ function dismissResume(): void {
 .engine-state[data-tone="danger"] .engine-dot {
   background: var(--color-danger);
 }
+.engine-state[data-tone="warn"] {
+  color: var(--color-warning);
+}
+.engine-state[data-tone="warn"] .engine-dot {
+  background: var(--color-warning);
+}
 
 .icon-btn {
   display: inline-grid;
@@ -1327,11 +1352,15 @@ function dismissResume(): void {
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    color var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
 }
 .icon-btn:hover {
   background: var(--paper-2);
   color: var(--ink);
+}
+.icon-btn:active {
+  transform: scale(0.94);
 }
 .icon-btn:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1647,22 +1676,6 @@ function dismissResume(): void {
 }
 .hero-console-hint {
   color: var(--color-muted);
-}
-.hero-copy {
-  animation: rise-in var(--dur-slow) var(--ease-enter) both;
-}
-.hero-visual {
-  animation: rise-in var(--dur-slow) var(--ease-enter) 80ms both;
-}
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 .hero-console-arrow {
   color: var(--discrepancia);
@@ -2151,7 +2164,7 @@ function dismissResume(): void {
   border-color: var(--pattern-color);
 }
 .pattern-card.completed {
-  border-color: rgba(61, 220, 151, 0.28);
+  border-color: var(--color-success-border);
 }
 .pattern-card-glow {
   display: none;
@@ -2384,6 +2397,21 @@ function dismissResume(): void {
 .workspace-body {
   min-width: 0;
 }
+.stage-swap-enter-active {
+  transition:
+    opacity var(--dur-base) var(--ease-enter),
+    transform var(--dur-base) var(--ease-enter);
+}
+.stage-swap-leave-active {
+  transition: none;
+}
+.stage-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.stage-swap-leave-to {
+  opacity: 0;
+}
 .stage-shell {
   display: grid;
   gap: var(--space-5);
@@ -2421,7 +2449,7 @@ function dismissResume(): void {
   background: var(--color-brand);
 }
 .prediction-guide-card {
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--paper-2);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   padding: var(--space-4);
@@ -2446,8 +2474,8 @@ function dismissResume(): void {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--color-success);
-  background: rgba(61, 220, 151, 0.08);
-  border: 1px solid rgba(61, 220, 151, 0.2);
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
 }

@@ -1,5 +1,8 @@
 # 12. Impacto Social, Ecológico, Tecnológico y Sustentable — TRAZA 0.9.1
 
+> **Vigencia:** «197 pruebas» y «0 vulnerabilidades» son del 2026-11-20. Ver
+> [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 ## 12.1 Impacto social
 
 ### Población beneficiaria directa

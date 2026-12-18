@@ -24,6 +24,17 @@ export function describeError(cause: unknown): string {
   return "Ocurrió un problema inesperado. Recarga la página e inténtalo otra vez.";
 }
 
+const PROGRAM_MESSAGE_TRANSLATIONS: ReadonlyArray<[RegExp, string]> = [
+  [/\bdivision by zero\b/gi, "Python no permite dividir entre cero"],
+];
+
+function translateProgramMessage(message: string): string {
+  return PROGRAM_MESSAGE_TRANSLATIONS.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    message,
+  );
+}
+
 /** Error producido por el propio programa Python (p. ej. ZeroDivisionError). */
 export function describeProgramError(
   message: string,
@@ -31,7 +42,9 @@ export function describeProgramError(
   line?: number,
 ): string {
   const lineText = line === undefined ? "" : ` (línea ${line})`;
-  if (message) return `${message.replace(/[.!?]+$/, "")}${lineText}.`;
+  if (message) {
+    return `${translateProgramMessage(message).replace(/[.!?]+$/, "")}${lineText}.`;
+  }
   switch (kind) {
     case "syntax":
       return `Hay un error de sintaxis${lineText}.`;

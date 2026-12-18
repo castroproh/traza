@@ -51,7 +51,7 @@
 - `docs/auditoria/VALIDACION_AUDITORIA_TRAZA_43c8520.md` (nuevo, 98 líneas).
 - `docs/auditoria/EVIDENCIA_VISUAL_ETAPA2.md`.
 - `docs/auditoria/INVENTARIO_CODIGO_OBSOLETO.md`.
-- `docs/DISENO_UI.md`, `docs/MOTION.md`, `docs/SEGURIDAD.md`, `docs/ESTADO_DEL_PROYECTO.md`.
+- `docs/diseno/DISENO_UI.md`, `docs/diseno/MOTION.md`, `docs/seguridad/SEGURIDAD.md`, `docs/estado/ESTADO_DEL_PROYECTO.md`.
 - Auditoría externa localizada: `/Users/castrohernandez/Developer/AUDITORIA_FORENSE_INTEGRAL_TRAZA_DESDE_CERO.md`.
 - No se localizó un ZIP de documentación en `traza` ni en `Developer` (máximo 6 niveles). Búsqueda pendiente en `Downloads`, `Desktop` y `Documents` con límite.
 
@@ -139,9 +139,9 @@
 ### Documentación raíz y auditorías internas
 
 - `README.md` está vigente en lo esencial, pero dice **12 micropruebas**; son **26** (7 RANGE, 7 ACUMULADORES, 6 CONDICIONALES, 6 FUNCIONES).
-- `docs/ESTADO_DEL_PROYECTO.md` mezcla 0.8.0 con texto de 0.7.0 y dice 11 E2E; `docs/REVISION_DOCENTE.md` describe 0.7.0, dos patrones y ausencia de Laboratorio libre.
-- `docs/ARQUITECTURA.md` conserva un riesgo obsoleto sobre funciones; `docs/PLAN_PATRONES_0_8.md` se presenta como propuesta no implementada aunque los patrones ya existen.
-- `docs/DISENO_UI.md` afirma contraste AA verificado; el script solo medía 11 pares de tokens. Ahora mide también DOBLE TRAZO, pero sigue sin ser una auditoría de toda la UI.
+- `docs/estado/ESTADO_DEL_PROYECTO.md` mezcla 0.8.0 con texto de 0.7.0 y dice 11 E2E; `docs/pedagogia/REVISION_DOCENTE.md` describe 0.7.0, dos patrones y ausencia de Laboratorio libre.
+- `docs/arquitectura/ARQUITECTURA.md` conserva un riesgo obsoleto sobre funciones; `docs/pedagogia/PLAN_PATRONES_0_8.md` se presenta como propuesta no implementada aunque los patrones ya existen.
+- `docs/diseno/DISENO_UI.md` afirma contraste AA verificado; el script solo medía 11 pares de tokens. Ahora mide también DOBLE TRAZO, pero sigue sin ser una auditoría de toda la UI.
 - La auditoría externa `AUDITORIA_FORENSE_INTEGRAL_TRAZA_DESDE_CERO.md` **no es fuente de verdad**: secciones 2 y 3 vacías, conteo de 73 capturas cuando hay 351, versión/tema/progreso desactualizados y anclaje a `43c8520`.
 - `docs/auditoria/AUDITORIA_INTEGRAL_TRAZA_INFORME.md` también se ancla a `43c8520` y mezcla hallazgos válidos con afirmaciones falsas; debe marcarse como histórica o reejecutarse.
 - No hay ZIP de documentación dentro del repositorio; los 3 ZIP son `python_stdlib.zip` de Pyodide. El ZIP externo `MD TRAZA.zip` es una copia de 65 Markdown, sin imágenes.
@@ -156,11 +156,11 @@ Se aplicaron ya las reparaciones de tokens, alias, hex, `rgba()`, fuentes locale
 
 ### Cambios de estado
 
-- Se creó `docs/ESTADO_ACTUAL.md` como fuente única del estado 0.8.0 del árbol local.
-- `docs/ESTADO_DEL_PROYECTO.md` queda como histórico 0.7.0, con sus cifras y evidencias intactas.
-- `docs/REVISION_DOCENTE.md` queda como instrumento histórico 0.7.0; la revisión externa sigue pendiente.
-- `docs/PLAN_PATRONES_0_8.md` queda como registro histórico de diseño; CONDICIONALES y FUNCIONES están implementados en 0.8.0.
-- `docs/ARQUITECTURA.md` distingue funciones de nivel superior (implementadas) de recursión, generadores y bucles anidados (fuera de alcance).
+- Se creó `docs/estado/ESTADO_ACTUAL.md` como fuente única del estado 0.8.0 del árbol local.
+- `docs/estado/ESTADO_DEL_PROYECTO.md` queda como histórico 0.7.0, con sus cifras y evidencias intactas.
+- `docs/pedagogia/REVISION_DOCENTE.md` queda como instrumento histórico 0.7.0; la revisión externa sigue pendiente.
+- `docs/pedagogia/PLAN_PATRONES_0_8.md` queda como registro histórico de diseño; CONDICIONALES y FUNCIONES están implementados en 0.8.0.
+- `docs/arquitectura/ARQUITECTURA.md` distingue funciones de nivel superior (implementadas) de recursión, generadores y bucles anidados (fuera de alcance).
 - `README.md` y `docs/README.md` se actualizaron para enlazar el estado actual.
 
 ### Verificación y límites
@@ -189,8 +189,8 @@ Se aplicaron ya las reparaciones de tokens, alias, hex, `rgba()`, fuentes locale
 
 ## 2026-12-08 — G3: archivo histórico
 
-- Se archivaron cuatro grupos con `git mv`: `docs/expediente_0_9/` → `docs/99-archivo/expediente_0_9/`; ocho informes de `docs/auditoria/` → `docs/99-archivo/auditorias/`; `docs/claude/` → `docs/99-archivo/claude_package/`; `PLAN_TRAZA_2_0.md` → `docs/99-archivo/planes/PLAN_TRAZA_2_0.md`.
-- `docs/auditoria/INDEX.md` permanece activo y enlaza a las nuevas ubicaciones. Se creó `docs/99-archivo/README.md` como índice del archivo.
+- Se archivaron cuatro grupos con `git mv`: `docs/expediente_0_9/` → `archive/historical/99-archivo/expediente_0_9/`; ocho informes de `docs/auditoria/` → `archive/historical/99-archivo/auditorias/`; `docs/claude/` → `archive/historical/99-archivo/claude_package/`; `PLAN_TRAZA_2_0.md` → `archive/historical/99-archivo/planes/PLAN_TRAZA_2_0.md`.
+- `docs/auditoria/INDEX.md` permanece activo y enlaza a las nuevas ubicaciones. Se creó `archive/historical/99-archivo/README.md` como índice del archivo.
 - Sin eliminaciones. Los 11 documentos fuente, los 10 archivos de subida y el ZIP conservan sus hashes; solo se ajustaron rutas de enlaces en `ESTADO_HISTORICO.md`. Los movimientos quedan preparados en el índice de Git, sin commit.
 
 ---
@@ -291,3 +291,35 @@ Los logs viven en `/tmp` y no están versionados.
 2. Actualizar el índice staged y ejecutar la compuerta final (`npm run build`, `CI=1 PW_PORT=4181 npm run test:e2e:main`; Vitest si se autoriza).
 3. Guardar logs en una ruta persistente, hacer commit/push solo con autorización y verificar un clon limpio.
 4. Empaquetar la evidencia sin duplicados y ensayar la presentación.
+
+---
+
+## Fase 2 — seguridad, claridad y verificación (2026-12-13)
+
+- **G1 parcial:** el Worker no es un sandbox. Se añadieron hook de auditoría, builtins reducidos,
+  bloqueo de importaciones, helper de condiciones sin `sys` y CSP de producción. El propietario
+  eligió la opción B (consentimiento informado) para el Laboratorio libre; la publicación a
+  usuarios desconocidos sigue condicionada a aislamiento real (D) o desactivación (C).
+- **G2 y G3 cerrados:** paridad de límites TS/Python; carga diferida de Pyodide; portada sin
+  `/pyodide/`; `LessonPlayer` usa `getLesson`; se corrigió una carrera entre precarga y ejecución.
+- **G4 y G5 cerrados:** `ESTADO_ACTUAL.md`, `README.md`, índice documental y nota de vigencia
+  actualizados; banners de vigencia en el expediente 0.9.1 y enlaces del archivo corregidos.
+- **G6 parcial:** `aria-current` en la traza, pausa y `aria-live` en la introducción, diálogo modal
+  de consentimiento, movimiento reducido y contraste de tokens (27 pares OK en tres temas). No hay
+  axe ni revisión manual con lector de pantalla; no se declara WCAG 2.2 AA.
+- **G7 cerrado:** 34/34 E2E principales, 4/4 de motor y 7/7 de preview, con logs en
+  `docs/evidencias/fase2/`. La suite de persistencia encontró una regresión real al recargar en
+  transferencia; se corrigió y se volvió a ejecutar.
+- **G8 cerrado:** ESLint 10 con configuración gradual; 18 errores existentes corregidos; `npm run
+  lint` limpio.
+- **G9 parcial:** bundle final 387.35 kB JS (115.79 kB gzip), CSS 206.36 kB (31.86 kB gzip),
+  Worker 82.64 kB; sin medición de campo ni Lighthouse.
+- **G10 cerrado:** inventario en `docs/arquitectura/MODULOS_SIN_IMPORTADORES.md`; no se eliminó ningún módulo.
+  `PatternGlyph.vue` se conserva y su animación respeta `prefers-reduced-motion`.
+- **G11 cerrado con límites:** typecheck, lint, Vitest, build, las tres suites E2E y `npm audit`
+  ejecutados. `SHA256SUMS.txt` es anterior al cierre: 789 OK y 53 fallos que coinciden con los 53
+  archivos modificados; no hay fallos inesperados. El informe completo está en
+  `docs/evidencias/fase2/INFORME_FASE2.md`.
+
+No se hizo commit, push, staging, reset, restore, checkout, stash ni `git clean`. El árbol sigue
+sin consolidar y no se declara listo para publicación pública.

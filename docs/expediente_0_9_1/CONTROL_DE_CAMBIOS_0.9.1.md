@@ -1,5 +1,8 @@
 # Control de Cambios — TRAZA 0.9.0 → 0.9.1
 
+> **Vigencia:** este control describe el corte del 2026-11-20. Sus cifras 197/17 y sus estados
+> «VERIFICADO» no validan el árbol de la Fase 2. Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 **Versión**: 0.9.1-consolidada
 **Fecha**: 2026-11-20
 **Expediente anterior**: `docs/expediente_0_9/` (preservado sin modificaciones)

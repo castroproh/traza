@@ -1,5 +1,8 @@
 # 8. Descripción del Desarrollo e Implementación del Prototipo — TRAZA 0.9.1
 
+> **Vigencia:** las cifras de pruebas de este documento son del 2026-11-20. Ver
+> [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md) para el estado actual.
+
 ## 8.1 Arquitectura tecnológica
 
 | Capa | Tecnología | Versión | Papel en TRAZA |
@@ -66,7 +69,7 @@ def run_traced(code: str, exercise_id: str) -> str:  # retorna JSON string
 | `iteration` | Contador de iteración del bucle actual (reinicia por bucle) |
 | `depth` | Profundidad de llamada (0 = nivel superior) |
 
-### Límites de seguridad y recursos (ver `docs/SEGURIDAD.md`)
+### Límites de seguridad y recursos (ver `docs/seguridad/SEGURIDAD.md`)
 
 - **Límite de eventos**: 2000 → `TraceLimitError` (evita bucles infinitos que sí emiten eventos).
 - **Timeout cliente**: 15 s → `Worker.terminate()` (detiene bucles que no emiten eventos).

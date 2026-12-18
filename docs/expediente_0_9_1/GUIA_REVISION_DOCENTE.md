@@ -1,6 +1,6 @@
 # Guía de Revisión Docente — TRAZA 0.9.1 (4 Patrones)
 
-**Versión**: 0.9.1-borrador (actualizada desde `docs/REVISION_DOCENTE.md` 0.7.0)
+**Versión**: 0.9.1-borrador (actualizada desde `docs/pedagogia/REVISION_DOCENTE.md` 0.7.0)
 **Fecha**: 2026-11-20
 **Estado**: Para distribución a revisores. **No constituye revisión completada hasta firmas reales.**
 

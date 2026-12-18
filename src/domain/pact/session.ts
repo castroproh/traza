@@ -19,16 +19,18 @@ import { selectMicrotest, type SelectionResult } from "../diagnosis/selection";
 import type { ExecutionResult } from "../types";
 import { analyzeResult, freezePrediction, transferEvidence, validatePrediction } from "./analysis";
 import { mainExerciseFor, pactExerciseById, transferExerciseFor } from "./exercises";
-import { PACT_INSTRUMENT_VERSION, PACT_SCHEMA_VERSION, PactTransitionError } from "./types";
-import type {
-  ContrastAnswer,
-  ContrastState,
-  PactAnalysis,
-  PactPrediction,
-  PactSession,
-  PactStage,
-  PredictionInput,
-  TransferState,
+import {
+  PACT_INSTRUMENT_VERSION,
+  PACT_SCHEMA_VERSION,
+  PactTransitionError,
+  type ContrastAnswer,
+  type ContrastState,
+  type PactAnalysis,
+  type PactPrediction,
+  type PactSession,
+  type PactStage,
+  type PredictionInput,
+  type TransferState,
 } from "./types";
 
 const STORAGE_KEY = "traza:pact-session";

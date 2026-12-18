@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import LessonStep from "../../src/components/lesson/LessonStep.vue";
+import LessonStep from "../../src/components/lessons/LessonStep.vue";
 import { lesson01 } from "../../src/content/lessons/0.1";
 import type { LessonDefinition } from "../../src/content/lessons";
 import type { ExecutionResult, TraceSnapshot } from "../../src/domain/types";
@@ -382,7 +382,7 @@ describe("Integración LessonStep con VariableMemoryView (Fase 2)", () => {
       checkPassed: false,
     });
 
-    // Debe mostrar edad pero NO la sección de trayectoria porque showHistory es false
+    // Debe mostrar la edad, pero no el historial cuando `showHistory` es false.
     expect(html).toContain("var-card-edad");
     expect(html).not.toContain("Trayectoria:");
   });

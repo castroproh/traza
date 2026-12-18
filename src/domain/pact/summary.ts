@@ -15,8 +15,14 @@ import {
 import { getMicrotest } from "../diagnosis/microtests";
 import { getExercise } from "../exercises";
 import { pactExerciseById } from "./exercises";
-import { PACT_INSTRUMENT_VERSION, PACT_SCHEMA_VERSION } from "./types";
-import type { PactAnalysis, PactPrediction, PactSession, PactStage } from "./types";
+import {
+  PACT_INSTRUMENT_VERSION,
+  PACT_SCHEMA_VERSION,
+  type PactAnalysis,
+  type PactPrediction,
+  type PactSession,
+  type PactStage,
+} from "./types";
 
 export interface SummaryHypothesis {
   id: string;

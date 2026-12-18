@@ -1,5 +1,8 @@
 # 3. Justificación — TRAZA 0.9.1
 
+> **Vigencia:** las cifras técnicas y de dependencias de este documento son del 2026-11-20.
+> Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 ## Dimensión educativa
 
 **El diagnóstico formativo oportuno reduce la brecha entre ejecutar código y comprenderlo.** En bachillerato tecnológico, la programación es materia troncal y requisito para especialidades (Programación, Desarrollo de Software, Análisis de Datos). Los estudiantes que no consolidan el razonamiento algorítmico básico (bucles, condicionales, funciones) arrastran deficiencias a semestres posteriores, incrementando reprobación y deserción.

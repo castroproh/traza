@@ -1,5 +1,8 @@
 # 15. Conclusiones Provisionales — TRAZA 0.9.1
 
+> **Vigencia:** las cifras técnicas citadas son del 2026-11-20. Ver
+> [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md) antes de reutilizarlas.
+
 > **Estado**: Basadas exclusivamente en el estado actual del proyecto (0.8.0 + expediente 0.9.1 consolidado). **No son conclusiones finales**; se actualizarán tras revisión docente y piloto real.
 
 ---

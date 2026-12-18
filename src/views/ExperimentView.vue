@@ -2,27 +2,33 @@
 import { ref, computed, shallowRef, onBeforeUnmount } from "vue";
 import { useTraceEngine } from "../composables/useTraceEngine";
 import { getExercise, isExerciseId, type ExerciseId } from "../domain/exercises";
-import PythonEditor from "../components/PythonEditor.vue";
-import ConsoleView from "../components/core/ConsoleView.vue";
-import ExecutionControls from "../components/core/ExecutionControls.vue";
-import VariableMemoryView from "../components/core/VariableMemoryView.vue";
+import PythonEditor from "../components/editor/PythonEditor.vue";
+import ConsoleView from "../components/console/ConsoleView.vue";
+import ExecutionControls from "../components/trace/ExecutionControls.vue";
+import VariableMemoryView from "../components/trace/VariableMemoryView.vue";
 import type { TraceSnapshot } from "../domain/types";
-import { copy } from "../ui/copy.es";
+import { copy } from "../content/interface/copy.es";
 import type { SourceRunReceipt } from "../engine/messages";
 import { describeProgramError } from "../engine/errors";
+import { grantLabConsent, hasLabConsent } from "../domain/labConsent";
+import LabConsentDialog from "../components/layout/LabConsentDialog.vue";
 import type { DiagnosisPatternId } from "../domain/diagnosis/hypotheses";
 
 const emit = defineEmits<{ (event: "start-pact", patternId: DiagnosisPatternId): void }>();
 
-const engine = useTraceEngine();
+// El laboratorio es el primer lugar donde se necesita Python: precargarlo al
+// entrar evita que la portada descargue el runtime sin usarlo.
+const engine = useTraceEngine({ eager: true });
 
 const code = ref(`print("Hola mundo")`);
-const status = ref<"idle" | "running" | "success" | "error">("idle");
+const status = ref<"idle" | "running" | "success" | "error" | "cancelled">("idle");
 const activeLine = ref(0);
 const currentStep = ref(0);
 const error = ref<string | null>(null);
 const codeVersion = ref(1);
 const activityId = "experiment:workspace";
+const consentOpen = ref(false);
+const labConsentGranted = ref(hasLabConsent());
 const execution = shallowRef<SourceRunReceipt | null>(null);
 const history = shallowRef<Array<{ execution: SourceRunReceipt; timestamp: number }>>([]);
 const output = computed(() => execution.value?.result.output ?? "");
@@ -98,6 +104,7 @@ const eventLabel = computed(() => {
 const stateLabel = computed(() => {
   if (status.value === "running") return "Ejecutando";
   if (status.value === "success") return "Ejecución completada";
+  if (status.value === "cancelled") return "Ejecución cancelada";
   if (status.value === "error") return "Con error";
   return "Sin ejecutar";
 });
@@ -106,6 +113,7 @@ const stateTone = computed(() => {
   if (status.value === "running") return "live";
   if (status.value === "success") return "ok";
   if (status.value === "error") return "danger";
+  if (status.value === "cancelled") return "warn";
   return "idle";
 });
 
@@ -149,7 +157,11 @@ function handleSpeedChange(nextSpeed: number): void {
   if (isPlaying.value) beginPlayback();
 }
 
-onBeforeUnmount(pausePlayback);
+onBeforeUnmount(() => {
+  pausePlayback();
+  // No dejamos una ejecución de esta vista usando el Worker después de navegar.
+  if (status.value === "running") engine.cancel();
+});
 
 function invalidateExecution(): void {
   pausePlayback();
@@ -182,6 +194,11 @@ async function runCode(): Promise<void> {
   try {
     const receipt = await engine.runSource({ activityId, codeVersion: version, source });
     if (!receipt) {
+      if (engine.status.value === "cancelled") {
+        status.value = "cancelled";
+        error.value = engine.errorMessage.value;
+        return;
+      }
       status.value = "error";
       error.value = engine.errorMessage.value ?? "No se pudo ejecutar el programa.";
       return;
@@ -208,9 +225,30 @@ async function runCode(): Promise<void> {
     history.value.unshift({ execution: receipt, timestamp: Date.now() });
     if (history.value.length > 20) history.value.pop();
   } catch (cause) {
+    if (engine.status.value === "cancelled") {
+      status.value = "cancelled";
+      error.value = engine.errorMessage.value;
+      return;
+    }
     error.value = cause instanceof Error ? cause.message : "Error al ejecutar el programa.";
     status.value = "error";
   }
+}
+
+function requestRun(): void {
+  if (status.value === "running" || !code.value.trim()) return;
+  if (!labConsentGranted.value) {
+    consentOpen.value = true;
+    return;
+  }
+  void runCode();
+}
+
+function acceptLabConsent(): void {
+  grantLabConsent();
+  labConsentGranted.value = true;
+  consentOpen.value = false;
+  void runCode();
 }
 
 function loadExercise(id: string): void {
@@ -258,13 +296,13 @@ function useHistoryItem(item: (typeof history.value)[number]): void {
   codeVersion.value += 1;
   selectedExercise.value = null;
   invalidateExecution();
-  void runCode();
+  requestRun();
 }
 
 function cancelExecution(): void {
   pausePlayback();
   engine.cancel();
-  status.value = "error";
+  status.value = "cancelled";
   error.value = engine.errorMessage.value;
 }
 </script>
@@ -327,7 +365,8 @@ function cancelExecution(): void {
               class="btn btn-primary lab-run"
               :class="{ running: status === 'running' }"
               :disabled="status === 'running' || !code.trim()"
-              @click="runCode"
+              :aria-busy="status === 'running'"
+              @click="requestRun"
             >
               <span v-if="status === 'running'" class="btn-spinner" aria-hidden="true"></span>
               <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -345,7 +384,7 @@ function cancelExecution(): void {
           :active-line="activeLine"
           :disabled="status === 'running'"
           @update:model-value="handleCodeChange"
-          @run="runCode"
+          @run="requestRun"
         />
 
         <div v-if="status === 'running'" class="lab-running" role="status">
@@ -457,7 +496,7 @@ function cancelExecution(): void {
           @click="useHistoryItem(item)"
         >
           <code>{{ item.execution.source.split('\n')[0] }}{{ item.execution.source.includes('\n') ? '…' : '' }}</code>
-          <span class="history-time">{{ new Date(item.timestamp).toLocaleTimeString() }}</span>
+          <span class="history-time">{{ new Date(item.timestamp).toLocaleTimeString("es-MX") }}</span>
         </button>
         <button type="button" class="btn btn-ghost btn-sm" @click="clearHistory">Limpiar historial</button>
       </div>
@@ -488,6 +527,12 @@ function cancelExecution(): void {
         </article>
       </div>
     </details>
+
+    <LabConsentDialog
+      :open="consentOpen"
+      @accept="acceptLabConsent"
+      @cancel="consentOpen = false"
+    />
   </div>
 </template>
 
@@ -684,6 +729,10 @@ function cancelExecution(): void {
   color: var(--divergencia);
 }
 
+.lab-state[data-tone="warn"] {
+  color: var(--color-warning);
+}
+
 .lab-run {
   min-height: 44px;
   white-space: nowrap;
@@ -701,13 +750,7 @@ function cancelExecution(): void {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  animation: spin var(--dur-spin) var(--ease-linear) infinite;
 }
 
 .lab-sheet > :deep(.python-editor) {
@@ -1033,6 +1076,12 @@ function cancelExecution(): void {
   }
   .lab-run-hint {
     display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .lab-sheet > :deep(.python-editor) {
+    padding: var(--sp-2);
   }
 }
 </style>

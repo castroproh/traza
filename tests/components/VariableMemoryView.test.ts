@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import VariableMemoryView from "../../src/components/core/VariableMemoryView.vue";
+import VariableMemoryView from "../../src/components/trace/VariableMemoryView.vue";
 import { parseEngineJson } from "../../src/domain/parseTrace";
 import functionsAndConditionsFixture from "../fixtures/demo-functions-cond.cpython.json";
 
@@ -354,7 +354,7 @@ describe("VariableMemoryView.vue", () => {
     expect(html).toContain("{&#39;k&#39;: &#39;v&#39;}");
   });
 
-  // 10. Eventos call y return
+  // 10. Eventos `call` y `return` del motor.
   it("10. maneja adecuadamente los eventos call y return sin perder el estado", async () => {
     // Evento call (inicio)
     const callHtml = await renderToString(
@@ -362,7 +362,7 @@ describe("VariableMemoryView.vue", () => {
     );
     expect(callHtml).toContain("El programa está iniciando. La memoria está vacía.");
 
-    // Evento return (final)
+    // `return` conserva el valor final observado.
     const returnHtml = await renderToString(
       h(VariableMemoryView, { snapshots: traceEdad, currentStep: 4 }),
     );

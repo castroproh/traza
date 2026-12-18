@@ -1,5 +1,8 @@
 # 6. Tipo de Investigación y Metodología — TRAZA 0.9.1
 
+> **Vigencia:** «197 unitarias + 17 E2E + 0 vulns» es el corte del 2026-11-20; no describe la
+> Fase 2. Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 ## Enfoque general: Investigación tecnológica con componente educativo exploratorio
 
 TRAZA 0.9.1 se clasifica como **investigación tecnológica aplicada** (desarrollo de prototipo funcional) con **componente de investigación educativa exploratorio** (diseño de validación pedagógica y protocolo piloto). No es una investigación experimental concluida ni un estudio de efectividad educativa.

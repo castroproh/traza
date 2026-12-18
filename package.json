@@ -14,22 +14,31 @@
     "build": "npm run prepare:pyodide && vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
+    "lint": "eslint .",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage.enabled --coverage.reporter=text --coverage.reporter=html",
     "test:e2e": "npm run test:e2e:main",
     "test:e2e:main": "playwright test --config=playwright.config.ts",
     "test:e2e:engine": "playwright test --config=playwright.engine.config.ts",
     "test:e2e:preview": "npm run build && playwright test --config=playwright.preview.config.ts",
-    "test:e2e:all": "npm run test:e2e:main && npm run test:e2e:engine && npm run test:e2e:preview"
+    "test:e2e:all": "npm run test:e2e:main && npm run test:e2e:engine && npm run test:e2e:preview",
+    "checksums:write": "node scripts/checksums.mjs",
+    "checksums:verify": "node scripts/checksums.mjs --check"
   },
   "dependencies": {
     "pyodide": "0.27.2",
     "vue": "3.5.45"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.5",
     "@vitejs/plugin-vue": "5.2.1",
+    "@vitest/coverage-v8": "5.1.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-vue": "^10.13.0",
     "typescript": "5.6.3",
+    "typescript-eslint": "^8.75.0",
     "vite": "6.4.6",
     "vitest": "5.1.1",
     "vue-tsc": "3.3.14"

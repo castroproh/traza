@@ -14,9 +14,8 @@
  */
 
 import { HYPOTHESES, PATTERNS } from "./hypotheses";
-import { MICROTESTS } from "./microtests";
+import { MICROTESTS, type DiagnosticMicrotest } from "./microtests";
 import { matrixForPattern } from "./discrimination";
-import type { DiagnosticMicrotest } from "./microtests";
 
 export type ValidationIssueType =
   | "unknown-hypothesis"

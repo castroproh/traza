@@ -1,5 +1,8 @@
 # Solicitud de Documentación Oficial DGETI 2027
 
+> **Vigencia:** las cifras «197 pruebas / 17 E2E / 0 vulnerabilidades» son del 2026-11-20.
+> Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md) antes de enviar este modelo.
+
 **Proyecto**: TRAZA — Laboratorio de diagnóstico contrastivo del razonamiento algorítmico
 **Versión**: 0.9.1
 **Fecha**: 2026-11-20

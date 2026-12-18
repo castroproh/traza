@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import VariableMemoryView from "../../src/components/core/VariableMemoryView.vue";
+import VariableMemoryView from "../../src/components/trace/VariableMemoryView.vue";
 import { parseEngineJson } from "../../src/domain/parseTrace";
 
 // Traza mínima con una variable que nace en la línea 1 y otra en la línea 2.

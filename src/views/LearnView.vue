@@ -2,8 +2,8 @@
 import { ref, computed } from "vue";
 import { getAllLessons, registerLesson } from "../content/lessons";
 import { lesson01 } from "../content/lessons/0.1";
-import LessonPlayer from "../components/lesson/LessonPlayer.vue";
-import { plural } from "../ui/copy.es";
+import LessonPlayer from "../components/lessons/LessonPlayer.vue";
+import { plural } from "../content/interface/copy.es";
 
 // Register lessons
 registerLesson(lesson01);

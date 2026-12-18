@@ -494,7 +494,7 @@ async function captureStaticScreens(page, viewport, mobile) {
   await auditPage(page, `${viewport.name} progreso`);
 }
 
-async function captureTheme(theme, presentation, name, viewports) {
+async function captureTheme(theme, presentation, name, _viewports) {
   log(`\nEstado ${name}`);
   const browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({

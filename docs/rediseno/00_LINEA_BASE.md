@@ -166,9 +166,9 @@ entrega con activos visuales. No aporta capturas ni evidencia nueva.
 
 ### 4.3 Documentos de referencia leídos
 
-- `README.md`, `docs/ARQUITECTURA.md`, `docs/ESTADO_DEL_PROYECTO.md`.
-- `docs/SEGURIDAD.md`, `docs/DISENO_UI.md`, `docs/MOTION.md`.
-- `docs/REVISION_DOCENTE.md`.
+- `README.md`, `docs/arquitectura/ARQUITECTURA.md`, `docs/estado/ESTADO_DEL_PROYECTO.md`.
+- `docs/seguridad/SEGURIDAD.md`, `docs/diseno/DISENO_UI.md`, `docs/diseno/MOTION.md`.
+- `docs/pedagogia/REVISION_DOCENTE.md`.
 - Los cinco informes nuevos de `docs/auditoria/`.
 - La auditoría externa
   `/Users/castrohernandez/Developer/AUDITORIA_FORENSE_INTEGRAL_TRAZA_DESDE_CERO.md`.
@@ -179,11 +179,11 @@ entrega con activos visuales. No aporta capturas ni evidencia nueva.
 | Documento | Dice | Realidad observada |
 |---|---|---|
 | `README.md` | 0.8.0 | `package.json` 0.8.0; expediente 0.9.1 |
-| `docs/ARQUITECTURA.md` | 0.8.0 | Coherente con el código, no con el expediente |
-| `docs/ESTADO_DEL_PROYECTO.md` | Título 0.8.0, cuerpo describe 0.7.0 | Mezcla dos versiones |
+| `docs/arquitectura/ARQUITECTURA.md` | 0.8.0 | Coherente con el código, no con el expediente |
+| `docs/estado/ESTADO_DEL_PROYECTO.md` | Título 0.8.0, cuerpo describe 0.7.0 | Mezcla dos versiones |
 | `docs/expediente_0_9/` | 0.9.0 | 22 archivos; versión anterior |
 | `docs/expediente_0_9_1/` | 0.9.1 | 28 archivos; añade documentos y cambia la matriz de cumplimiento |
-| `docs/PLAN_PATRONES_0_8.md` | “Propuesta, no implementada” | El código sí contiene PACT y patrones; el plan quedó desactualizado |
+| `docs/pedagogia/PLAN_PATRONES_0_8.md` | “Propuesta, no implementada” | El código sí contiene PACT y patrones; el plan quedó desactualizado |
 | Auditoría externa | “73 md”, “73 capturas”, “no hay ZIP” | 71 md, 351 PNG, ZIP de 302 KB con 65 md |
 
 **No se encontró una convocatoria oficial de CNPyPE 2027 en el repositorio ni

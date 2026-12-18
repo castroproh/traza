@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { h } from "vue";
 import { renderToString } from "vue/server-renderer";
-import ExecutionControls from "../../src/components/core/ExecutionControls.vue";
+import ExecutionControls from "../../src/components/trace/ExecutionControls.vue";
 
 const props = {
   totalSteps: 5,
@@ -59,7 +59,7 @@ describe("ExecutionControls · contratos actuales", () => {
 
   it("no anuncia atajos que no implementa y silencia el contador al reproducir", async () => {
     const source = readFileSync(
-      new URL("../../src/components/core/ExecutionControls.vue", import.meta.url),
+      new URL("../../src/components/trace/ExecutionControls.vue", import.meta.url),
       "utf8",
     );
     expect(source).not.toContain("aria-keyshortcuts");

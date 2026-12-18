@@ -1,5 +1,8 @@
 # 14. Análisis de Resultados — TRAZA 0.9.1
 
+> **Vigencia:** los resultados de 197 Vitest / 17 E2E son del 2026-11-20 y no cubren la Fase 2.
+> Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md) y el informe final de Fase 2.
+
 > **Clasificación honesta**: Tres clases de resultados, separadas sin mezcla.
 
 ---

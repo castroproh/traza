@@ -1,5 +1,8 @@
 # 1. Introducción — TRAZA 0.9.1
 
+> **Vigencia:** las cifras técnicas de este documento son del 2026-11-20. Ver
+> [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md) para la corrección de cifras y estados.
+
 ## Qué es TRAZA
 
 **TRAZA** (Laboratorio de diagnóstico contrastivo del razonamiento algorítmico) es una aplicación web educativa que permite a estudiantes principiantes de programación ejecutar código Python real en el navegador, predecir su comportamiento, contrastar su predicción con la ejecución real y recibir retroalimentación diagnóstica basada en evidencias observables —no en calificaciones—.

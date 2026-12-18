@@ -1,5 +1,9 @@
 # Matriz de Cumplimiento DGETI — TRAZA 0.9.1
 
+> **Vigencia:** corte histórico del 2026-11-20. No citar 197/17 ni los estados «VERIFICADO» como
+> validación del árbol actual. Esta matriz es el registro interno de los requisitos declarados; no
+> sustituye una rúbrica oficial DGETI. Ver [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 Versión: 0.9.1-consolidada
 Fecha: 2026-11-20
 Proyecto: TRAZA — Laboratorio de diagnóstico contrastivo del razonamiento algorítmico

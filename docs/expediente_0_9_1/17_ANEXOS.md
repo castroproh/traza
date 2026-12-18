@@ -1,5 +1,8 @@
 # 17. Anexos e Inventario de Materiales — TRAZA 0.9.1
 
+> **Vigencia:** las cifras de pruebas de este anexo son del 2026-11-20. Ver
+> [`NOTA_DE_VIGENCIA_FASE2.md`](NOTA_DE_VIGENCIA_FASE2.md).
+
 ## 17.1 Inventario de materiales requeridos para entrega DGETI
 
 | # | Material | Estado | Formato | Responsable | Observaciones |
@@ -73,9 +76,9 @@
 
 | Diagrama | Fuente sugerida | Archivo destino |
 |----------|-----------------|-----------------|
-| Arquitectura en capas | `docs/ARQUITECTURA.md` (tabla capas) | `anexos/diagramas/arquitectura.svg` |
+| Arquitectura en capas | `docs/arquitectura/ARQUITECTURA.md` (tabla capas) | `anexos/diagramas/arquitectura.svg` |
 | Flujo PACT (estados + guardas) | `src/domain/pact/session.ts` | `anexos/diagramas/ciclo_pact.svg` |
-| Flujo mensajes Worker ↔ Python | `docs/ARQUITECTURA.md` (protocolo) | `anexos/diagramas/worker_messages.svg` |
+| Flujo mensajes Worker ↔ Python | `docs/arquitectura/ARQUITECTURA.md` (protocolo) | `anexos/diagramas/worker_messages.svg` |
 | Trazador `sys.settrace()` | `src/python/tracer.py` | `anexos/diagramas/tracer_flow.svg` |
 | Selección adaptativa (árbol decisiones) | `src/domain/diagnosis/selection.ts` | `anexos/diagramas/selector_logic.svg` |
 | Reglas de evidencia (flujo decisiones) | `src/domain/diagnosis/evidence.ts` | `anexos/diagramas/evidence_rules.svg` |

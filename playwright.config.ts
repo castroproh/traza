@@ -28,7 +28,7 @@ const port = resolvePort();
 const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
-  testDir: "./e2e",
+  testDir: "./e2e/app",
   testIgnore: ["**/mobile-test.spec.ts"],
   timeout: 180_000,
   expect: { timeout: 30_000 },

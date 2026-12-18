@@ -36,6 +36,7 @@ Pyodide/Worker no es un sandbox de seguridad para ejecutar código hostil
 """
 
 import ast
+import builtins
 import io
 import json
 import math
@@ -54,8 +55,75 @@ MAX_DEPTH = 3
 MAX_ITEMS = 50
 SAFE_INT = 2**53 - 1
 
-# Solo lo imprescindible para los ejercicios controlados.
-SAFE_BUILTINS = {"print": print, "range": range}
+# Solo lo imprescindible para los ejercicios controlados. `print` se sustituye
+# por un envoltorio sin acceso al módulo `builtins`; `range` no expone módulos.
+SAFE_BUILTINS = {"range": range}
+
+
+def _kib(bytes_value):
+    return "%d KiB" % (bytes_value // 1024)
+
+
+def _output_limit_message():
+    return "La salida supero el limite de %s" % _kib(MAX_OUTPUT_BYTES)
+
+
+def _source_limit_message():
+    return "El codigo supera el limite de %s" % _kib(MAX_SOURCE_BYTES)
+
+
+# El código del estudiante sigue ejecutándose en el mismo intérprete Python:
+# un Worker no es un sandbox. Este hook bloquea operaciones de alto riesgo
+# mientras corre código de usuario y deja pasar el arranque interno del motor.
+_USER_CODE_ACTIVE = [False]
+_BLOCKED_AUDIT_EVENTS = frozenset(
+    {
+        "import",
+        "open",
+        "os.chdir",
+        "os.chmod",
+        "os.chown",
+        "os.exec",
+        "os.fork",
+        "os.link",
+        "os.listdir",
+        "os.mkdir",
+        "os.posix_spawn",
+        "os.putenv",
+        "os.remove",
+        "os.rename",
+        "os.rmdir",
+        "os.scandir",
+        "os.spawn",
+        "os.startfile",
+        "os.system",
+        "os.truncate",
+        "os.unsetenv",
+        "os.utime",
+        "subprocess.Popen",
+        "sys.addaudithook",
+    }
+)
+_BLOCKED_AUDIT_PREFIXES = ("socket.", "ctypes.")
+
+
+def _audit_user_code(event, args):
+    """Rechaza capacidades peligrosas mientras se ejecuta código del estudiante."""
+    if not _USER_CODE_ACTIVE[0]:
+        return
+    if event in _BLOCKED_AUDIT_EVENTS or event.startswith(_BLOCKED_AUDIT_PREFIXES):
+        raise PermissionError(
+            "Operacion no permitida durante la ejecucion del estudiante."
+        )
+
+
+def _deny_import(*_args, **_kwargs):
+    raise PermissionError(
+        "La importacion de modulos no esta permitida durante la ejecucion del estudiante."
+    )
+
+
+sys.addaudithook(_audit_user_code)
 
 
 class TraceLimitError(Exception):
@@ -66,23 +134,52 @@ class OutputLimitError(Exception):
     """La salida del programa supero el limite de bytes permitido."""
 
 
-class LimitedStringIO(io.StringIO):
-    """Búfer de stdout con límite aplicado antes de almacenar cada escritura."""
+# La clase del búfer se crea en un namespace restringido para que sus métodos
+# no expongan el diccionario global del motor (que contiene `sys`).
+_OUTPUT_NAMESPACE = {
+    "__builtins__": {"__build_class__": __build_class__, "super": super},
+    "__name__": "traza_limits",
+    "io": io,
+    "OutputLimitError": OutputLimitError,
+}
+exec(
+    "class LimitedStringIO(io.StringIO):\n"
+    "    def __init__(self, max_bytes):\n"
+    "        super().__init__()\n"
+    "        self.max_bytes = max_bytes\n"
+    "        self.written_bytes = 0\n"
+    "    def write(self, text):\n"
+    "        remaining = self.max_bytes - self.written_bytes\n"
+    "        encoded = text.encode('utf-8').__len__()\n"
+    "        if text.__len__() > remaining or encoded > remaining:\n"
+    "            raise OutputLimitError(\n"
+    "                'La salida supero el limite de %d KiB' % (self.max_bytes // 1024)\n"
+    "            )\n"
+    "        self.written_bytes += encoded\n"
+    "        return super().write(text)\n",
+    _OUTPUT_NAMESPACE,
+)
+LimitedStringIO = _OUTPUT_NAMESPACE["LimitedStringIO"]
+# Ya no se necesitan estas referencias durante la ejecución del estudiante.
+for _unused_name in ("__build_class__", "io"):
+    _OUTPUT_NAMESPACE["__builtins__"].pop(_unused_name, None)
+    _OUTPUT_NAMESPACE.pop(_unused_name, None)
+del _unused_name
 
-    def __init__(self, max_bytes):
-        super().__init__()
-        self.max_bytes = max_bytes
-        self.written_bytes = 0
 
-    def write(self, text):
-        remaining = self.max_bytes - self.written_bytes
-        if len(text) > remaining:
-            raise OutputLimitError("La salida supero el limite de 64 KiB")
-        encoded_bytes = len(text.encode("utf-8"))
-        if encoded_bytes > remaining:
-            raise OutputLimitError("La salida supero el limite de 64 KiB")
-        self.written_bytes += encoded_bytes
-        return super().write(text)
+def make_safe_print(buffer):
+    """Crea un `print` que escribe en el búfer sin exponer `builtins`."""
+    namespace = {
+        "__builtins__": {},
+        "_write": buffer.write,
+        "_str": str,
+    }
+    exec(
+        "def _print(*args, sep=' ', end='\\n'):\n"
+        "    _write(sep.join(_str(arg) for arg in args) + end)\n",
+        namespace,
+    )
+    return namespace["_print"]
 
 
 def normalize(value, depth=0):
@@ -98,7 +195,7 @@ def normalize(value, depth=0):
             return {"unsupported": "float no finito"}
         return value
     if isinstance(value, str):
-        return value if len(value) <= MAX_STR else value[:MAX_STR] + "..."
+        return value if len(value) <= MAX_STR else value[:MAX_STR] + "\u2026"
     if depth >= MAX_DEPTH:
         return {"unsupported": "profundidad maxima"}
     if isinstance(value, (list, tuple)):
@@ -194,14 +291,29 @@ def find_conditionals(tree, source):
     return conditions
 
 
-def make_condition_recorder(tracer):
+# El helper de condiciones se crea en un namespace restringido: su
+# `__globals__` no contiene `sys` ni referencias al motor. El tracer actualiza
+# `frame_id` en cada evento y vacía `records` antes de cerrar cada instrucción.
+_CONDITION_STATE = {"frame_id": 0, "records": []}
+
+
+def make_condition_recorder():
     """Crea el helper que registra el resultado real de una condicion."""
-
-    def __traza_cond__(condition_id, line, expression, value):
-        tracer.record_condition(sys._getframe(1), condition_id, line, expression, value)
-        return value
-
-    return __traza_cond__
+    namespace = {
+        "__builtins__": {},
+        "_state": _CONDITION_STATE,
+    }
+    exec(
+        "def __traza_cond__(condition_id, line, expression, value):\n"
+        "    records = _state['records']\n"
+        "    if records.__len__() < 64:\n"
+        "        records.append(\n"
+        "            (_state['frame_id'], condition_id, line, expression, value)\n"
+        "        )\n"
+        "    return value\n",
+        namespace,
+    )
+    return namespace["__traza_cond__"]
 
 
 class Tracer:
@@ -218,6 +330,7 @@ class Tracer:
         self.started = False
         self.next_call_id = 2
         self.call_count = 0
+        self.frame_stack = []
 
     # --- utilidades -------------------------------------------------
     def _add(self, snap):
@@ -296,8 +409,18 @@ class Tracer:
                 condition["notExecuted"] = "then"
 
     # --- condiciones ------------------------------------------------
-    def record_condition(self, frame, condition_id, line, expression, value):
-        pending = self.pending.get(id(frame))
+    def _drain_conditions(self):
+        """Aplica los registros pendientes a la instruccion que los produjo."""
+        records = _CONDITION_STATE["records"]
+        if not records:
+            return
+        pending_records = records[:]
+        del records[:]
+        for frame_id, condition_id, line, expression, value in pending_records:
+            self.record_condition(frame_id, condition_id, line, expression, value)
+
+    def record_condition(self, frame_id, condition_id, line, expression, value):
+        pending = self.pending.get(frame_id)
         if pending is None:
             return
         meta = self.conditions.get(condition_id)
@@ -319,6 +442,8 @@ class Tracer:
             # Inicio del programa (marco del modulo).
             self.started = True
             self.module_frame = frame
+            self.frame_stack.append(frame)
+            _CONDITION_STATE["frame_id"] = id(frame)
             self.depth[id(frame)] = 0
             self.call_ids[id(frame)] = 1
             self._add(
@@ -353,6 +478,8 @@ class Tracer:
 
         call_id = self.next_call_id
         self.next_call_id += 1
+        self.frame_stack.append(frame)
+        _CONDITION_STATE["frame_id"] = id(frame)
         self.depth[id(frame)] = depth
         self.call_ids[id(frame)] = call_id
         snap = {
@@ -372,6 +499,8 @@ class Tracer:
 
     def local_trace(self, frame, event, arg):
         fid = id(frame)
+        _CONDITION_STATE["frame_id"] = fid
+        self._drain_conditions()
         if event == "line":
             self.raised.discard(fid)
             line = frame.f_lineno
@@ -418,6 +547,10 @@ class Tracer:
             self.depth.pop(fid, None)
             self.call_ids.pop(fid, None)
             self.raised.discard(fid)
+            if self.frame_stack and self.frame_stack[-1] is frame:
+                self.frame_stack.pop()
+            parent = self.frame_stack[-1] if self.frame_stack else None
+            _CONDITION_STATE["frame_id"] = id(parent) if parent is not None else 0
         return self.local_trace
 
 
@@ -441,28 +574,67 @@ def run_traced(source):
     error_line = None
     started = time.perf_counter()
     tracer = None
+    del _CONDITION_STATE["records"][:]
+    _CONDITION_STATE["frame_id"] = 0
     try:
         if len(source.encode("utf-8")) > MAX_SOURCE_BYTES:
-            raise TraceLimitError("El codigo supera el limite de 16 KiB")
+            raise TraceLimitError(_source_limit_message())
         tree = ast.parse(source, FILENAME)
         loops = find_loops(tree)
         conditions = find_conditionals(tree, source)
         code = compile(tree, FILENAME, "exec")
         tracer = Tracer(loops, conditions)
-        namespace = {
-            "__builtins__": dict(SAFE_BUILTINS),
-            "__name__": "__traza__",
-            "__traza_cond__": make_condition_recorder(tracer),
-        }
         buffer = LimitedStringIO(MAX_OUTPUT_BYTES)
+        safe_builtins = dict(SAFE_BUILTINS)
+        safe_builtins["print"] = make_safe_print(buffer)
+        namespace = {
+            "__builtins__": safe_builtins,
+            "__name__": "__traza__",
+            "__traza_cond__": make_condition_recorder(),
+        }
         previous = sys.gettrace()
+        previous_sys_settrace = sys.settrace
+        previous_sys_getframe = sys._getframe
+        previous_builtin_import = builtins.__import__
+        previous_compile = builtins.compile
+        gc_module = sys.modules.get("gc")
+        previous_gc_get_objects = getattr(gc_module, "get_objects", None)
+        importlib_module = sys.modules.get("importlib")
+        previous_import_module = getattr(importlib_module, "import_module", None)
+        bootstrap_module = getattr(importlib_module, "_bootstrap", None)
+        previous_find_and_load = getattr(bootstrap_module, "_find_and_load", None)
+        builtins.__import__ = _deny_import
+        if importlib_module is not None:
+            importlib_module.import_module = _deny_import
+            importlib_module.__import__ = _deny_import
+        if bootstrap_module is not None:
+            bootstrap_module._find_and_load = _deny_import
+        # Estas APIs permitirían quitar el trazado o inspeccionar marcos internos.
+        sys.settrace = _deny_import
+        sys._getframe = _deny_import
+        builtins.compile = _deny_import
+        if gc_module is not None and previous_gc_get_objects is not None:
+            gc_module.get_objects = _deny_import
         try:
             with redirect_stdout(buffer):
-                sys.settrace(tracer.global_trace)
+                previous_sys_settrace(tracer.global_trace)
+                _USER_CODE_ACTIVE[0] = True
                 try:
                     exec(code, namespace)
                 finally:
-                    sys.settrace(previous)
+                    _USER_CODE_ACTIVE[0] = False
+                    builtins.__import__ = previous_builtin_import
+                    if importlib_module is not None:
+                        importlib_module.import_module = previous_import_module
+                        importlib_module.__import__ = previous_builtin_import
+                    if bootstrap_module is not None:
+                        bootstrap_module._find_and_load = previous_find_and_load
+                    sys.settrace = previous_sys_settrace
+                    sys._getframe = previous_sys_getframe
+                    builtins.compile = previous_compile
+                    if gc_module is not None and previous_gc_get_objects is not None:
+                        gc_module.get_objects = previous_gc_get_objects
+                    previous_sys_settrace(previous)
         finally:
             output = buffer.getvalue()
     except SyntaxError as exc:

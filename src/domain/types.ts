@@ -105,4 +105,4 @@ export interface StudentPrediction {
 
 export type Prediction = StudentPrediction;
 
-export type EngineStatus = "idle" | "loading" | "ready" | "running" | "success" | "error";
+export type EngineStatus = "idle" | "loading" | "ready" | "running" | "success" | "error" | "cancelled";

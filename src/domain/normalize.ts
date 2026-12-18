@@ -1,8 +1,9 @@
+import { TRACE_LIMITS } from "./limits";
 import type { TraceValue, VariableState } from "./types";
 
-const MAX_DEPTH = 4;
-const MAX_STRING = 200;
-const MAX_ITEMS = 50;
+const MAX_DEPTH = TRACE_LIMITS.maxValueDepth;
+const MAX_STRING = TRACE_LIMITS.maxStringLength;
+const MAX_ITEMS = TRACE_LIMITS.maxItems;
 
 export function unsupported(reason: string): TraceValue {
   return { unsupported: reason };
@@ -45,7 +46,12 @@ export function normalizeValue(input: unknown, depth = 0): TraceValue {
       break;
   }
   const obj = input as object;
-  if (depth >= MAX_DEPTH) return unsupported("profundidad máxima");
+  if (depth >= MAX_DEPTH) {
+    // El motor Python ya entrega marcadores de límite; se conservan tal cual.
+    return isUnsupported(obj as TraceValue)
+      ? (obj as TraceValue)
+      : unsupported("profundidad máxima");
+  }
   if (Array.isArray(obj)) {
     return obj.slice(0, MAX_ITEMS).map((item) => normalizeValue(item, depth + 1));
   }
