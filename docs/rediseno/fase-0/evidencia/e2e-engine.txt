@@ -1,0 +1,13 @@
+
+> traza@0.8.0 test:e2e:engine
+> playwright test --config=playwright.engine.config.ts
+
+
+Running 4 tests using 1 worker
+
+  ✓  1 e2e/engine/app.spec.ts:4:1 › carga Pyodide local y muestra los pasos reales del ejercicio (1.3s)
+  ✓  2 e2e/engine/app.spec.ts:29:1 › muestra un error de carga y recupera el Worker al reintentar (1.6s)
+  ✓  3 e2e/engine/app.spec.ts:61:1 › interrumpe un Worker ocupado y reutiliza Pyodide después del timeout y un error de programa (2.3s)
+  ✓  4 e2e/engine/worker-timeout.spec.ts:3:1 › Pyodide bloqueado agota el timeout, termina el Worker y se recupera (2.2s)
+
+  4 passed (8.2s)

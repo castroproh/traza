@@ -323,3 +323,44 @@ Los logs viven en `/tmp` y no están versionados.
 
 No se hizo commit, push, staging, reset, restore, checkout, stash ni `git clean`. El árbol sigue
 sin consolidar y no se declara listo para publicación pública.
+
+---
+
+## Fase 0 TRAZA 2.0 — ejecución técnica sobre árbol real (2026-12-18)
+
+- **Punto de partida:** rama `redesign/doble-trazo`, HEAD
+  `8d9c719a7af4076480bcaf4eaf333d19c80f3ede`, `origin` en el mismo commit, Node
+  `v26.8.1`, npm `11.19.0`; línea base Vitest 27 archivos / 274 pruebas.
+- **Contratos v2 aditivos (sin integrar):** `src/domain/trace/v2/` (tipos, parser
+  estricto, proyección conservadora a v1), `src/engine/contracts/` (protocolo Worker
+  v2 y contrato de adaptadores con capacidades reales), y
+  `src/domain/pact/sessionV2Storage.ts` (clave separada `traza:pact-session:v2`,
+  migración explícita, conflicto y descarte). No se modificaron `src/domain/types.ts`,
+  `src/domain/parseTrace.ts`, `src/engine/messages.ts`, el Worker ni la máquina de
+  estados PACT v1.
+- **Prototipo de asistencia (sin integrar):** `src/ai/` con capas A/B/C, apagado por
+  defecto, rechazo de proveedor externo, lista blanca congelada de evidencia
+  (excluye código, textos libres, respuestas, salidas crudas, historial y
+  `sessionId`), validación estricta de salida y fallback determinista a reglas
+  locales. Sin SDK ni red.
+- **Fixtures reales 0.8.0:** capturados desde la UI con Playwright/Chromium y Pyodide
+  real en `tests/fixtures/exports/` (10 archivos: exportes completos de los cuatro
+  patrones y de una variante `RANGE` con evidencia insuficiente y transferencia
+  divergente, más exportes de progreso de las cinco etapas) y cubiertos por
+  `tests/unit/pact/realExports.test.ts` (14 pruebas).
+- **Privacidad y seguridad:** inventario de claves locales, minimización para IA,
+  límites de retención y hallazgos del spike de aislamiento documentados en
+  `docs/rediseno/fase-0/`. El spike con Chromium `159.0.8154.6` encontró que
+  `importScripts` no quedó bloqueado aun con CSP/iframe sandbox, que el Worker normal
+  conserva IndexedDB/Cache Storage y que no hay cuota determinista de memoria; por
+  ello **M3 permanece desactivada** (`ADR-01-AISLAMIENTO.md`).
+- **Verificación local:** typecheck, lint, build, Vitest (**36 archivos / 344
+  pruebas**), E2E principal (46/46), motor (4/4) y preview (7/7) aprobadas; `npm
+  audit` con 0 vulnerabilidades al 2026-12-18. Evidencias en
+  `docs/rediseno/fase-0/evidencia/`. No se ejecutaron cobertura, pentest externo ni
+  auditoría WCAG 2.2 AA.
+- **Estado Git:** sin commit, push, staging, reset ni stash. Todos los artefactos
+  nuevos están sin seguimiento; el único archivo con seguimiento modificado es este
+  `BITACORA.md`. No se declara la Fase 0 integrada ni autorizada para publicación;
+  la integración UI/Worker, adaptadores concretos, proveedor externo y reactivación
+  de M3 quedan pendientes.

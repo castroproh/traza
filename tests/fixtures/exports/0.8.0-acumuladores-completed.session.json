@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 1,
+  "instrumentVersion": "0.8.0",
+  "exportedAt": "2026-12-18T15:45:58.284Z",
+  "session": {
+    "schemaVersion": 1,
+    "instrumentVersion": "0.8.0",
+    "sessionId": "local-ade9f69d-8173-42d0-8003-66f4e04dabf7",
+    "patternId": "ACUMULADORES",
+    "stage": "completed",
+    "mainExerciseId": "suma-1-3",
+    "prediction": {
+      "expectedOutput": "6",
+      "expectedVariables": {
+        "total": 6,
+        "numero": 3
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "explanation": "Se conserva el total: 0+1=1, 1+2=3, 3+3=6.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:45:55.999Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "6",
+      "observedOutput": "6",
+      "variableDiffs": [
+        {
+          "name": "total",
+          "expected": 6,
+          "actual": 6,
+          "matches": true
+        },
+        {
+          "name": "numero",
+          "expected": 3,
+          "actual": 3,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": true,
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3
+      ],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "total": 6,
+        "numero": 3
+      },
+      "durationMs": 3.2,
+      "analyzedAt": "2026-12-18T15:45:56.733Z"
+    },
+    "contrast": {
+      "answers": [
+        {
+          "microtestId": "acc-final-01",
+          "response": "6",
+          "observedOutput": "6",
+          "evaluations": [
+            {
+              "hypothesisId": "H-ACC-01",
+              "patternId": "ACUMULADORES",
+              "microtestId": "acc-final-01",
+              "state": "supports",
+              "observedResponse": "6",
+              "predictedResponses": [
+                "6"
+              ],
+              "reason": "La respuesta observada coincide con una predicción de la hipótesis (6)."
+            },
+            {
+              "hypothesisId": "H-ACC-02",
+              "patternId": "ACUMULADORES",
+              "microtestId": "acc-final-01",
+              "state": "contradicts",
+              "observedResponse": "6",
+              "predictedResponses": [
+                "3"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (6) y la hipótesis predice otra cosa (3)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:45:57.250Z"
+        },
+        {
+          "microtestId": "acc-inicial-01",
+          "response": "16",
+          "observedOutput": "16",
+          "evaluations": [
+            {
+              "hypothesisId": "H-ACC-01",
+              "patternId": "ACUMULADORES",
+              "microtestId": "acc-inicial-01",
+              "state": "supports",
+              "observedResponse": "16",
+              "predictedResponses": [
+                "16"
+              ],
+              "reason": "La respuesta observada coincide con una predicción de la hipótesis (16)."
+            },
+            {
+              "hypothesisId": "H-ACC-02",
+              "patternId": "ACUMULADORES",
+              "microtestId": "acc-inicial-01",
+              "state": "contradicts",
+              "observedResponse": "16",
+              "predictedResponses": [
+                "3"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (3)."
+            },
+            {
+              "hypothesisId": "H-ACC-03",
+              "patternId": "ACUMULADORES",
+              "microtestId": "acc-inicial-01",
+              "state": "contradicts",
+              "observedResponse": "16",
+              "predictedResponses": [
+                "6"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (6)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:45:57.516Z"
+        }
+      ],
+      "evaluations": [
+        {
+          "hypothesisId": "H-ACC-01",
+          "patternId": "ACUMULADORES",
+          "microtestId": "acc-final-01",
+          "state": "supports",
+          "observedResponse": "6",
+          "predictedResponses": [
+            "6"
+          ],
+          "reason": "La respuesta observada coincide con una predicción de la hipótesis (6)."
+        },
+        {
+          "hypothesisId": "H-ACC-02",
+          "patternId": "ACUMULADORES",
+          "microtestId": "acc-final-01",
+          "state": "contradicts",
+          "observedResponse": "6",
+          "predictedResponses": [
+            "3"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (6) y la hipótesis predice otra cosa (3)."
+        },
+        {
+          "hypothesisId": "H-ACC-01",
+          "patternId": "ACUMULADORES",
+          "microtestId": "acc-inicial-01",
+          "state": "supports",
+          "observedResponse": "16",
+          "predictedResponses": [
+            "16"
+          ],
+          "reason": "La respuesta observada coincide con una predicción de la hipótesis (16)."
+        },
+        {
+          "hypothesisId": "H-ACC-02",
+          "patternId": "ACUMULADORES",
+          "microtestId": "acc-inicial-01",
+          "state": "contradicts",
+          "observedResponse": "16",
+          "predictedResponses": [
+            "3"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (3)."
+        },
+        {
+          "hypothesisId": "H-ACC-03",
+          "patternId": "ACUMULADORES",
+          "microtestId": "acc-inicial-01",
+          "state": "contradicts",
+          "observedResponse": "16",
+          "predictedResponses": [
+            "6"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (6)."
+        }
+      ],
+      "statuses": {
+        "H-ACC-01": "supported",
+        "H-ACC-02": "contradicted",
+        "H-ACC-03": "contradicted"
+      },
+      "unresolved": [],
+      "resolved": true,
+      "completed": true,
+      "completedAt": "2026-12-18T15:45:57.754Z"
+    },
+    "transfer": {
+      "exerciseId": "acumuladores-transferencia",
+      "prediction": {
+        "expectedOutput": "60, 80, 110, 150",
+        "expectedVariables": {
+          "ahorro": 150,
+          "mes": 4
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Cada mes se suma al ahorro anterior: 50+10, 60+20, 80+30, 110+40.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:45:58.171Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "60, 80, 110, 150",
+        "observedOutput": "60\n80\n110\n150",
+        "variableDiffs": [
+          {
+            "name": "ahorro",
+            "expected": 150,
+            "actual": 150,
+            "matches": true
+          },
+          {
+            "name": "mes",
+            "expected": 4,
+            "actual": 4,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "ahorro": 150,
+          "mes": 4
+        },
+        "durationMs": 2.2,
+        "analyzedAt": "2026-12-18T15:45:58.232Z"
+      },
+      "evidence": {
+        "correct": true,
+        "note": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+      }
+    },
+    "createdAt": "2026-12-18T15:45:55.932Z",
+    "updatedAt": "2026-12-18T15:45:58.283Z",
+    "completedAt": "2026-12-18T15:45:58.283Z"
+  },
+  "summary": {
+    "patternId": "ACUMULADORES",
+    "patternName": "Acumulación de estado",
+    "patternConcept": "El valor anterior del acumulador se conserva y se actualiza mediante una operación acumulativa.",
+    "stage": "completed",
+    "mainExercise": {
+      "title": "Sumar los números del 1 al 3",
+      "description": "El programa suma los números 1, 2 y 3 dentro de un bucle y muestra el total.",
+      "code": "total = 0\nfor numero in range(1, 4):\n    total = total + numero\nprint(total)"
+    },
+    "prediction": {
+      "expectedOutput": "6",
+      "expectedVariables": {
+        "total": 6,
+        "numero": 3
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "explanation": "Se conserva el total: 0+1=1, 1+2=3, 3+3=6.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:45:55.999Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "6",
+      "observedOutput": "6",
+      "variableDiffs": [
+        {
+          "name": "total",
+          "expected": 6,
+          "actual": 6,
+          "matches": true
+        },
+        {
+          "name": "numero",
+          "expected": 3,
+          "actual": 3,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": true,
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3
+      ],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "total": 6,
+        "numero": 3
+      },
+      "durationMs": 3.2,
+      "analyzedAt": "2026-12-18T15:45:56.733Z"
+    },
+    "microtests": [
+      {
+        "id": "acc-final-01",
+        "objective": "Predecir el valor final del acumulador tras varias iteraciones.",
+        "predictionQuestion": "El acumulador suma 1, 2 y 3 (partiendo en 0). ¿Cuál es el valor final?",
+        "response": "6",
+        "observedOutput": "6",
+        "expectedOutcome": "6",
+        "explanation": "Acumular significa conservar el parcial: 0 + 1 = 1, 1 + 2 = 3, 3 + 3 = 6. Reemplazar produciría solo el último valor (3).",
+        "evaluations": [
+          {
+            "hypothesisId": "H-ACC-01",
+            "hypothesisTitle": "Acumulación correcta",
+            "state": "supports",
+            "reason": "La respuesta observada coincide con una predicción de la hipótesis (6)."
+          },
+          {
+            "hypothesisId": "H-ACC-02",
+            "hypothesisTitle": "Sustitución del acumulador",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (6) y la hipótesis predice otra cosa (3)."
+          }
+        ]
+      },
+      {
+        "id": "acc-inicial-01",
+        "objective": "Identificar el papel del valor inicial del acumulador.",
+        "predictionQuestion": "El acumulador empieza en 10 y suma 1, 2 y 3. ¿Cuál es el valor final?",
+        "response": "16",
+        "observedOutput": "16",
+        "expectedOutcome": "16",
+        "explanation": "Con acumulador inicial 10 el valor final es 16 (10 + 1 + 2 + 3). Ignorar el inicial (6) o reemplazar (3) son errores distintos.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-ACC-01",
+            "hypothesisTitle": "Acumulación correcta",
+            "state": "supports",
+            "reason": "La respuesta observada coincide con una predicción de la hipótesis (16)."
+          },
+          {
+            "hypothesisId": "H-ACC-02",
+            "hypothesisTitle": "Sustitución del acumulador",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (3)."
+          },
+          {
+            "hypothesisId": "H-ACC-03",
+            "hypothesisTitle": "Inicialización no incorporada",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (16) y la hipótesis predice otra cosa (6)."
+          }
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H-ACC-01",
+        "title": "Acumulación correcta",
+        "status": "supported",
+        "label": "apoyada"
+      },
+      {
+        "id": "H-ACC-02",
+        "title": "Sustitución del acumulador",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-ACC-03",
+        "title": "Inicialización no incorporada",
+        "status": "contradicted",
+        "label": "contradicha"
+      }
+    ],
+    "supported": [
+      "H-ACC-01"
+    ],
+    "contradicted": [
+      "H-ACC-02",
+      "H-ACC-03"
+    ],
+    "unresolved": [],
+    "transfer": {
+      "exerciseId": "acumuladores-transferencia",
+      "title": "Transferencia: ahorro mensual",
+      "predictionQuestion": "El ahorro empieza en 50 y cada mes suma 10, 20, 30 y 40. ¿Qué valores se imprimen, en orden?",
+      "prediction": {
+        "expectedOutput": "60, 80, 110, 150",
+        "expectedVariables": {
+          "ahorro": 150,
+          "mes": 4
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Cada mes se suma al ahorro anterior: 50+10, 60+20, 80+30, 110+40.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:45:58.171Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "60, 80, 110, 150",
+        "observedOutput": "60\n80\n110\n150",
+        "variableDiffs": [
+          {
+            "name": "ahorro",
+            "expected": 150,
+            "actual": 150,
+            "matches": true
+          },
+          {
+            "name": "mes",
+            "expected": 4,
+            "actual": 4,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "ahorro": 150,
+          "mes": 4
+        },
+        "durationMs": 2.2,
+        "analyzedAt": "2026-12-18T15:45:58.232Z"
+      },
+      "evidenceNote": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+    },
+    "observations": [
+      "Se registró una predicción inicial para \"Acumular dentro de un bucle\": \"6\" con confianza 50/100.",
+      "La ejecución real produjo: \"6\".",
+      "Se observaron 3 iteraciones (1, 2, 3) y 3.2 ms de ejecución.",
+      "Se respondieron 2 micropruebas de contraste.",
+      "En la transferencia \"Transferencia: ahorro mensual\" la ejecución produjo: \"60\n80\n110\n150\".",
+      "La sesión se completó el 2026-12-18T15:45:58.283Z."
+    ],
+    "inferences": [
+      "La evidencia de esta sesión apoya la explicación H-ACC-01 (\"Acumulación correcta\").",
+      "La evidencia de esta sesión contradice la explicación H-ACC-02 (\"Sustitución del acumulador\").",
+      "La evidencia de esta sesión contradice la explicación H-ACC-03 (\"Inicialización no incorporada\").",
+      "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada.",
+      "Estas inferencias se limitan a las respuestas observadas en esta sesión y no son una etiqueta del estudiante."
+    ],
+    "limitations": [
+      "TRAZA no es una validación psicométrica ni una prueba de efectividad educativa.",
+      "Una respuesta correcta o incorrecta aislada no demuestra comprensión consolidada.",
+      "La selección adaptativa es determinista y se limita al banco de micropruebas disponible.",
+      "La transferencia es una observación puntual en un ejercicio, no una medida de dominio.",
+      "No se recogieron nombres, correos ni otros datos personales."
+    ],
+    "completedAt": "2026-12-18T15:45:58.283Z"
+  }
+}

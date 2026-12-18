@@ -1,0 +1,12 @@
+
+> traza@0.8.0 test
+> vitest run
+
+
+ RUN  v5.1.1 /Users/castrohernandez/Developer/traza
+
+
+ Test Files  36 passed (36)
+      Tests  344 passed (344)
+   Start at  08:47:54
+   Duration  2.28s (tests 73%, import 16%, transform 8%, worker 2%)

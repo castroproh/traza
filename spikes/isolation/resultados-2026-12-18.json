@@ -1,0 +1,203 @@
+{
+  "date": "2026-12-18T15:22:09.074Z",
+  "browser": "Chromium 159.0.8154.6",
+  "csp": "default-src 'none'; script-src 'self' blob:; worker-src 'self' blob:; frame-src 'self'; connect-src 'none'; img-src 'none'; style-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'",
+  "controlWithoutCsp": {
+    "kind": "probe",
+    "href": "http://127.0.0.1:57553/control-worker.js",
+    "origin": "http://127.0.0.1:57553",
+    "document": {
+      "ok": true,
+      "value": "undefined"
+    },
+    "window": {
+      "ok": true,
+      "value": "undefined"
+    },
+    "localStorage": {
+      "ok": false,
+      "error": "ReferenceError: localStorage is not defined"
+    },
+    "sessionStorage": {
+      "ok": false,
+      "error": "ReferenceError: sessionStorage is not defined"
+    },
+    "indexedDB": {
+      "ok": true,
+      "value": "opened"
+    },
+    "caches": {
+      "ok": true,
+      "value": 0
+    },
+    "fetchSelf": {
+      "ok": true,
+      "value": 200
+    },
+    "fetchCrossOrigin": {
+      "ok": true,
+      "value": 200
+    },
+    "xhrSelf": {
+      "ok": true,
+      "value": 200
+    },
+    "websocket": {
+      "ok": false,
+      "error": "Error: ws error"
+    },
+    "importScriptsSelf": {
+      "ok": true,
+      "value": 1
+    }
+  },
+  "controlNetworkHits": {
+    "probeHits": 2,
+    "probeJsHits": 1,
+    "crossHits": 1,
+    "wsUpgradeHits": 1
+  },
+  "hostWithCspAndSandboxIframe": {
+    "normal": {
+      "kind": "probe",
+      "href": "http://127.0.0.1:57553/worker.js",
+      "origin": "http://127.0.0.1:57553",
+      "document": {
+        "ok": true,
+        "value": "undefined"
+      },
+      "window": {
+        "ok": true,
+        "value": "undefined"
+      },
+      "localStorage": {
+        "ok": false,
+        "error": "ReferenceError: localStorage is not defined"
+      },
+      "sessionStorage": {
+        "ok": false,
+        "error": "ReferenceError: sessionStorage is not defined"
+      },
+      "indexedDB": {
+        "ok": true,
+        "value": "opened"
+      },
+      "caches": {
+        "ok": true,
+        "value": 0
+      },
+      "fetchSelf": {
+        "ok": false,
+        "error": "TypeError: Failed to fetch"
+      },
+      "fetchCrossOrigin": {
+        "ok": false,
+        "error": "TypeError: Failed to fetch"
+      },
+      "xhrSelf": {
+        "ok": false,
+        "error": "Error: xhr error"
+      },
+      "websocket": {
+        "ok": false,
+        "error": "Error: ws error"
+      },
+      "importScriptsSelf": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    "sandbox": {
+      "iframe": {
+        "document": {
+          "ok": true,
+          "value": "object"
+        },
+        "origin": {
+          "ok": true,
+          "value": "null"
+        },
+        "parentDocument": {
+          "ok": false,
+          "error": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-origin frame."
+        },
+        "parentStorage": {
+          "ok": false,
+          "error": "SecurityError: Failed to read a named property 'localStorage' from 'Window': Blocked a frame with origin \"null\" from accessing a cross-origin frame."
+        },
+        "frameElement": {
+          "ok": true,
+          "value": "object"
+        }
+      },
+      "worker": {
+        "kind": "probe",
+        "href": "blob:null/584b6344-e1d0-4522-81ac-81165ede63a9",
+        "origin": "null",
+        "document": {
+          "ok": true,
+          "value": "undefined"
+        },
+        "window": {
+          "ok": true,
+          "value": "undefined"
+        },
+        "localStorage": {
+          "ok": false,
+          "error": "ReferenceError: localStorage is not defined"
+        },
+        "sessionStorage": {
+          "ok": false,
+          "error": "ReferenceError: sessionStorage is not defined"
+        },
+        "indexedDB": {
+          "ok": false,
+          "error": "SecurityError: Failed to execute 'open' on 'IDBFactory': access to the Indexed Database API is denied in this context."
+        },
+        "caches": {
+          "ok": false,
+          "error": "Error: undefined"
+        },
+        "fetchSelf": {
+          "ok": false,
+          "error": "TypeError: Failed to fetch"
+        },
+        "fetchCrossOrigin": {
+          "ok": false,
+          "error": "TypeError: Failed to fetch"
+        },
+        "xhrSelf": {
+          "ok": false,
+          "error": "Error: xhr error"
+        },
+        "websocket": {
+          "ok": false,
+          "error": "Error: ws error"
+        },
+        "importScriptsSelf": {
+          "ok": true,
+          "value": 1
+        }
+      },
+      "workerBlobUrl": "blob:null/584b6344-e1d0-4522-81ac-81165ede63a9"
+    },
+    "iframeDomAccess": {
+      "contentWindowDocument": "SecurityError: Failed to read a named property 'document' from 'Window': Blocked a frame with origin \"http://127.0.0.1:57553\" from accessing a cross-origin frame."
+    },
+    "recovery": {
+      "terminatedInMs": 0,
+      "freshWorker": {
+        "ok": true,
+        "kind": "probe"
+      }
+    }
+  },
+  "hostNetworkHits": {
+    "probeHits": 0,
+    "probeJsHits": 3,
+    "crossHits": 0,
+    "wsUpgradeHits": 0
+  },
+  "cspErrorsObserved": [],
+  "totalCspErrorLines": 0
+}

@@ -1,0 +1,523 @@
+{
+  "schemaVersion": 1,
+  "instrumentVersion": "0.8.0",
+  "exportedAt": "2026-12-18T15:46:01.722Z",
+  "session": {
+    "schemaVersion": 1,
+    "instrumentVersion": "0.8.0",
+    "sessionId": "local-50401620-e387-4c1b-b8ff-a5dc54e115b5",
+    "patternId": "CONDICIONALES",
+    "stage": "completed",
+    "mainExerciseId": "condicionales-principal",
+    "prediction": {
+      "expectedOutput": "no puede conducir",
+      "expectedVariables": {},
+      "expectedIterations": [],
+      "explanation": "Tiene permiso, pero 16 no llega a 18; con and hacen falta las dos condiciones.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:45:58.987Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "no puede conducir",
+      "observedOutput": "no puede conducir",
+      "variableDiffs": [],
+      "iterationsPredicted": false,
+      "iterationsMatch": true,
+      "expectedIterations": [],
+      "observedIterations": [],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "permiso": true,
+        "edad": 16
+      },
+      "durationMs": 3.5,
+      "analyzedAt": "2026-12-18T15:45:59.720Z"
+    },
+    "contrast": {
+      "answers": [
+        {
+          "microtestId": "cond-and-01",
+          "response": "otra etapa",
+          "observedOutput": "otra etapa",
+          "evaluations": [
+            {
+              "hypothesisId": "H-COND-01",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-and-01",
+              "state": "contradicts",
+              "observedResponse": "otra etapa",
+              "predictedResponses": [
+                "adolescente"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (otra etapa) y la hipótesis predice otra cosa (adolescente)."
+            },
+            {
+              "hypothesisId": "H-COND-02",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-and-01",
+              "state": "insufficient",
+              "observedResponse": "otra etapa",
+              "predictedResponses": [
+                "otra etapa"
+              ],
+              "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:00.154Z"
+        },
+        {
+          "microtestId": "cond-not-01",
+          "response": "recuperar",
+          "observedOutput": "recuperar",
+          "evaluations": [
+            {
+              "hypothesisId": "H-COND-03",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-not-01",
+              "state": "contradicts",
+              "observedResponse": "recuperar",
+              "predictedResponses": [
+                "promocionar"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (recuperar) y la hipótesis predice otra cosa (promocionar)."
+            },
+            {
+              "hypothesisId": "H-COND-01",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-not-01",
+              "state": "insufficient",
+              "observedResponse": "recuperar",
+              "predictedResponses": [
+                "recuperar"
+              ],
+              "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:00.421Z"
+        },
+        {
+          "microtestId": "cond-or-01",
+          "response": "fin de semana",
+          "observedOutput": "fin de semana",
+          "evaluations": [
+            {
+              "hypothesisId": "H-COND-02",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-or-01",
+              "state": "contradicts",
+              "observedResponse": "fin de semana",
+              "predictedResponses": [
+                "dia laborable"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (fin de semana) y la hipótesis predice otra cosa (dia laborable)."
+            },
+            {
+              "hypothesisId": "H-COND-01",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-or-01",
+              "state": "insufficient",
+              "observedResponse": "fin de semana",
+              "predictedResponses": [
+                "fin de semana"
+              ],
+              "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:00.688Z"
+        },
+        {
+          "microtestId": "cond-not-02",
+          "response": "mayor de edad",
+          "observedOutput": "mayor de edad",
+          "evaluations": [
+            {
+              "hypothesisId": "H-COND-03",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-not-02",
+              "state": "contradicts",
+              "observedResponse": "mayor de edad",
+              "predictedResponses": [
+                "menor de edad"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (mayor de edad) y la hipótesis predice otra cosa (menor de edad)."
+            },
+            {
+              "hypothesisId": "H-COND-02",
+              "patternId": "CONDICIONALES",
+              "microtestId": "cond-not-02",
+              "state": "insufficient",
+              "observedResponse": "mayor de edad",
+              "predictedResponses": [
+                "mayor de edad"
+              ],
+              "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:00.954Z"
+        }
+      ],
+      "evaluations": [
+        {
+          "hypothesisId": "H-COND-01",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-and-01",
+          "state": "contradicts",
+          "observedResponse": "otra etapa",
+          "predictedResponses": [
+            "adolescente"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (otra etapa) y la hipótesis predice otra cosa (adolescente)."
+        },
+        {
+          "hypothesisId": "H-COND-02",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-and-01",
+          "state": "insufficient",
+          "observedResponse": "otra etapa",
+          "predictedResponses": [
+            "otra etapa"
+          ],
+          "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+        },
+        {
+          "hypothesisId": "H-COND-03",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-not-01",
+          "state": "contradicts",
+          "observedResponse": "recuperar",
+          "predictedResponses": [
+            "promocionar"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (recuperar) y la hipótesis predice otra cosa (promocionar)."
+        },
+        {
+          "hypothesisId": "H-COND-01",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-not-01",
+          "state": "insufficient",
+          "observedResponse": "recuperar",
+          "predictedResponses": [
+            "recuperar"
+          ],
+          "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+        },
+        {
+          "hypothesisId": "H-COND-02",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-or-01",
+          "state": "contradicts",
+          "observedResponse": "fin de semana",
+          "predictedResponses": [
+            "dia laborable"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (fin de semana) y la hipótesis predice otra cosa (dia laborable)."
+        },
+        {
+          "hypothesisId": "H-COND-01",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-or-01",
+          "state": "insufficient",
+          "observedResponse": "fin de semana",
+          "predictedResponses": [
+            "fin de semana"
+          ],
+          "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+        },
+        {
+          "hypothesisId": "H-COND-03",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-not-02",
+          "state": "contradicts",
+          "observedResponse": "mayor de edad",
+          "predictedResponses": [
+            "menor de edad"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (mayor de edad) y la hipótesis predice otra cosa (menor de edad)."
+        },
+        {
+          "hypothesisId": "H-COND-02",
+          "patternId": "CONDICIONALES",
+          "microtestId": "cond-not-02",
+          "state": "insufficient",
+          "observedResponse": "mayor de edad",
+          "predictedResponses": [
+            "mayor de edad"
+          ],
+          "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+        }
+      ],
+      "statuses": {
+        "H-COND-01": "contradicted",
+        "H-COND-02": "contradicted",
+        "H-COND-03": "contradicted"
+      },
+      "unresolved": [],
+      "resolved": true,
+      "completed": true,
+      "completedAt": "2026-12-18T15:46:01.191Z"
+    },
+    "transfer": {
+      "exerciseId": "condicionales-transferencia",
+      "prediction": {
+        "expectedOutput": "realizar",
+        "expectedVariables": {},
+        "expectedIterations": [],
+        "explanation": "30 no supera 35 y no llueve; con or ninguna parte se cumple.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:01.607Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "realizar",
+        "observedOutput": "realizar",
+        "variableDiffs": [],
+        "iterationsPredicted": false,
+        "iterationsMatch": true,
+        "expectedIterations": [],
+        "observedIterations": [],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "temperatura": 30,
+          "lluvia": false
+        },
+        "durationMs": 2,
+        "analyzedAt": "2026-12-18T15:46:01.670Z"
+      },
+      "evidence": {
+        "correct": true,
+        "note": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+      }
+    },
+    "createdAt": "2026-12-18T15:45:58.937Z",
+    "updatedAt": "2026-12-18T15:46:01.721Z",
+    "completedAt": "2026-12-18T15:46:01.721Z"
+  },
+  "summary": {
+    "patternId": "CONDICIONALES",
+    "patternName": "Evaluación de condiciones",
+    "patternConcept": "and exige que ambas partes sean verdaderas; or exige que al menos una lo sea; not invierte el valor.",
+    "stage": "completed",
+    "mainExercise": {
+      "title": "Decidir con una condición and",
+      "description": "El programa comprueba si hay permiso y si la edad es suficiente. Deben cumplirse ambas condiciones para entrar.",
+      "code": "permiso = True\nedad = 16\nif permiso and edad >= 18:\n    print(\"puede conducir\")\nelse:\n    print(\"no puede conducir\")"
+    },
+    "prediction": {
+      "expectedOutput": "no puede conducir",
+      "expectedVariables": {},
+      "expectedIterations": [],
+      "explanation": "Tiene permiso, pero 16 no llega a 18; con and hacen falta las dos condiciones.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:45:58.987Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "no puede conducir",
+      "observedOutput": "no puede conducir",
+      "variableDiffs": [],
+      "iterationsPredicted": false,
+      "iterationsMatch": true,
+      "expectedIterations": [],
+      "observedIterations": [],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "permiso": true,
+        "edad": 16
+      },
+      "durationMs": 3.5,
+      "analyzedAt": "2026-12-18T15:45:59.720Z"
+    },
+    "microtests": [
+      {
+        "id": "cond-and-01",
+        "objective": "Decidir una rama con una condición and en la que solo una parte es verdadera.",
+        "predictionQuestion": "¿Qué mensaje se imprime?",
+        "response": "otra etapa",
+        "observedOutput": "otra etapa",
+        "expectedOutcome": "otra etapa",
+        "explanation": "20 >= 14 es verdadero, pero 20 <= 18 es falso. Con and la condición completa es falsa y se ejecuta el else: «otra etapa».",
+        "evaluations": [
+          {
+            "hypothesisId": "H-COND-01",
+            "hypothesisTitle": "Confusión entre and y or",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (otra etapa) y la hipótesis predice otra cosa (adolescente)."
+          },
+          {
+            "hypothesisId": "H-COND-02",
+            "hypothesisTitle": "Confusión entre or y and",
+            "state": "insufficient",
+            "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+          }
+        ]
+      },
+      {
+        "id": "cond-not-01",
+        "objective": "Decidir una rama que depende de una negación simple.",
+        "predictionQuestion": "¿Qué mensaje se imprime?",
+        "response": "recuperar",
+        "observedOutput": "recuperar",
+        "expectedOutcome": "recuperar",
+        "explanation": "aprobado es False; not False es True, así que se ejecuta la rama del if: «recuperar».",
+        "evaluations": [
+          {
+            "hypothesisId": "H-COND-03",
+            "hypothesisTitle": "Interpretación de not",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (recuperar) y la hipótesis predice otra cosa (promocionar)."
+          },
+          {
+            "hypothesisId": "H-COND-01",
+            "hypothesisTitle": "Confusión entre and y or",
+            "state": "insufficient",
+            "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+          }
+        ]
+      },
+      {
+        "id": "cond-or-01",
+        "objective": "Decidir una rama con una condición or en la que solo una parte es verdadera.",
+        "predictionQuestion": "¿Qué mensaje se imprime?",
+        "response": "fin de semana",
+        "observedOutput": "fin de semana",
+        "expectedOutcome": "fin de semana",
+        "explanation": "«sabado» coincide con la primera comparación; con or no hace falta que coincida también con la segunda. Se imprime «fin de semana».",
+        "evaluations": [
+          {
+            "hypothesisId": "H-COND-02",
+            "hypothesisTitle": "Confusión entre or y and",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (fin de semana) y la hipótesis predice otra cosa (dia laborable)."
+          },
+          {
+            "hypothesisId": "H-COND-01",
+            "hypothesisTitle": "Confusión entre and y or",
+            "state": "insufficient",
+            "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+          }
+        ]
+      },
+      {
+        "id": "cond-not-02",
+        "objective": "Decidir una rama con not aplicado a una comparación.",
+        "predictionQuestion": "¿Qué mensaje se imprime?",
+        "response": "mayor de edad",
+        "observedOutput": "mayor de edad",
+        "expectedOutcome": "mayor de edad",
+        "explanation": "edad < 18 es False; not False es True, de modo que se imprime «mayor de edad».",
+        "evaluations": [
+          {
+            "hypothesisId": "H-COND-03",
+            "hypothesisTitle": "Interpretación de not",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (mayor de edad) y la hipótesis predice otra cosa (menor de edad)."
+          },
+          {
+            "hypothesisId": "H-COND-02",
+            "hypothesisTitle": "Confusión entre or y and",
+            "state": "insufficient",
+            "reason": "La respuesta coincide con el resultado correcto y también sería compatible con esta explicación; la prueba no permite distinguirla de una comprensión correcta."
+          }
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H-COND-01",
+        "title": "Confusión entre and y or",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-COND-02",
+        "title": "Confusión entre or y and",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-COND-03",
+        "title": "Interpretación de not",
+        "status": "contradicted",
+        "label": "contradicha"
+      }
+    ],
+    "supported": [],
+    "contradicted": [
+      "H-COND-01",
+      "H-COND-02",
+      "H-COND-03"
+    ],
+    "unresolved": [],
+    "transfer": {
+      "exerciseId": "condicionales-transferencia",
+      "title": "Transferencia: el operador or en una decisión",
+      "predictionQuestion": "La actividad se cancela si la temperatura supera 35 o si llueve. ¿Qué mensaje se imprime?",
+      "prediction": {
+        "expectedOutput": "realizar",
+        "expectedVariables": {},
+        "expectedIterations": [],
+        "explanation": "30 no supera 35 y no llueve; con or ninguna parte se cumple.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:01.607Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "realizar",
+        "observedOutput": "realizar",
+        "variableDiffs": [],
+        "iterationsPredicted": false,
+        "iterationsMatch": true,
+        "expectedIterations": [],
+        "observedIterations": [],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "temperatura": 30,
+          "lluvia": false
+        },
+        "durationMs": 2,
+        "analyzedAt": "2026-12-18T15:46:01.670Z"
+      },
+      "evidenceNote": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+    },
+    "observations": [
+      "Se registró una predicción inicial para \"El operador and en una decisión\": \"no puede conducir\" con confianza 50/100.",
+      "La ejecución real produjo: \"no puede conducir\".",
+      "Se observaron 0 iteraciones () y 3.5 ms de ejecución.",
+      "Se respondieron 4 micropruebas de contraste.",
+      "En la transferencia \"Transferencia: el operador or en una decisión\" la ejecución produjo: \"realizar\".",
+      "La sesión se completó el 2026-12-18T15:46:01.721Z."
+    ],
+    "inferences": [
+      "La evidencia de esta sesión contradice la explicación H-COND-01 (\"Confusión entre and y or\").",
+      "La evidencia de esta sesión contradice la explicación H-COND-02 (\"Confusión entre or y and\").",
+      "La evidencia de esta sesión contradice la explicación H-COND-03 (\"Interpretación de not\").",
+      "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada.",
+      "Estas inferencias se limitan a las respuestas observadas en esta sesión y no son una etiqueta del estudiante."
+    ],
+    "limitations": [
+      "TRAZA no es una validación psicométrica ni una prueba de efectividad educativa.",
+      "Una respuesta correcta o incorrecta aislada no demuestra comprensión consolidada.",
+      "La selección adaptativa es determinista y se limita al banco de micropruebas disponible.",
+      "La transferencia es una observación puntual en un ejercicio, no una medida de dominio.",
+      "No se recogieron nombres, correos ni otros datos personales."
+    ],
+    "completedAt": "2026-12-18T15:46:01.721Z"
+  }
+}

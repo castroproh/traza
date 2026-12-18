@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "instrumentVersion": "0.8.0",
+  "exportedAt": "2026-12-18T15:03:22.761Z",
+  "session": {
+    "schemaVersion": 1,
+    "instrumentVersion": "0.8.0",
+    "sessionId": "local-42584c0c-933c-4491-adb2-af9bdb8f462d",
+    "patternId": "RANGE",
+    "stage": "completed",
+    "mainExerciseId": "range-principal",
+    "prediction": {
+      "expectedOutput": "2, 3, 4",
+      "expectedVariables": {
+        "numero": 4
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "explanation": "Creo que range(2, 6) termina en 4.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:03:20.760Z"
+    },
+    "analysis": {
+      "outputMatches": false,
+      "expectedOutput": "2, 3, 4",
+      "observedOutput": "2\n3\n4\n5",
+      "variableDiffs": [
+        {
+          "name": "numero",
+          "expected": 4,
+          "actual": 5,
+          "matches": false
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": false,
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "allMatch": false,
+      "divergence": {
+        "kind": "iterations",
+        "description": "Esperabas 3 iteraciones (1, 2, 3) y la ejecución muestra 4 (1, 2, 3, 4). La diferencia aparece en el bucle de la línea 1, que decide cuántas veces se repite el cuerpo.",
+        "line": 1
+      },
+      "observedFinalState": {
+        "numero": 5
+      },
+      "durationMs": 4.7,
+      "analyzedAt": "2026-12-18T15:03:21.876Z"
+    },
+    "contrast": {
+      "answers": [
+        {
+          "microtestId": "range-cero-01",
+          "response": "0, 1, 2",
+          "observedOutput": "0\n1\n2",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-cero-01",
+              "state": "contradicts",
+              "observedResponse": "0, 1, 2",
+              "predictedResponses": [
+                "0, 1, 2, 3"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (0, 1, 2) y la hipótesis predice otra cosa (0, 1, 2, 3)."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-cero-01",
+              "state": "supports",
+              "observedResponse": "0, 1, 2",
+              "predictedResponses": [
+                "0, 1, 2"
+              ],
+              "reason": "La respuesta observada coincide con una predicción de la hipótesis (0, 1, 2)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:03:22.310Z"
+        }
+      ],
+      "evaluations": [
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-cero-01",
+          "state": "contradicts",
+          "observedResponse": "0, 1, 2",
+          "predictedResponses": [
+            "0, 1, 2, 3"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (0, 1, 2) y la hipótesis predice otra cosa (0, 1, 2, 3)."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-cero-01",
+          "state": "supports",
+          "observedResponse": "0, 1, 2",
+          "predictedResponses": [
+            "0, 1, 2"
+          ],
+          "reason": "La respuesta observada coincide con una predicción de la hipótesis (0, 1, 2)."
+        }
+      ],
+      "statuses": {
+        "H-RANGE-01": "contradicted",
+        "H-RANGE-02": "supported"
+      },
+      "unresolved": [],
+      "resolved": true,
+      "completed": true,
+      "completedAt": "2026-12-18T15:03:22.343Z"
+    },
+    "transfer": {
+      "exerciseId": "range-transferencia",
+      "prediction": {
+        "expectedOutput": "5, 6, 7, 8",
+        "expectedVariables": {
+          "pagina": 8
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "range(5, 9) empieza en 5 y se detiene antes de 9.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:03:22.677Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "5, 6, 7, 8",
+        "observedOutput": "Página 5\nPágina 6\nPágina 7\nPágina 8",
+        "variableDiffs": [
+          {
+            "name": "pagina",
+            "expected": 8,
+            "actual": 8,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "pagina": 8
+        },
+        "durationMs": 1.6,
+        "analyzedAt": "2026-12-18T15:03:22.726Z"
+      },
+      "evidence": {
+        "correct": true,
+        "note": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+      }
+    },
+    "createdAt": "2026-12-18T15:03:20.693Z",
+    "updatedAt": "2026-12-18T15:03:22.760Z",
+    "completedAt": "2026-12-18T15:03:22.760Z"
+  },
+  "summary": {
+    "patternId": "RANGE",
+    "patternName": "Límite superior de range()",
+    "patternConcept": "range(inicio, fin) excluye el límite superior.",
+    "stage": "completed",
+    "mainExercise": {
+      "title": "Recorrer un rango que empieza en 2",
+      "description": "El programa imprime cada número que genera range(2, 6), uno por línea.",
+      "code": "for numero in range(2, 6):\n    print(numero)"
+    },
+    "prediction": {
+      "expectedOutput": "2, 3, 4",
+      "expectedVariables": {
+        "numero": 4
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "explanation": "Creo que range(2, 6) termina en 4.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:03:20.760Z"
+    },
+    "analysis": {
+      "outputMatches": false,
+      "expectedOutput": "2, 3, 4",
+      "observedOutput": "2\n3\n4\n5",
+      "variableDiffs": [
+        {
+          "name": "numero",
+          "expected": 4,
+          "actual": 5,
+          "matches": false
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": false,
+      "expectedIterations": [
+        1,
+        2,
+        3
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "allMatch": false,
+      "divergence": {
+        "kind": "iterations",
+        "description": "Esperabas 3 iteraciones (1, 2, 3) y la ejecución muestra 4 (1, 2, 3, 4). La diferencia aparece en el bucle de la línea 1, que decide cuántas veces se repite el cuerpo.",
+        "line": 1
+      },
+      "observedFinalState": {
+        "numero": 5
+      },
+      "durationMs": 4.7,
+      "analyzedAt": "2026-12-18T15:03:21.876Z"
+    },
+    "microtests": [
+      {
+        "id": "range-cero-01",
+        "objective": "Predecir la secuencia de un rango que comienza en cero.",
+        "predictionQuestion": "¿Qué números imprime range(0, 3)?",
+        "response": "0, 1, 2",
+        "observedOutput": "0\n1\n2",
+        "expectedOutcome": "0, 1, 2",
+        "explanation": "El cero es un valor válido de inicio; la exclusión aplica al límite final, no al inicial. La secuencia correcta es 0, 1, 2.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (0, 1, 2) y la hipótesis predice otra cosa (0, 1, 2, 3)."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "supports",
+            "reason": "La respuesta observada coincide con una predicción de la hipótesis (0, 1, 2)."
+          }
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H-RANGE-01",
+        "title": "Límite superior inclusive",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-RANGE-02",
+        "title": "Límite superior exclusivo",
+        "status": "supported",
+        "label": "apoyada"
+      }
+    ],
+    "supported": [
+      "H-RANGE-02"
+    ],
+    "contradicted": [
+      "H-RANGE-01"
+    ],
+    "unresolved": [],
+    "transfer": {
+      "exerciseId": "range-transferencia",
+      "title": "Transferencia: numerar páginas",
+      "predictionQuestion": "El programa numera páginas desde 5 y usa range(5, 9). ¿Qué números de página se imprimen?",
+      "prediction": {
+        "expectedOutput": "5, 6, 7, 8",
+        "expectedVariables": {
+          "pagina": 8
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "range(5, 9) empieza en 5 y se detiene antes de 9.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:03:22.677Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "5, 6, 7, 8",
+        "observedOutput": "Página 5\nPágina 6\nPágina 7\nPágina 8",
+        "variableDiffs": [
+          {
+            "name": "pagina",
+            "expected": 8,
+            "actual": 8,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "pagina": 8
+        },
+        "durationMs": 1.6,
+        "analyzedAt": "2026-12-18T15:03:22.726Z"
+      },
+      "evidenceNote": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+    },
+    "observations": [
+      "Se registró una predicción inicial para \"El límite de range()\": \"2, 3, 4\" con confianza 50/100.",
+      "La ejecución real produjo: \"2\n3\n4\n5\".",
+      "Se observaron 4 iteraciones (1, 2, 3, 4) y 4.7 ms de ejecución.",
+      "Se respondió 1 microprueba de contraste.",
+      "En la transferencia \"Transferencia: numerar páginas\" la ejecución produjo: \"Página 5\nPágina 6\nPágina 7\nPágina 8\".",
+      "La sesión se completó el 2026-12-18T15:03:22.760Z."
+    ],
+    "inferences": [
+      "La evidencia de esta sesión contradice la explicación H-RANGE-01 (\"Límite superior inclusive\").",
+      "La evidencia de esta sesión apoya la explicación H-RANGE-02 (\"Límite superior exclusivo\").",
+      "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada.",
+      "Estas inferencias se limitan a las respuestas observadas en esta sesión y no son una etiqueta del estudiante."
+    ],
+    "limitations": [
+      "TRAZA no es una validación psicométrica ni una prueba de efectividad educativa.",
+      "Una respuesta correcta o incorrecta aislada no demuestra comprensión consolidada.",
+      "La selección adaptativa es determinista y se limita al banco de micropruebas disponible.",
+      "La transferencia es una observación puntual en un ejercicio, no una medida de dominio.",
+      "No se recogieron nombres, correos ni otros datos personales."
+    ],
+    "completedAt": "2026-12-18T15:03:22.760Z"
+  }
+}

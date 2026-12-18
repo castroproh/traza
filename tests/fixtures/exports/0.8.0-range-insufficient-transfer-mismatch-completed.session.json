@@ -1,0 +1,834 @@
+{
+  "schemaVersion": 1,
+  "instrumentVersion": "0.8.0",
+  "exportedAt": "2026-12-18T15:46:09.225Z",
+  "session": {
+    "schemaVersion": 1,
+    "instrumentVersion": "0.8.0",
+    "sessionId": "local-245ebbe8-321b-439d-9813-ce4ff8f2e0b3",
+    "patternId": "RANGE",
+    "stage": "completed",
+    "mainExerciseId": "range-principal",
+    "prediction": {
+      "expectedOutput": "2, 3, 4, 5",
+      "expectedVariables": {
+        "numero": 5
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "explanation": "range(2, 6) empieza en 2 y termina antes de 6.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:46:05.606Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "2, 3, 4, 5",
+      "observedOutput": "2\n3\n4\n5",
+      "variableDiffs": [
+        {
+          "name": "numero",
+          "expected": 5,
+          "actual": 5,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": true,
+      "expectedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "numero": 5
+      },
+      "durationMs": 3.6,
+      "analyzedAt": "2026-12-18T15:46:06.340Z"
+    },
+    "contrast": {
+      "answers": [
+        {
+          "microtestId": "range-cero-01",
+          "response": "No estoy seguro",
+          "observedOutput": "0\n1\n2",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-cero-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1, 2, 3"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-cero-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1, 2"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:06.857Z"
+        },
+        {
+          "microtestId": "range-iteracion-01",
+          "response": "No estoy seguro",
+          "observedOutput": "1\n2\n3",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-iteracion-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "1, 2, 3, 4"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-iteracion-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "1, 2, 3"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:07.124Z"
+        },
+        {
+          "microtestId": "range-negativo-01",
+          "response": "No estoy seguro",
+          "observedOutput": "-3\n-2\n-1\n0\n1",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-negativo-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "-3, -2, -1, 0, 1, 2"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-negativo-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "-3, -2, -1, 0, 1"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:07.390Z"
+        },
+        {
+          "microtestId": "range-pequeno-01",
+          "response": "No estoy seguro",
+          "observedOutput": "0\n1",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-pequeno-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1, 2"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-pequeno-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:07.656Z"
+        },
+        {
+          "microtestId": "range-tabla-01",
+          "response": "No estoy seguro",
+          "observedOutput": "1\n2\n3",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-tabla-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "1, 2, 3, 4"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-tabla-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "1, 2, 3"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:07.923Z"
+        },
+        {
+          "microtestId": "range-un-argumento-01",
+          "response": "No estoy seguro",
+          "observedOutput": "0\n1\n2\n3\n4",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-un-argumento-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1, 2, 3, 4, 5"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-un-argumento-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "0, 1, 2, 3, 4"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:08.191Z"
+        },
+        {
+          "microtestId": "range-valor-inicial-01",
+          "response": "No estoy seguro",
+          "observedOutput": "2\n3\n4",
+          "evaluations": [
+            {
+              "hypothesisId": "H-RANGE-01",
+              "patternId": "RANGE",
+              "microtestId": "range-valor-inicial-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "2, 3, 4, 5"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            },
+            {
+              "hypothesisId": "H-RANGE-02",
+              "patternId": "RANGE",
+              "microtestId": "range-valor-inicial-01",
+              "state": "insufficient",
+              "observedResponse": "No estoy seguro",
+              "predictedResponses": [
+                "2, 3, 4"
+              ],
+              "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:08.457Z"
+        }
+      ],
+      "evaluations": [
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-cero-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1, 2, 3"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-cero-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1, 2"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-iteracion-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "1, 2, 3, 4"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-iteracion-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "1, 2, 3"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-negativo-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "-3, -2, -1, 0, 1, 2"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-negativo-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "-3, -2, -1, 0, 1"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-pequeno-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1, 2"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-pequeno-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-tabla-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "1, 2, 3, 4"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-tabla-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "1, 2, 3"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-un-argumento-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1, 2, 3, 4, 5"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-un-argumento-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "0, 1, 2, 3, 4"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-01",
+          "patternId": "RANGE",
+          "microtestId": "range-valor-inicial-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "2, 3, 4, 5"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        },
+        {
+          "hypothesisId": "H-RANGE-02",
+          "patternId": "RANGE",
+          "microtestId": "range-valor-inicial-01",
+          "state": "insufficient",
+          "observedResponse": "No estoy seguro",
+          "predictedResponses": [
+            "2, 3, 4"
+          ],
+          "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+        }
+      ],
+      "statuses": {
+        "H-RANGE-01": "insufficient",
+        "H-RANGE-02": "insufficient"
+      },
+      "unresolved": [
+        "H-RANGE-01",
+        "H-RANGE-02"
+      ],
+      "resolved": false,
+      "completed": true,
+      "completedAt": "2026-12-18T15:46:08.694Z"
+    },
+    "transfer": {
+      "exerciseId": "range-transferencia",
+      "prediction": {
+        "expectedOutput": "5, 6, 7",
+        "expectedVariables": {
+          "pagina": 8
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Predicción de transferencia deliberadamente distinta para el fixture.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:09.111Z"
+      },
+      "analysis": {
+        "outputMatches": false,
+        "expectedOutput": "5, 6, 7",
+        "observedOutput": "Página 5\nPágina 6\nPágina 7\nPágina 8",
+        "variableDiffs": [
+          {
+            "name": "pagina",
+            "expected": 8,
+            "actual": 8,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": false,
+        "divergence": {
+          "kind": "output",
+          "description": "La salida final no coincide: esperabas \"5, 6, 7\" y la ejecución produjo \"Página 5\nPágina 6\nPágina 7\nPágina 8\"."
+        },
+        "observedFinalState": {
+          "pagina": 8
+        },
+        "durationMs": 2,
+        "analyzedAt": "2026-12-18T15:46:09.173Z"
+      },
+      "evidence": {
+        "correct": false,
+        "note": "La predicción de transferencia no coincidió con la ejecución observada. Es una oportunidad para revisar el concepto en otro contexto; no se interpreta como un diagnóstico definitivo."
+      }
+    },
+    "createdAt": "2026-12-18T15:46:05.557Z",
+    "updatedAt": "2026-12-18T15:46:09.224Z",
+    "completedAt": "2026-12-18T15:46:09.224Z"
+  },
+  "summary": {
+    "patternId": "RANGE",
+    "patternName": "Límite superior de range()",
+    "patternConcept": "range(inicio, fin) excluye el límite superior.",
+    "stage": "completed",
+    "mainExercise": {
+      "title": "Recorrer un rango que empieza en 2",
+      "description": "El programa imprime cada número que genera range(2, 6), uno por línea.",
+      "code": "for numero in range(2, 6):\n    print(numero)"
+    },
+    "prediction": {
+      "expectedOutput": "2, 3, 4, 5",
+      "expectedVariables": {
+        "numero": 5
+      },
+      "expectedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "explanation": "range(2, 6) empieza en 2 y termina antes de 6.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:46:05.606Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "2, 3, 4, 5",
+      "observedOutput": "2\n3\n4\n5",
+      "variableDiffs": [
+        {
+          "name": "numero",
+          "expected": 5,
+          "actual": 5,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": true,
+      "iterationsMatch": true,
+      "expectedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "observedIterations": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "numero": 5
+      },
+      "durationMs": 3.6,
+      "analyzedAt": "2026-12-18T15:46:06.340Z"
+    },
+    "microtests": [
+      {
+        "id": "range-cero-01",
+        "objective": "Predecir la secuencia de un rango que comienza en cero.",
+        "predictionQuestion": "¿Qué números imprime range(0, 3)?",
+        "response": "No estoy seguro",
+        "observedOutput": "0\n1\n2",
+        "expectedOutcome": "0, 1, 2",
+        "explanation": "El cero es un valor válido de inicio; la exclusión aplica al límite final, no al inicial. La secuencia correcta es 0, 1, 2.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-iteracion-01",
+        "objective": "Predecir qué valores genera range(1, 4) y en qué posición de la secuencia aparecen.",
+        "predictionQuestion": "¿Cuántos números itera range(1, 4) y cuáles son?",
+        "response": "No estoy seguro",
+        "observedOutput": "1\n2\n3",
+        "expectedOutcome": "1, 2, 3",
+        "explanation": "Con range(1, 4) la secuencia correcta es 1, 2, 3: el límite final (4) se excluye. Una interpretación inclusive predice 1, 2, 3, 4.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-negativo-01",
+        "objective": "Predecir la secuencia de un rango con valores negativos.",
+        "predictionQuestion": "¿Qué números genera range(-3, 2)?",
+        "response": "No estoy seguro",
+        "observedOutput": "-3\n-2\n-1\n0\n1",
+        "expectedOutcome": "-3, -2, -1, 0, 1",
+        "explanation": "Los valores negativos no cambian la regla: el límite final (2) se excluye.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-pequeno-01",
+        "objective": "Predecir la secuencia de un rango de longitud pequeña.",
+        "predictionQuestion": "¿Qué números genera range(0, 2)?",
+        "response": "No estoy seguro",
+        "observedOutput": "0\n1",
+        "expectedOutcome": "0, 1",
+        "explanation": "Con rangos cortos la diferencia entre incluir o excluir el límite final es muy visible; aquí la secuencia correcta es 0, 1.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-tabla-01",
+        "objective": "Interpretar una tabla de iteraciones construida a partir de un rango.",
+        "predictionQuestion": "Completa la tabla de iteraciones: ¿qué números aparecen?",
+        "response": "No estoy seguro",
+        "observedOutput": "1\n2\n3",
+        "expectedOutcome": "1, 2, 3",
+        "explanation": "La tabla debe reflejar que el límite final no se genera. Una fila extra con el valor final del rango delata una interpretación inclusive.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-un-argumento-01",
+        "objective": "Comprobar si el estudiante generaliza la exclusión del límite superior a range() llamado con un solo argumento.",
+        "predictionQuestion": "¿Qué números genera range(5)?",
+        "response": "No estoy seguro",
+        "observedOutput": "0\n1\n2\n3\n4",
+        "expectedOutcome": "0, 1, 2, 3, 4",
+        "explanation": "Con un solo argumento, range(5) empieza en cero y se detiene antes del límite (5): 0, 1, 2, 3, 4. Una interpretación inclusive añadiría el 5.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      },
+      {
+        "id": "range-valor-inicial-01",
+        "objective": "Predecir la secuencia cuando el valor inicial y el límite final son distintos de los ejemplos anteriores.",
+        "predictionQuestion": "¿Qué números genera range(2, 5)?",
+        "response": "No estoy seguro",
+        "observedOutput": "2\n3\n4",
+        "expectedOutcome": "2, 3, 4",
+        "explanation": "La variación de valores no debe cambiar el concepto: el límite final (5) se excluye aunque el inicio sea 2.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-RANGE-01",
+            "hypothesisTitle": "Límite superior inclusive",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          },
+          {
+            "hypothesisId": "H-RANGE-02",
+            "hypothesisTitle": "Límite superior exclusivo",
+            "state": "insufficient",
+            "reason": "La respuesta expresa ambigüedad o incertidumbre; se mantiene la evidencia sin resolver."
+          }
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H-RANGE-01",
+        "title": "Límite superior inclusive",
+        "status": "insufficient",
+        "label": "sin resolver"
+      },
+      {
+        "id": "H-RANGE-02",
+        "title": "Límite superior exclusivo",
+        "status": "insufficient",
+        "label": "sin resolver"
+      }
+    ],
+    "supported": [],
+    "contradicted": [],
+    "unresolved": [
+      "H-RANGE-01",
+      "H-RANGE-02"
+    ],
+    "transfer": {
+      "exerciseId": "range-transferencia",
+      "title": "Transferencia: numerar páginas",
+      "predictionQuestion": "El programa numera páginas desde 5 y usa range(5, 9). ¿Qué números de página se imprimen?",
+      "prediction": {
+        "expectedOutput": "5, 6, 7",
+        "expectedVariables": {
+          "pagina": 8
+        },
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "explanation": "Predicción de transferencia deliberadamente distinta para el fixture.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:09.111Z"
+      },
+      "analysis": {
+        "outputMatches": false,
+        "expectedOutput": "5, 6, 7",
+        "observedOutput": "Página 5\nPágina 6\nPágina 7\nPágina 8",
+        "variableDiffs": [
+          {
+            "name": "pagina",
+            "expected": 8,
+            "actual": 8,
+            "matches": true
+          }
+        ],
+        "iterationsPredicted": true,
+        "iterationsMatch": true,
+        "expectedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "observedIterations": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "allMatch": false,
+        "divergence": {
+          "kind": "output",
+          "description": "La salida final no coincide: esperabas \"5, 6, 7\" y la ejecución produjo \"Página 5\nPágina 6\nPágina 7\nPágina 8\"."
+        },
+        "observedFinalState": {
+          "pagina": 8
+        },
+        "durationMs": 2,
+        "analyzedAt": "2026-12-18T15:46:09.173Z"
+      },
+      "evidenceNote": "La predicción de transferencia no coincidió con la ejecución observada. Es una oportunidad para revisar el concepto en otro contexto; no se interpreta como un diagnóstico definitivo."
+    },
+    "observations": [
+      "Se registró una predicción inicial para \"El límite de range()\": \"2, 3, 4, 5\" con confianza 50/100.",
+      "La ejecución real produjo: \"2\n3\n4\n5\".",
+      "Se observaron 4 iteraciones (1, 2, 3, 4) y 3.6 ms de ejecución.",
+      "Se respondieron 7 micropruebas de contraste.",
+      "En la transferencia \"Transferencia: numerar páginas\" la ejecución produjo: \"Página 5\nPágina 6\nPágina 7\nPágina 8\".",
+      "La sesión se completó el 2026-12-18T15:46:09.224Z."
+    ],
+    "inferences": [
+      "La evidencia de esta sesión no permite decidir sobre H-RANGE-01 (\"Límite superior inclusive\").",
+      "La evidencia de esta sesión no permite decidir sobre H-RANGE-02 (\"Límite superior exclusivo\").",
+      "La predicción de transferencia no coincidió con la ejecución observada. Es una oportunidad para revisar el concepto en otro contexto; no se interpreta como un diagnóstico definitivo.",
+      "Estas inferencias se limitan a las respuestas observadas en esta sesión y no son una etiqueta del estudiante."
+    ],
+    "limitations": [
+      "TRAZA no es una validación psicométrica ni una prueba de efectividad educativa.",
+      "Una respuesta correcta o incorrecta aislada no demuestra comprensión consolidada.",
+      "La selección adaptativa es determinista y se limita al banco de micropruebas disponible.",
+      "La transferencia es una observación puntual en un ejercicio, no una medida de dominio.",
+      "No se recogieron nombres, correos ni otros datos personales."
+    ],
+    "completedAt": "2026-12-18T15:46:09.224Z"
+  }
+}

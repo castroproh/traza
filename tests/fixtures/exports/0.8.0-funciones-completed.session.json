@@ -1,0 +1,474 @@
+{
+  "schemaVersion": 1,
+  "instrumentVersion": "0.8.0",
+  "exportedAt": "2026-12-18T15:46:04.898Z",
+  "session": {
+    "schemaVersion": 1,
+    "instrumentVersion": "0.8.0",
+    "sessionId": "local-76611ab3-9196-47cc-a7df-63fee9a14b8e",
+    "patternId": "FUNCIONES",
+    "stage": "completed",
+    "mainExerciseId": "funciones-principal",
+    "prediction": {
+      "expectedOutput": "20",
+      "expectedVariables": {
+        "resultado": 20
+      },
+      "expectedIterations": [],
+      "explanation": "La función devuelve precio * cantidad: 5 * 4 = 20.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:46:02.331Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "20",
+      "observedOutput": "20",
+      "variableDiffs": [
+        {
+          "name": "resultado",
+          "expected": 20,
+          "actual": 20,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": false,
+      "iterationsMatch": true,
+      "expectedIterations": [],
+      "observedIterations": [],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "calcular_total": {
+          "unsupported": "function"
+        },
+        "resultado": 20
+      },
+      "durationMs": 3.7,
+      "analyzedAt": "2026-12-18T15:46:03.064Z"
+    },
+    "contrast": {
+      "answers": [
+        {
+          "microtestId": "func-local-param-01",
+          "response": "local\nglobal",
+          "observedOutput": "local\nglobal",
+          "evaluations": [
+            {
+              "hypothesisId": "H-FUNC-03",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-local-param-01",
+              "state": "contradicts",
+              "observedResponse": "local\nglobal",
+              "predictedResponses": [
+                "local\nlocal"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (local\nlocal)."
+            },
+            {
+              "hypothesisId": "H-FUNC-02",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-local-param-01",
+              "state": "contradicts",
+              "observedResponse": "local\nglobal",
+              "predictedResponses": [
+                "mensaje\nglobal"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (mensaje\nglobal)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:03.597Z"
+        },
+        {
+          "microtestId": "func-local-print-01",
+          "response": "3\nNone\nNameError",
+          "observedOutput": "3\nNone\nNameError: name 'valor' is not defined.",
+          "evaluations": [
+            {
+              "hypothesisId": "H-FUNC-03",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-local-print-01",
+              "state": "contradicts",
+              "observedResponse": "3\nNone\nNameError",
+              "predictedResponses": [
+                "3\nNone\n3"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\nNone\n3)."
+            },
+            {
+              "hypothesisId": "H-FUNC-01",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-local-print-01",
+              "state": "contradicts",
+              "observedResponse": "3\nNone\nNameError",
+              "predictedResponses": [
+                "3\n3"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\n3)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:03.864Z"
+        },
+        {
+          "microtestId": "func-param-01",
+          "response": "7",
+          "observedOutput": "7",
+          "evaluations": [
+            {
+              "hypothesisId": "H-FUNC-02",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-param-01",
+              "state": "contradicts",
+              "observedResponse": "7",
+              "predictedResponses": [
+                "-7"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (-7)."
+            },
+            {
+              "hypothesisId": "H-FUNC-01",
+              "patternId": "FUNCIONES",
+              "microtestId": "func-param-01",
+              "state": "contradicts",
+              "observedResponse": "7",
+              "predictedResponses": [
+                "None"
+              ],
+              "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (None)."
+            }
+          ],
+          "answeredAt": "2026-12-18T15:46:04.131Z"
+        }
+      ],
+      "evaluations": [
+        {
+          "hypothesisId": "H-FUNC-03",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-local-param-01",
+          "state": "contradicts",
+          "observedResponse": "local\nglobal",
+          "predictedResponses": [
+            "local\nlocal"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (local\nlocal)."
+        },
+        {
+          "hypothesisId": "H-FUNC-02",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-local-param-01",
+          "state": "contradicts",
+          "observedResponse": "local\nglobal",
+          "predictedResponses": [
+            "mensaje\nglobal"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (mensaje\nglobal)."
+        },
+        {
+          "hypothesisId": "H-FUNC-03",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-local-print-01",
+          "state": "contradicts",
+          "observedResponse": "3\nNone\nNameError",
+          "predictedResponses": [
+            "3\nNone\n3"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\nNone\n3)."
+        },
+        {
+          "hypothesisId": "H-FUNC-01",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-local-print-01",
+          "state": "contradicts",
+          "observedResponse": "3\nNone\nNameError",
+          "predictedResponses": [
+            "3\n3"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\n3)."
+        },
+        {
+          "hypothesisId": "H-FUNC-02",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-param-01",
+          "state": "contradicts",
+          "observedResponse": "7",
+          "predictedResponses": [
+            "-7"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (-7)."
+        },
+        {
+          "hypothesisId": "H-FUNC-01",
+          "patternId": "FUNCIONES",
+          "microtestId": "func-param-01",
+          "state": "contradicts",
+          "observedResponse": "7",
+          "predictedResponses": [
+            "None"
+          ],
+          "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (None)."
+        }
+      ],
+      "statuses": {
+        "H-FUNC-01": "contradicted",
+        "H-FUNC-02": "contradicted",
+        "H-FUNC-03": "contradicted"
+      },
+      "unresolved": [],
+      "resolved": true,
+      "completed": true,
+      "completedAt": "2026-12-18T15:46:04.369Z"
+    },
+    "transfer": {
+      "exerciseId": "funciones-transferencia",
+      "prediction": {
+        "expectedOutput": "Hola, Ana",
+        "expectedVariables": {},
+        "expectedIterations": [],
+        "explanation": "El parámetro nombre recibe «Ana» y la función devuelve el saludo construido.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:04.785Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "Hola, Ana",
+        "observedOutput": "Hola, Ana",
+        "variableDiffs": [],
+        "iterationsPredicted": false,
+        "iterationsMatch": true,
+        "expectedIterations": [],
+        "observedIterations": [],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "crear_saludo": {
+            "unsupported": "function"
+          },
+          "mensaje": "Hola, Ana"
+        },
+        "durationMs": 2.1,
+        "analyzedAt": "2026-12-18T15:46:04.847Z"
+      },
+      "evidence": {
+        "correct": true,
+        "note": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+      }
+    },
+    "createdAt": "2026-12-18T15:46:02.280Z",
+    "updatedAt": "2026-12-18T15:46:04.897Z",
+    "completedAt": "2026-12-18T15:46:04.897Z"
+  },
+  "summary": {
+    "patternId": "FUNCIONES",
+    "patternName": "Funciones, parámetros y ámbito",
+    "patternConcept": "Una función devuelve un valor con return, recibe argumentos en sus parámetros y sus locales no persisten fuera.",
+    "stage": "completed",
+    "mainExercise": {
+      "title": "Devolver un valor desde una función",
+      "description": "La función calcula un total y lo devuelve con return. El programa imprime el valor devuelto.",
+      "code": "def calcular_total(precio, cantidad):\n    total = precio * cantidad\n    return total\n\nresultado = calcular_total(5, 4)\nprint(resultado)"
+    },
+    "prediction": {
+      "expectedOutput": "20",
+      "expectedVariables": {
+        "resultado": 20
+      },
+      "expectedIterations": [],
+      "explanation": "La función devuelve precio * cantidad: 5 * 4 = 20.",
+      "confidence": 50,
+      "submittedAt": "2026-12-18T15:46:02.331Z"
+    },
+    "analysis": {
+      "outputMatches": true,
+      "expectedOutput": "20",
+      "observedOutput": "20",
+      "variableDiffs": [
+        {
+          "name": "resultado",
+          "expected": 20,
+          "actual": 20,
+          "matches": true
+        }
+      ],
+      "iterationsPredicted": false,
+      "iterationsMatch": true,
+      "expectedIterations": [],
+      "observedIterations": [],
+      "allMatch": true,
+      "divergence": {
+        "kind": "none",
+        "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+      },
+      "observedFinalState": {
+        "calcular_total": {
+          "unsupported": "function"
+        },
+        "resultado": 20
+      },
+      "durationMs": 3.7,
+      "analyzedAt": "2026-12-18T15:46:03.064Z"
+    },
+    "microtests": [
+      {
+        "id": "func-local-param-01",
+        "objective": "Comprobar que reasignar un parámetro no modifica la variable del llamador.",
+        "predictionQuestion": "¿Qué se imprime, en orden?",
+        "response": "local\nglobal",
+        "observedOutput": "local\nglobal",
+        "expectedOutcome": "local\nglobal",
+        "explanation": "El parámetro valor es una variable local; asignarle «local» no cambia mensaje, que sigue siendo «global».",
+        "evaluations": [
+          {
+            "hypothesisId": "H-FUNC-03",
+            "hypothesisTitle": "Alcance local no reconocido",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (local\nlocal)."
+          },
+          {
+            "hypothesisId": "H-FUNC-02",
+            "hypothesisTitle": "Confusión entre parámetros y argumentos",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (local\nglobal) y la hipótesis predice otra cosa (mensaje\nglobal)."
+          }
+        ]
+      },
+      {
+        "id": "func-local-print-01",
+        "objective": "Reconocer que una variable local no existe fuera de la función.",
+        "predictionQuestion": "¿Qué se imprime, en orden, hasta que el programa se detiene?",
+        "response": "3\nNone\nNameError",
+        "observedOutput": "3\nNone\nNameError: name 'valor' is not defined.",
+        "expectedOutcome": "3\nNone\nNameError",
+        "explanation": "valor es local a crear() y deja de existir al terminar. La función sin return devuelve None; el último print provoca NameError.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-FUNC-03",
+            "hypothesisTitle": "Alcance local no reconocido",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\nNone\n3)."
+          },
+          {
+            "hypothesisId": "H-FUNC-01",
+            "hypothesisTitle": "Confusión entre return y print",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (3\nNone\nNameError) y la hipótesis predice otra cosa (3\n3)."
+          }
+        ]
+      },
+      {
+        "id": "func-param-01",
+        "objective": "Asignar correctamente los argumentos a los parámetros por posición.",
+        "predictionQuestion": "¿Qué número se imprime?",
+        "response": "7",
+        "observedOutput": "7",
+        "expectedOutcome": "7",
+        "explanation": "a recibe 10 y b recibe 3; 10 - 3 = 7. Invertirlos produciría -7.",
+        "evaluations": [
+          {
+            "hypothesisId": "H-FUNC-02",
+            "hypothesisTitle": "Confusión entre parámetros y argumentos",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (-7)."
+          },
+          {
+            "hypothesisId": "H-FUNC-01",
+            "hypothesisTitle": "Confusión entre return y print",
+            "state": "contradicts",
+            "reason": "La respuesta observada coincide con el resultado correcto (7) y la hipótesis predice otra cosa (None)."
+          }
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "id": "H-FUNC-01",
+        "title": "Confusión entre return y print",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-FUNC-02",
+        "title": "Confusión entre parámetros y argumentos",
+        "status": "contradicted",
+        "label": "contradicha"
+      },
+      {
+        "id": "H-FUNC-03",
+        "title": "Alcance local no reconocido",
+        "status": "contradicted",
+        "label": "contradicha"
+      }
+    ],
+    "supported": [],
+    "contradicted": [
+      "H-FUNC-01",
+      "H-FUNC-02",
+      "H-FUNC-03"
+    ],
+    "unresolved": [],
+    "transfer": {
+      "exerciseId": "funciones-transferencia",
+      "title": "Transferencia: parámetros y ámbito local",
+      "predictionQuestion": "La función recibe «Ana» y construye un saludo. ¿Qué mensaje se imprime?",
+      "prediction": {
+        "expectedOutput": "Hola, Ana",
+        "expectedVariables": {},
+        "expectedIterations": [],
+        "explanation": "El parámetro nombre recibe «Ana» y la función devuelve el saludo construido.",
+        "confidence": 50,
+        "submittedAt": "2026-12-18T15:46:04.785Z"
+      },
+      "analysis": {
+        "outputMatches": true,
+        "expectedOutput": "Hola, Ana",
+        "observedOutput": "Hola, Ana",
+        "variableDiffs": [],
+        "iterationsPredicted": false,
+        "iterationsMatch": true,
+        "expectedIterations": [],
+        "observedIterations": [],
+        "allMatch": true,
+        "divergence": {
+          "kind": "none",
+          "description": "Tu predicción coincide con la ejecución observada en los datos registrados."
+        },
+        "observedFinalState": {
+          "crear_saludo": {
+            "unsupported": "function"
+          },
+          "mensaje": "Hola, Ana"
+        },
+        "durationMs": 2.1,
+        "analyzedAt": "2026-12-18T15:46:04.847Z"
+      },
+      "evidenceNote": "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada."
+    },
+    "observations": [
+      "Se registró una predicción inicial para \"Return frente a print\": \"20\" con confianza 50/100.",
+      "La ejecución real produjo: \"20\".",
+      "Se observaron 0 iteraciones () y 3.7 ms de ejecución.",
+      "Se respondieron 3 micropruebas de contraste.",
+      "En la transferencia \"Transferencia: parámetros y ámbito local\" la ejecución produjo: \"Hola, Ana\".",
+      "La sesión se completó el 2026-12-18T15:46:04.897Z."
+    ],
+    "inferences": [
+      "La evidencia de esta sesión contradice la explicación H-FUNC-01 (\"Confusión entre return y print\").",
+      "La evidencia de esta sesión contradice la explicación H-FUNC-02 (\"Confusión entre parámetros y argumentos\").",
+      "La evidencia de esta sesión contradice la explicación H-FUNC-03 (\"Alcance local no reconocido\").",
+      "La predicción de transferencia coincidió con la ejecución observada. Es una observación de un solo ejercicio: no demuestra por sí sola una comprensión consolidada.",
+      "Estas inferencias se limitan a las respuestas observadas en esta sesión y no son una etiqueta del estudiante."
+    ],
+    "limitations": [
+      "TRAZA no es una validación psicométrica ni una prueba de efectividad educativa.",
+      "Una respuesta correcta o incorrecta aislada no demuestra comprensión consolidada.",
+      "La selección adaptativa es determinista y se limita al banco de micropruebas disponible.",
+      "La transferencia es una observación puntual en un ejercicio, no una medida de dominio.",
+      "No se recogieron nombres, correos ni otros datos personales."
+    ],
+    "completedAt": "2026-12-18T15:46:04.897Z"
+  }
+}

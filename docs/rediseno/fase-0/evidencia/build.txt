@@ -1,0 +1,29 @@
+
+> traza@0.8.0 build
+> npm run prepare:pyodide && vue-tsc --noEmit && vite build
+
+
+> traza@0.8.0 prepare:pyodide
+> node scripts/copy-pyodide.mjs
+
+Runtime de Pyodide copiado a /Users/castrohernandez/Developer/traza/public/pyodide
+vite v6.4.6 building for production...
+transforming...
+[plugin vite:resolve] Module "node:url" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:fs" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:fs/promises" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:vm" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:path" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:crypto" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:child_process" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:path" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "node:url" has been externalized for browser compatibility, imported by "/Users/castrohernandez/Developer/traza/node_modules/pyodide/pyodide.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+✓ 120 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/assets/__vite-browser-external-9wXp6ZBx.js    0.03 kB
+dist/index.html                                    1.08 kB │ gzip:   0.57 kB
+dist/assets/pyodide.worker-B3403eAR.js            83.56 kB
+dist/assets/index-B3DM7sr9.css                   217.44 kB │ gzip:  33.16 kB
+dist/assets/index-D8tt1QRD.js                    389.58 kB │ gzip: 116.49 kB
+✓ built in 851ms
