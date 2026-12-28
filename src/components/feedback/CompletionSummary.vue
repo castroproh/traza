@@ -61,6 +61,46 @@ const mainDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
       matches: analysis.iterationsMatch,
     });
   }
+  for (const diff of analysis.variableDiffs) {
+    rows.push({
+      label: `Variable ${diff.name}`,
+      expected: String(diff.expected),
+      observed: diff.actual === undefined ? "Sin registro" : String(diff.actual),
+      matches: diff.matches,
+    });
+  }
+  return rows;
+});
+
+const transferDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
+  const transfer = props.summary.transfer;
+  const analysis = transfer?.analysis;
+  if (!transfer || !analysis) return [];
+  const rows: DoubleTraceRow[] = [
+    {
+      label: "Salida de transferencia",
+      expected: transfer.prediction?.expectedOutput ?? null,
+      hasPrediction: Boolean(transfer.prediction),
+      observed: analysis.observedOutput || "(sin salida)",
+      matches: analysis.outputMatches,
+    },
+  ];
+  if (analysis.iterationsPredicted) {
+    rows.push({
+      label: "Iteraciones",
+      expected: analysis.expectedIterations.join(", "),
+      observed: analysis.observedIterations.join(", ") || "Sin iteraciones",
+      matches: analysis.iterationsMatch,
+    });
+  }
+  for (const diff of analysis.variableDiffs) {
+    rows.push({
+      label: `Variable ${diff.name}`,
+      expected: String(diff.expected),
+      observed: diff.actual === undefined ? "Sin registro" : String(diff.actual),
+      matches: diff.matches,
+    });
+  }
   return rows;
 });
 </script>
@@ -90,6 +130,9 @@ const mainDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
         </div>
       </header>
       <DoubleTrace :rows="mainDoubleTraceRows" compact />
+      <p v-if="summary.prediction" class="summary-prediction-reasoning" data-testid="summary-main-explanation">
+        Tu razonamiento inicial: {{ summary.prediction.explanation }}
+      </p>
     </section>
 
     <div class="summary-grid">
@@ -129,6 +172,22 @@ const mainDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
           <EvidenceChip :tone="transferTone" :label="transferStatusLabel" />
         </header>
         <p class="transfer-name">{{ summary.transfer?.title ?? "Sin transferencia registrada" }}</p>
+        <p v-if="summary.transfer?.prediction" class="transfer-prediction" data-testid="summary-transfer-prediction">
+          Predijiste: {{ summary.transfer.prediction.expectedOutput }}
+        </p>
+        <p v-if="summary.transfer?.prediction" class="transfer-explanation" data-testid="summary-transfer-explanation">
+          Tu razonamiento: {{ summary.transfer.prediction.explanation }}
+        </p>
+        <DoubleTrace
+          v-if="transferDoubleTraceRows.length"
+          :rows="transferDoubleTraceRows"
+          title="Predicción de transferencia y ejecución real"
+          subtitle="La comparación muestra lo registrado en esta variante."
+          compact
+        />
+        <p v-else-if="summary.transfer?.prediction" class="transfer-evidence" data-testid="summary-transfer-not-run">
+          La predicción quedó registrada, pero no hay una ejecución de transferencia para comparar.
+        </p>
         <p v-if="summary.transfer?.evidenceNote" class="transfer-evidence" data-testid="summary-transfer-evidence">
           {{ summary.transfer.evidenceNote }}
         </p>
@@ -424,6 +483,22 @@ const mainDoubleTraceRows = computed<DoubleTraceRow[]>(() => {
   font-size: var(--fs-14);
   line-height: 1.55;
   color: var(--ink);
+  padding: var(--sp-3);
+  border-left: 3px solid var(--color-prediccion);
+  background: var(--color-prediccion-wash);
+  border-radius: var(--r-1);
+}
+
+.summary-prediction-reasoning,
+.transfer-prediction,
+.transfer-explanation {
+  margin: 0 0 var(--sp-2);
+  color: var(--ink-2);
+  font-size: var(--fs-14);
+  line-height: 1.55;
+}
+
+.transfer-explanation {
   padding: var(--sp-3);
   border-left: 3px solid var(--color-prediccion);
   background: var(--color-prediccion-wash);

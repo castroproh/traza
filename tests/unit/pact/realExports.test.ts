@@ -45,6 +45,36 @@ interface ProgressExport {
 const completedExport = rangeCompletedExportJson as unknown as PactSessionExport;
 const progressExport = progressSummaryJson as unknown as ProgressExport;
 
+function expectCurrentSummaryToPreserveHistoricalExport(exported: PactSessionExport): void {
+  const initialReasoning = exported.session.prediction
+    ? `Razonamiento inicial registrado: "${exported.session.prediction.explanation}".`
+    : null;
+  const transferPrediction = exported.session.transfer?.prediction
+    ? `En la transferencia se predijo "${exported.session.transfer.prediction.expectedOutput}". ` +
+      `Razonamiento registrado: "${exported.session.transfer.prediction.explanation}".`
+    : null;
+  const observations: string[] = [];
+  for (const observation of exported.summary.observations) {
+    if (observation.startsWith('En la transferencia "') && transferPrediction) {
+      observations.push(transferPrediction);
+    }
+    observations.push(observation);
+    if (observation.startsWith("Se registró una predicción inicial") && initialReasoning) {
+      observations.push(initialReasoning);
+    }
+  }
+  const expectedSummary = {
+    ...exported.summary,
+    observations,
+  };
+
+  expect(buildSessionSummary(exported.session)).toEqual(expectedSummary);
+  expect(buildSessionExport(exported.session, new Date(exported.exportedAt))).toEqual({
+    ...exported,
+    summary: expectedSummary,
+  });
+}
+
 const additionalCompletedExports = [
   {
     name: "ACUMULADORES",
@@ -154,11 +184,8 @@ describe("fixtures reales de exportación 0.8.0 capturadas desde la UI (Fase 0)"
     expect(completedExport.summary.contradicted).toEqual(["H-RANGE-01"]);
     expect(completedExport.summary.unresolved).toEqual([]);
 
-    // El resumen y el export se pueden reconstruir desde la sesión real sin pérdida.
-    expect(buildSessionSummary(session)).toEqual(completedExport.summary);
-    expect(
-      buildSessionExport(session, new Date(completedExport.exportedAt)),
-    ).toEqual(completedExport);
+    // La captura histórica permanece intacta; el resumen actual añade los razonamientos registrados.
+    expectCurrentSummaryToPreserveHistoricalExport(completedExport);
   });
 
   it("la sesión real RANGE se deserializa con el deserializador v1 y tolera campos desconocidos", () => {
@@ -239,8 +266,7 @@ describe("fixtures reales de exportación 0.8.0 capturadas desde la UI (Fase 0)"
       expect(exported.summary.contradicted).toEqual(item.contradicted);
       expect(exported.summary.unresolved).toEqual(item.unresolved);
 
-      expect(buildSessionSummary(session)).toEqual(exported.summary);
-      expect(buildSessionExport(session, new Date(exported.exportedAt))).toEqual(exported);
+      expectCurrentSummaryToPreserveHistoricalExport(exported);
     },
   );
 

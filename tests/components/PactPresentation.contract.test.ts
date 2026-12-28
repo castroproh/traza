@@ -413,5 +413,13 @@ describe("DiagnosticPanel.vue, TransferStage.vue y CompletionSummary.vue", () =>
     expect(completedHtml).toContain("coincidió");
     expect(completedHtml).toContain("Doble Trazo · ejercicio principal");
     expect(completedHtml).toContain("Apoyadas: H-RANGE-02");
+    expect(completedHtml).toContain('data-testid="summary-main-explanation"');
+    expect(completedHtml).toContain("El límite superior 6 no se incluye");
+    expect(completedHtml).toContain('data-testid="summary-transfer-prediction"');
+    expect(completedHtml).toContain("Predijiste: 5, 6, 7, 8");
+    expect(completedHtml).toContain('data-testid="summary-transfer-explanation"');
+    expect(completedHtml).toContain("range(5, 9) termina antes de 9");
+    expect(completedHtml).toContain("Predicción de transferencia y ejecución real");
+    expect(completedHtml).toContain("Página 5");
   });
 });

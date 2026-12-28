@@ -7,6 +7,7 @@ import { describeProgramError } from "../../engine/errors";
 import CodeWindow from "../editor/CodeWindow.vue";
 import PredictionForm from "../editor/PredictionForm.vue";
 import TraceTable from "../trace/TraceTable.vue";
+import ProjectionWarning from "../trace/ProjectionWarning.vue";
 import DoubleTrace, { type DoubleTraceRow } from "../layout/DoubleTrace.vue";
 
 const props = withDefaults(
@@ -245,6 +246,10 @@ function formatOutput(text: string | undefined): string {
             />
           </section>
 
+          <ProjectionWarning
+            v-if="result?.projectionStatus === 'partial'"
+            :warnings="result.warnings ?? []"
+          />
           <section v-if="result?.snapshots.length" class="transfer-trace">
             <TraceTable :snapshots="result.snapshots" :code="code" />
           </section>

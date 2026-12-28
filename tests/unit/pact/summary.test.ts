@@ -32,6 +32,10 @@ describe("resumen de sesión PACT (misión 0.7.0)", () => {
     expect(summary.limitations.length).toBeGreaterThan(0);
     expect(summary.observations.join(" ")).toMatch(/predicción inicial/i);
     expect(summary.observations.join(" ")).toMatch(/ejecución real/i);
+    expect(summary.observations.join(" ")).toMatch(/En la transferencia se predijo/);
+    expect(summary.observations.join(" ")).toMatch(/Razonamiento registrado/);
+    expect(summary.transfer?.prediction?.explanation).toMatch(/range\(5, 9\)/);
+    expect(summary.transfer?.analysis?.observedOutput).toContain("Página 5");
     expect(summary.inferences.join(" ")).toMatch(/no son una etiqueta/i);
     expect(summary.limitations.join(" ")).toMatch(/no es una validación psicométrica/i);
   });

@@ -7,6 +7,7 @@ import { describeProgramError } from "../../engine/errors";
 import CodeWindow from "../editor/CodeWindow.vue";
 import PythonConsole from "../console/PythonConsole.vue";
 import TraceTable from "../trace/TraceTable.vue";
+import ProjectionWarning from "../trace/ProjectionWarning.vue";
 import DoubleTrace, { type DoubleTraceRow } from "../layout/DoubleTrace.vue";
 
 const traceRef = ref<InstanceType<typeof TraceTable> | null>(null);
@@ -388,6 +389,11 @@ function formatOutput(text: string | undefined): string {
               <p class="alert-message">{{ executionErrorMessage }}</p>
             </div>
           </div>
+
+          <ProjectionWarning
+            v-if="result?.projectionStatus === 'partial'"
+            :warnings="result.warnings ?? []"
+          />
 
           <section class="console-result" aria-labelledby="main-output-title">
             <header class="result-head">
@@ -779,11 +785,9 @@ function formatOutput(text: string | undefined): string {
 
 @keyframes double-trace-reveal {
   from {
-    opacity: 0;
     transform: translateY(6px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

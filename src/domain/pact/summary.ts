@@ -155,6 +155,7 @@ export function buildSessionSummary(session: PactSession): SessionSummary {
       `Se registró una predicción inicial para "${mainDefinition?.title ?? session.mainExerciseId}": ` +
         `"${session.prediction.expectedOutput}" con confianza ${session.prediction.confidence}/100.`,
     );
+    observations.push(`Razonamiento inicial registrado: "${session.prediction.explanation}".`);
   }
   if (session.analysis) {
     observations.push(`La ejecución real produjo: "${session.analysis.observedOutput}".`);
@@ -167,6 +168,12 @@ export function buildSessionSummary(session: PactSession): SessionSummary {
     observations.push("Se respondió 1 microprueba de contraste.");
   } else if (session.contrast.answers.length > 1) {
     observations.push(`Se respondieron ${session.contrast.answers.length} micropruebas de contraste.`);
+  }
+  if (session.transfer?.prediction) {
+    observations.push(
+      `En la transferencia se predijo "${session.transfer.prediction.expectedOutput}". ` +
+        `Razonamiento registrado: "${session.transfer.prediction.explanation}".`,
+    );
   }
   if (session.transfer?.analysis) {
     observations.push(

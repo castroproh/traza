@@ -18,6 +18,37 @@ describe("contrato de ejercicios PACT y micropruebas (misión 0.8.0)", () => {
     }
   });
 
+  it("declara objetivo, predicción y criterio observable para cada ejercicio", () => {
+    for (const definition of PACT_EXERCISES) {
+      expect(definition.purpose.trim(), definition.exerciseId).not.toBe("");
+      expect(definition.predictionQuestion.trim(), definition.exerciseId).not.toBe("");
+      expect(definition.expectedPrediction.trim(), definition.exerciseId).not.toBe("");
+      expect(definition.explanationPrompt.trim(), definition.exerciseId).not.toBe("");
+      expect(getExercise(definition.exerciseId)?.expectedOutput).toBeDefined();
+    }
+  });
+
+  it("las cuatro transferencias cambian contexto o estructura de forma observable", () => {
+    const main = (patternId: "RANGE" | "ACUMULADORES" | "CONDICIONALES" | "FUNCIONES") =>
+      getExercise(mainExerciseFor(patternId).exerciseId)?.code ?? "";
+    const transfer = (patternId: "RANGE" | "ACUMULADORES" | "CONDICIONALES" | "FUNCIONES") =>
+      getExercise(transferExerciseFor(patternId).exerciseId)?.code ?? "";
+
+    expect(main("RANGE")).toContain("numero");
+    expect(transfer("RANGE")).toContain("pagina");
+    expect(transfer("RANGE")).toContain('"Página"');
+
+    expect(main("ACUMULADORES")).toContain("total = total + numero");
+    expect(transfer("ACUMULADORES")).toContain("ahorro = 50");
+    expect(transfer("ACUMULADORES")).toContain("mes * 10");
+
+    expect(main("CONDICIONALES")).toContain("permiso and edad >= 18");
+    expect(transfer("CONDICIONALES")).toContain("temperatura > 35 or lluvia");
+
+    expect(main("FUNCIONES")).toContain("precio * cantidad");
+    expect(transfer("FUNCIONES")).toContain('"Hola, " + nombre');
+  });
+
   it("cada ejercicio PACT está en la lista blanca del Worker y coincide con su salida real declarada", () => {
     for (const exerciseId of PACT_EXERCISE_IDS) {
       expect(EXERCISES[exerciseId]).toBeDefined();
