@@ -1,0 +1,473 @@
+{
+  "tracerSha256": "d566d500e23354a39df2e5fe84e71f8df2579abed724200c6cf0a4b49d691adf",
+  "note": "Línea base determinista de caracterización; excluye pythonMs.",
+  "programs": {
+    "asignacion_secuencia": {
+      "sourceSha256": "bbd37adfefb5612867c542406d8b3c625113dce461fd7edbafabe3c3fbce217e",
+      "output": "6\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "825c5d4bab179cba63183df77983a5b7d528a5a6aa7e0b3922542babbec6d4bb"
+    },
+    "asignacion_multiple": {
+      "sourceSha256": "9947d2750c73f565620ffc6398eff3aec2cdabb9c04c44d07db0856fca86e0d9",
+      "output": "2 1\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 5,
+      "eventCounts": {
+        "call": 1,
+        "line": 3,
+        "return": 1
+      },
+      "snapshotsDigest": "e2ba2e48e0995b70e24de0335481bc467cd63b7b893d8d75154abc3fe2671bf4"
+    },
+    "borrado_variable": {
+      "sourceSha256": "8167df1f3bd3a45f5a7a90d77f0de48a55bf0abdd35b5ef69d08738a0b0d4da4",
+      "output": "1\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "a5056b0cb8d7b0a7bb5b917d08feb26e0a8b354e2ee7eef09288e09d0b2a43a8"
+    },
+    "if_then": {
+      "sourceSha256": "ba777788d1e7fd304642b1eecb82433301413413db51437752cb2f7aa11f7b24",
+      "output": "alto\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "2b3feb45822df996a22b77799db4fc43b7b928f777ae277622c7599e15c61869"
+    },
+    "if_else": {
+      "sourceSha256": "793ae3d60b81b9b92e8a90f9110b4e5d4d3e1547b879565872006befd65c80f8",
+      "output": "bajo\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "8a1ecf1277c48efde775ec17b11eefafb1f6383293379ab47d8fd785c1231f53"
+    },
+    "if_elif_else": {
+      "sourceSha256": "e9e6ddb5163144be4c648148d067f72454542c5c9259570b45ba0fa845ec7e16",
+      "output": "medio\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 7,
+      "eventCounts": {
+        "call": 1,
+        "line": 5,
+        "return": 1
+      },
+      "snapshotsDigest": "919206cd8f770ad87f41b5b062e482461e4af84fc866771f1f9cb174cda2f36f"
+    },
+    "condicion_sin_rama_determinable": {
+      "sourceSha256": "2e8a6dd321d44c9424e12bcf1bbee7f7fe8ea016e2c266ee709e5083e8718863",
+      "output": "2\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 5,
+      "eventCounts": {
+        "call": 1,
+        "line": 3,
+        "return": 1
+      },
+      "snapshotsDigest": "70f441abe9f91718855548e03af78a32e108a85cea9d74baf3e74887776e7d19"
+    },
+    "pass_en_rama": {
+      "sourceSha256": "e901d25e46aed45ee3b77609bb0e34ee4370c114cdeb873425be73b686a6658e",
+      "output": "fin\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "51eefd7eea22a55f33d902fc2b001a18f2dc3fb714834b2e4fde5712d8562c7d"
+    },
+    "for_range": {
+      "sourceSha256": "931a802e7f4552e6075490d570a2a3b64576b77e43be50a582e070d06a6b6a58",
+      "output": "6\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 11,
+      "eventCounts": {
+        "call": 1,
+        "line": 9,
+        "return": 1
+      },
+      "snapshotsDigest": "218d573d47825bb55d35f6a8ee4b1992194c7888caeddf3817a2d78598095e3b"
+    },
+    "while_loop": {
+      "sourceSha256": "7749c8f9aca1a5a3763754221398868df88bcbd004b6fbf945e6d10a6df0d186",
+      "output": "6\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 15,
+      "eventCounts": {
+        "call": 1,
+        "line": 13,
+        "return": 1
+      },
+      "snapshotsDigest": "b7882f31c01a91f7c1e0d577dd596d2874df463e53b74d5532223d1657885afa"
+    },
+    "bucles_anidados": {
+      "sourceSha256": "6d8c00ab871e177b3b26774f611e86558750ce626117cbedaf03da86293cd273",
+      "output": "9\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 17,
+      "eventCounts": {
+        "call": 1,
+        "line": 15,
+        "return": 1
+      },
+      "snapshotsDigest": "b375d32b467f1c077409dec38d9626e86d6487cc5e372c0afe4f1a980dae0b2e"
+    },
+    "break_continue": {
+      "sourceSha256": "5163fdf7e43e7e1568adf98d0017c8bb230b4d53e3b602cc25d02cf8f108cfd5",
+      "output": "8\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 23,
+      "eventCounts": {
+        "call": 1,
+        "line": 21,
+        "return": 1
+      },
+      "snapshotsDigest": "9137806373c375183dd5005b7924270815754486a392e5d7c5388c5fa4a1aabd"
+    },
+    "funcion_simple": {
+      "sourceSha256": "5267dc01f996d134757970979fbb637c67cc4f57d2a7bd90f6b5f2f296c8b8c8",
+      "output": "hola\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 7,
+      "eventCounts": {
+        "call": 2,
+        "line": 3,
+        "return": 2
+      },
+      "snapshotsDigest": "518f87d100bc484fc086dc312d7eb0b2c2ef4747b499c77dee74a5b39e2c17ad"
+    },
+    "funcion_parametros": {
+      "sourceSha256": "5e3fc274b6fb82603fec856039b5e681732ad041813f51660f0e7d4a9a401c9c",
+      "output": "20\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 8,
+      "eventCounts": {
+        "call": 2,
+        "line": 4,
+        "return": 2
+      },
+      "snapshotsDigest": "c14b0001d65837b9970a5c4f24fdd21ec97dbaca164046b4582bd22aa3d0c16b"
+    },
+    "llamadas_anidadas": {
+      "sourceSha256": "367f633cbf62df6134ce8fd6ac5bae3ef0ace7fa6ded9dae2d29c46d9b2c7b45",
+      "output": "8\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 11,
+      "eventCounts": {
+        "call": 3,
+        "line": 5,
+        "return": 3
+      },
+      "snapshotsDigest": "7dd02c88819310bfd70ff9ff35492bd18d8012bc77568a4f0fdc612fd7dad7b5"
+    },
+    "recursion": {
+      "sourceSha256": "8d2a47e4e4e0803df682c24da60db90e373bfd5c9057e8fa81c1ebae17d7f0d3",
+      "output": "24\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 20,
+      "eventCounts": {
+        "call": 5,
+        "line": 10,
+        "return": 5
+      },
+      "snapshotsDigest": "2776fb7ee73c5c9147bfcd56bdf3421ccc7659a888cd4a2d51cda9e740b53d70"
+    },
+    "limite_profundidad": {
+      "sourceSha256": "b270270ab019453c71e389d475836974c315ee3bf4152179e2ab0468da633bea",
+      "output": "",
+      "error": "TraceLimitError: Se supero la profundidad maxima de llamadas (8)",
+      "errorKind": "resource",
+      "errorLine": null,
+      "snapshotCount": 27,
+      "eventCounts": {
+        "call": 9,
+        "line": 18
+      },
+      "snapshotsDigest": "bd8feb39270f0a42e5caa95ed7730d6152a673068d108f5901e464f35cd67bc4"
+    },
+    "limite_llamadas": {
+      "sourceSha256": "1a646b51dfae42c8628ac87560a43ab35eedf101b50cb98ed227e9e814dc4570",
+      "output": "",
+      "error": "TraceLimitError: Se supero el limite de llamadas (200)",
+      "errorKind": "resource",
+      "errorLine": null,
+      "snapshotCount": 1004,
+      "eventCounts": {
+        "call": 201,
+        "line": 603,
+        "return": 200
+      },
+      "snapshotsDigest": "efe6fa6e60e8ac52684bd7d36b99019eaa358c9574b26b7e7e367a92ef465557"
+    },
+    "limite_eventos": {
+      "sourceSha256": "a0482bad52b989b804d83356520af4421fbfde078bb693ee3c44421fca01fcfc",
+      "output": "",
+      "error": "TraceLimitError: Se supero el limite de pasos registrados",
+      "errorKind": "resource",
+      "errorLine": null,
+      "snapshotCount": 2000,
+      "eventCounts": {
+        "call": 1,
+        "line": 1999
+      },
+      "snapshotsDigest": "e8d9c756a794e17c9fb2ce53d1204c0fe2fd7951d35d5c2503efc9d898904f32"
+    },
+    "error_sintaxis": {
+      "sourceSha256": "da2f02d703eb7d6cb771a0593ca417868ca1cc68c3365b8051713e400911b8b1",
+      "output": "",
+      "error": "SyntaxError: invalid syntax (linea 2)",
+      "errorKind": "syntax",
+      "errorLine": 2,
+      "snapshotCount": 0,
+      "eventCounts": {},
+      "snapshotsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "error_no_capturado": {
+      "sourceSha256": "cda1a62bfdc172f75252116a630dd56ebfb311e7ca95ee1e621a99b9fc6ddc4e",
+      "output": "",
+      "error": "ZeroDivisionError: division by zero",
+      "errorKind": "runtime",
+      "errorLine": 2,
+      "snapshotCount": 4,
+      "eventCounts": {
+        "call": 1,
+        "line": 2,
+        "exception": 1
+      },
+      "snapshotsDigest": "131270bf063ac1eb21dc2237ccb7493ea1be6ab9af024cd8b226aa3ae51ff501"
+    },
+    "excepcion_nombre_no_disponible": {
+      "sourceSha256": "03ac18043a6f3f7b2192dd36cfb93346837154481346fff9432913dce3447e19",
+      "output": "",
+      "error": "NameError: name 'ZeroDivisionError' is not defined",
+      "errorKind": "runtime",
+      "errorLine": 3,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 3,
+        "exception": 2
+      },
+      "snapshotsDigest": "7621c16575909a46949f5ce162f211221057dd9fa6b676c187fa57877e0d8cbb"
+    },
+    "excepcion_capturada": {
+      "sourceSha256": "e75539d18a32667f28850317470f4d4834fd833f9241d2e035d9c99f75aa969e",
+      "output": "-1\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 8,
+      "eventCounts": {
+        "call": 1,
+        "line": 5,
+        "exception": 1,
+        "return": 1
+      },
+      "snapshotsDigest": "107a4051b86f65da337587a95a76c8adcd0324212118269abfbe0ad93e91f2fb"
+    },
+    "funcion_definida_en_bucle": {
+      "sourceSha256": "66674c07ff8d61f398631a55df0abbc08e8263cdeae9573b551fe55f5778d194",
+      "output": "1\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 11,
+      "eventCounts": {
+        "call": 2,
+        "line": 7,
+        "return": 2
+      },
+      "snapshotsDigest": "4855e22a6a01650154b221ab4c554137c99974cc734115b6a02e6180567b37b8"
+    },
+    "limite_fuente": {
+      "sourceSha256": "486899a3cba5eb03f7ca28c739a4ba67376eb7843adc5c60ae5037ba38e961c6",
+      "output": "",
+      "error": "TraceLimitError: El codigo supera el limite de 16 KiB",
+      "errorKind": "resource",
+      "errorLine": null,
+      "snapshotCount": 0,
+      "eventCounts": {},
+      "snapshotsDigest": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "limite_salida": {
+      "sourceSha256": "9bdc8b5fedd3484bc7991625b127b3c971172e58b3ede541602577b68b46ead9",
+      "output": "",
+      "error": "TraceLimitError: La salida supero el limite de 64 KiB",
+      "errorKind": "resource",
+      "errorLine": null,
+      "snapshotCount": 3,
+      "eventCounts": {
+        "call": 1,
+        "line": 1,
+        "exception": 1
+      },
+      "snapshotsDigest": "73ccf78ae409c6ee6fa692e25e50f270a6782bb7ced78a579dadb537fe20461f"
+    },
+    "valores_truncados": {
+      "sourceSha256": "11c11067aeda6ecc7c881cbb21d587e40cb2faafc866fba085e6ed8336d1f076",
+      "output": "ok\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "ae5b51e4c1a2f247a4a842317829394e429524c3157a7d56920da225236b7217"
+    },
+    "mutacion_lista": {
+      "sourceSha256": "9fa6551f4e2a6bd9a8ab34831b970d3f6d3ddd828367db3e77520fd9f3ed31a7",
+      "output": "[9, 2, 3, 4]\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 6,
+      "eventCounts": {
+        "call": 1,
+        "line": 4,
+        "return": 1
+      },
+      "snapshotsDigest": "7a4b5e5981f03636f592b60dc9c55114ea2965da8fc0c096d1c694ad557db8b9"
+    },
+    "import_bloqueado": {
+      "sourceSha256": "c09b7430aaba880c33ec2390288419d025a9a4f845895209d1fc1fc375ce9d14",
+      "output": "",
+      "error": "ImportError: __import__ not found",
+      "errorKind": "runtime",
+      "errorLine": 1,
+      "snapshotCount": 3,
+      "eventCounts": {
+        "call": 1,
+        "line": 1,
+        "exception": 1
+      },
+      "snapshotsDigest": "0c753fe2c3ead7b7a5f8452353176bd3ee824693fef2ddf226cd4c4b247da16c"
+    },
+    "condicion_larga": {
+      "sourceSha256": "251b4122f67f06603c4e3e0434fe03f2ab17d335f083f5e05b85811848da0d68",
+      "output": "ok\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 4,
+      "eventCounts": {
+        "call": 1,
+        "line": 2,
+        "return": 1
+      },
+      "snapshotsDigest": "9c7943516e6147a5acb4eef5d6196b175a0480683f7391f99d372daebafd3322"
+    },
+    "identificador_largo": {
+      "sourceSha256": "353756efcdc69f321553d898b5f2816afd02fd366dcd813596bc6b445aa087ca",
+      "output": "1\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 4,
+      "eventCounts": {
+        "call": 1,
+        "line": 2,
+        "return": 1
+      },
+      "snapshotsDigest": "d303def825bab7620acad7fe374796bad0f89b58476e99c3fef50589ab5af87e"
+    },
+    "error_mensaje_largo": {
+      "sourceSha256": "ee5bb91fb5affd194bfc5c25c1dd2f29dffe0462ef58a379c263005a9f28d960",
+      "output": "",
+      "error": "KeyError: 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'",
+      "errorKind": "runtime",
+      "errorLine": 1,
+      "snapshotCount": 3,
+      "eventCounts": {
+        "call": 1,
+        "line": 1,
+        "exception": 1
+      },
+      "snapshotsDigest": "6c16167d23dc10bc596179c35334bfb4f10bb846f40558528ea9f70bb0fcbcf2"
+    },
+    "muchas_variables": {
+      "sourceSha256": "17261b87c7ff2c9b215485bc779525a3d97652da7553cb8496d3ad3fb0fb0342",
+      "output": "0\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 63,
+      "eventCounts": {
+        "call": 1,
+        "line": 61,
+        "return": 1
+      },
+      "snapshotsDigest": "86243c3b7164f8ea24e2fb2e3f80d6803ef3351cc4e990b02a6c5ad75ec4cf67"
+    },
+    "nombres_prohibidos": {
+      "sourceSha256": "11d15047d676e33057a2e4adc3478100f1c433826e866336ed558ebb567396c7",
+      "output": "3\n",
+      "error": null,
+      "errorKind": null,
+      "errorLine": null,
+      "snapshotCount": 5,
+      "eventCounts": {
+        "call": 1,
+        "line": 3,
+        "return": 1
+      },
+      "snapshotsDigest": "e51b596a611e7ea02cf2a2cdc9000d0c8000b1a4ea7dfe116e971bec68cccee6"
+    }
+  }
+}
