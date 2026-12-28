@@ -26,7 +26,8 @@ import { describeProgramError } from "./engine/errors";
 type Screen = "home" | "learn" | "experiment" | "progress" | "recorrido" | "session";
 
 const pact = usePact();
-const engine = useTraceEngine();
+const requestedProtocol = new URLSearchParams(window.location.search).get("engine");
+const engine = useTraceEngine({ protocol: requestedProtocol === "v2" ? "v2" : "v1" });
 
 /**
  * Navegación sin dependencias: cada pantalla tiene una ruta hash propia y

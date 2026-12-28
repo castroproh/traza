@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, shallowRef, onBeforeUnmount } from "vue";
+import { ref, computed, shallowRef, onBeforeUnmount, nextTick, watch } from "vue";
 import { useTraceEngine } from "../composables/useTraceEngine";
 import { getExercise, isExerciseId, type ExerciseId } from "../domain/exercises";
 import PythonEditor from "../components/editor/PythonEditor.vue";
 import ConsoleView from "../components/console/ConsoleView.vue";
 import ExecutionControls from "../components/trace/ExecutionControls.vue";
 import VariableMemoryView from "../components/trace/VariableMemoryView.vue";
+import ProjectionWarning from "../components/trace/ProjectionWarning.vue";
 import type { TraceSnapshot } from "../domain/types";
 import { copy } from "../content/interface/copy.es";
 import type { SourceRunReceipt } from "../engine/messages";
@@ -14,11 +15,21 @@ import { grantLabConsent, hasLabConsent } from "../domain/labConsent";
 import LabConsentDialog from "../components/layout/LabConsentDialog.vue";
 import type { DiagnosisPatternId } from "../domain/diagnosis/hypotheses";
 
-const emit = defineEmits<{ (event: "start-pact", patternId: DiagnosisPatternId): void }>();
+const props = withDefaults(defineProps<{ revealGuidedPractices?: boolean }>(), {
+  revealGuidedPractices: false,
+});
+const emit = defineEmits<{
+  (event: "start-pact", patternId: DiagnosisPatternId): void;
+  (event: "guided-practices-ready"): void;
+}>();
 
 // El laboratorio es el primer lugar donde se necesita Python: precargarlo al
 // entrar evita que la portada descargue el runtime sin usarlo.
-const engine = useTraceEngine({ eager: true });
+const requestedProtocol = new URLSearchParams(window.location.search).get("engine");
+const engine = useTraceEngine({
+  eager: true,
+  protocol: requestedProtocol === "v2" ? "v2" : "v1",
+});
 
 const code = ref(`print("Hola mundo")`);
 const status = ref<"idle" | "running" | "success" | "error" | "cancelled">("idle");
@@ -417,6 +428,11 @@ function cancelExecution(): void {
           :is-running="status === 'running'"
           :animation-speed="speed"
           :status="status"
+        />
+
+        <ProjectionWarning
+          v-if="execution?.result.projectionStatus === 'partial'"
+          :warnings="execution.result.warnings ?? []"
         />
 
         <div v-if="error" class="lab-error" role="alert">

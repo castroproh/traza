@@ -82,6 +82,10 @@ export interface ExecutionResult {
   success: boolean;
   output: string;
   snapshots: TraceSnapshot[];
+  /** Estado de la conversión v2 → v1; ausente en ejecuciones nativas v1. */
+  projectionStatus?: "projected" | "partial";
+  /** Datos de traza que la vista v1 no pudo representar. */
+  warnings?: string[];
   error?: string;
   errorKind?: ProgramErrorKind;
   errorLine?: number;

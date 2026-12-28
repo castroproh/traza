@@ -52,7 +52,7 @@ test("muestra un error de carga y recupera el Worker al reintentar", async ({ pa
   expect(workerRequests).toBeGreaterThan(0);
   allowRetry = true;
   await page.getByTestId("retry-engine").click();
-  await expect(page.getByRole("status")).toHaveText("Python listo", { timeout: 60_000 });
+  await expect(page.locator(".engine-state")).toHaveText("Python listo", { timeout: 60_000 });
   await waitForEngine(page);
   await page.getByTestId("run-main").click();
   await expect(page.getByTestId("main-output")).toContainText("5", { timeout: 60_000 });

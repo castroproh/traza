@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e/engine",
-  testMatch: ["app.spec.ts", "worker-timeout.spec.ts"],
+  testMatch: ["app.spec.ts", "worker-timeout.spec.ts", "worker-v2.spec.ts"],
   // Evita colisiones de artefactos si las suites se ejecutan en paralelo.
   outputDir: "test-results/engine",
   timeout: 180_000,
