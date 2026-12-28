@@ -93,10 +93,11 @@ const outputLines = computed(() => props.output.replace(/\r\n/g, "\n").split("\n
         {{ hint || "El programa todavía no se ha ejecutado." }}
       </div>
 
-      <div v-if="running" class="console-loading" aria-label="Ejecutando">
-        <span class="loading-bar"></span>
-        <span class="loading-bar short"></span>
-        <span class="loading-bar"></span>
+      <div v-if="running" class="console-loading" role="status">
+        <span class="sr-only">Ejecutando programa en Python</span>
+        <span class="loading-bar" aria-hidden="true"></span>
+        <span class="loading-bar short" aria-hidden="true"></span>
+        <span class="loading-bar" aria-hidden="true"></span>
       </div>
     </div>
   </section>

@@ -1,9 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import {
+  chooseContrastOption,
+  completeTransfer,
   startPattern,
   submitRangeMainPrediction,
   waitForEngine,
+  waitForContrastEvidence,
 } from "./helpers";
 
 const ROUTES = ["/", "/#/aprender", "/#/experimentar", "/#/progreso"] as const;
@@ -117,4 +120,52 @@ test("el enlace para saltar al contenido sigue el orden de teclado", async ({ pa
   await expect(skipLink).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await page.keyboard.press("Enter");
   await expect(page.locator("#main-content")).toBeFocused();
+});
+
+test("axe: el recorrido PACT completo conserva nombres y contraste accesibles", async ({ page }) => {
+  const audit = async (selector: string) => {
+    const result = await new AxeBuilder({ page })
+      .include(selector)
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
+    expect(result.violations.map(({ id, nodes }) => ({
+      id,
+      nodes: nodes.map(({ target, any }) => ({
+        target,
+        failures: any.map(({ failureSummary, data }) => ({ failureSummary, data })),
+      })),
+    }))).toEqual([]);
+  };
+
+  await startPattern(page, "RANGE");
+  await audit(".pedagogical-panel");
+  await submitRangeMainPrediction(page);
+  await audit(".analysis-stage");
+  await waitForEngine(page);
+  await page.getByTestId("run-main").click();
+  await expect(page.getByTestId("main-output")).toBeVisible({ timeout: 120_000 });
+  await expect(page.locator(".console-result")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".comparison-block")).toHaveCSS("opacity", "1");
+  await audit(".analysis-stage");
+
+  await page.getByTestId("go-contrast").click();
+  await expect(page.getByTestId("contrast-stage")).toBeVisible();
+  await expect(page.locator(".workspace-body")).toHaveCSS("opacity", "1");
+  await audit(".diagnostic-panel");
+  await chooseContrastOption(page, "0, 1, 2");
+  await waitForContrastEvidence(page, 1);
+  await page.getByTestId("contrast-complete").click();
+
+  await expect(page.getByTestId("transfer-stage")).toBeVisible();
+  await expect(page.locator(".workspace-body")).toHaveCSS("opacity", "1");
+  await audit(".transfer-stage");
+  await completeTransfer(page, {
+    output: "5, 6, 7, 8",
+    explanation: "range(5, 9) se detiene antes de 9.",
+    variables: { pagina: "8" },
+    iterations: "1, 2, 3, 4",
+  }, "RANGE");
+  await expect(page.getByTestId("session-summary")).toBeVisible();
+  await expect(page.locator(".workspace-body")).toHaveCSS("opacity", "1");
+  await audit(".session-summary");
 });

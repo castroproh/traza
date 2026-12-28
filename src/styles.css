@@ -504,13 +504,13 @@ summary {
 .btn-signal {
   border-color: var(--color-signal);
   background: var(--color-signal);
-  color: #22060a;
+  color: var(--color-signal-ink);
 }
 
 .btn-signal:hover:not(:disabled) {
   border-color: var(--color-signal-light);
   background: var(--color-signal-light);
-  color: #22060a;
+  color: var(--color-signal-ink);
 }
 
 .btn-sm {

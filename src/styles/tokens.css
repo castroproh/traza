@@ -135,6 +135,7 @@
   --color-signal-light: var(--discrepancia);
   --color-signal-soft: var(--discrepancia-wash);
   --color-signal-line: var(--discrepancia);
+  --color-signal-ink: #ffffff;
 
   --color-success: var(--actual);
   --color-success-bg: var(--actual-wash);
@@ -201,6 +202,7 @@
   --actual-wash: #12302a;
   --discrepancia: #ff8a68;
   --discrepancia-wash: #34180f;
+  --color-signal-ink: #14161b;
   --hipotesis: #a99dff;
   --hipotesis-wash: #201c3a;
 
