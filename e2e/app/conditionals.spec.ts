@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   chooseContrastText,
   completeTransfer,
+  expectTutorContext,
   startPattern,
   submitConditionalMainPrediction,
   waitForContrastEvidence,
@@ -20,6 +21,7 @@ test("CONDICIONALES: recorrido PACT completo con condición and", async ({ page 
   await page.getByTestId("run-main").click();
   await expect(page.getByTestId("main-output")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("main-output")).toHaveText(/no puede conducir/);
+  await expectTutorContext(page, "CONDICIONALES", "Análisis");
   await expect(page.getByText("La predicción coincide con la ejecución observada.")).toBeVisible();
 
   // La condición real, su resultado booleano y la rama ejecutada son visibles.
@@ -40,6 +42,7 @@ test("CONDICIONALES: recorrido PACT completo con condición and", async ({ page 
 
   await page.getByTestId("go-contrast").click();
   await expect(page.getByTestId("contrast-stage")).toBeVisible();
+  await expectTutorContext(page, "CONDICIONALES", "Contraste");
 
   // Selección adaptativa determinista con respuestas correctas.
   await chooseContrastText(page, "otra etapa");
@@ -61,7 +64,7 @@ test("CONDICIONALES: recorrido PACT completo con condición and", async ({ page 
     output: "realizar",
     explanation: "30 no supera 35 y no llueve; con or ninguna parte se cumple.",
     variables: {},
-  });
+  }, "CONDICIONALES");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByTestId("summary-transfer-evidence")).toContainText("no demuestra");
@@ -91,7 +94,7 @@ test("CONDICIONALES: respuestas ambiguas terminan en evidencia insuficiente", as
     output: "realizar",
     explanation: "No se cumple ninguna parte del or.",
     variables: {},
-  });
+  }, "CONDICIONALES");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByText(/Sin resolver:.*H-COND-01/)).toBeVisible();

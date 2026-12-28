@@ -78,6 +78,8 @@ test("reinicio de sesión: vuelve a Predicción y descarta el avance guardado", 
   expect(before?.["prediction"]).not.toBeNull();
 
   await page.getByRole("button", { name: "Reiniciar", exact: true }).click();
+  await expect(page.getByTestId("session-guard-dialog")).toContainText("Descartarla puede eliminar el progreso guardado");
+  await page.getByTestId("session-guard-confirm").click();
 
   await expect(page.getByTestId("prediction-stage")).toBeVisible();
   const after = await storedSession(page);

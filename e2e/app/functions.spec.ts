@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   chooseContrastText,
   completeTransfer,
+  expectTutorContext,
   startPattern,
   submitFunctionMainPrediction,
   waitForContrastEvidence,
@@ -19,6 +20,7 @@ test("FUNCIONES: recorrido PACT completo con return, parámetros y ámbito local
   await page.getByTestId("run-main").click();
   await expect(page.getByTestId("main-output")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("main-output")).toHaveText(/20/);
+  await expectTutorContext(page, "FUNCIONES", "Análisis");
   await expect(page.getByText("La predicción coincide con la ejecución observada.")).toBeVisible();
 
   // Entrada a la función con sus parámetros reales.
@@ -51,6 +53,7 @@ test("FUNCIONES: recorrido PACT completo con return, parámetros y ámbito local
 
   await page.getByTestId("go-contrast").click();
   await expect(page.getByTestId("contrast-stage")).toBeVisible();
+  await expectTutorContext(page, "FUNCIONES", "Contraste");
 
   // 1) Ámbito local: el parámetro no modifica la variable del llamador.
   await chooseContrastText(page, "local global");
@@ -81,7 +84,7 @@ test("FUNCIONES: recorrido PACT completo con return, parámetros y ámbito local
     output: "Hola, Ana",
     explanation: "El parámetro nombre recibe «Ana» y la función devuelve el saludo construido.",
     variables: {},
-  });
+  }, "FUNCIONES");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByTestId("summary-transfer-evidence")).toContainText("no demuestra");
@@ -110,7 +113,7 @@ test("FUNCIONES: respuestas ambiguas terminan en evidencia insuficiente", async 
     output: "Hola, Ana",
     explanation: "No estoy seguro, pero el parámetro recibe el texto.",
     variables: {},
-  });
+  }, "FUNCIONES");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByText(/Sin resolver:.*H-FUNC-01/)).toBeVisible();

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import {
   chooseContrastOption,
   completeTransfer,
+  expectTutorContext,
   fillPrediction,
   startPattern,
   storedSession,
@@ -22,6 +23,7 @@ test("RANGE: recorrido PACT completo con ejecución real y transferencia", async
   });
   await page.getByTestId("prediction-submit").click();
   await expect(page.getByTestId("analysis-stage")).toBeVisible();
+  await expect(page.getByTestId("prediction-locked")).toBeVisible();
   await expect(page.getByTestId("prediction-saved-output")).toHaveText("2, 3, 4");
 
   await waitForEngine(page);
@@ -30,11 +32,13 @@ test("RANGE: recorrido PACT completo con ejecución real y transferencia", async
   await expect(page.getByTestId("main-output")).toContainText("2");
   await expect(page.getByTestId("main-output")).toContainText("5");
   await expect(page.getByTestId("main-analysis")).toBeVisible();
+  await expectTutorContext(page, "RANGE", "Análisis");
   await expect(page.getByTestId("main-divergence")).toContainText(/iteraciones|línea 1/i);
   await expect(page.getByText("Hay diferencias entre tu predicción y la ejecución.")).toBeVisible();
 
   await page.getByTestId("go-contrast").click();
   await expect(page.getByTestId("contrast-stage")).toBeVisible();
+  await expectTutorContext(page, "RANGE", "Contraste");
   await expect(page.getByTestId("contrast-question")).toBeVisible();
 
   await chooseContrastOption(page, "0, 1, 2");
@@ -50,7 +54,7 @@ test("RANGE: recorrido PACT completo con ejecución real y transferencia", async
     explanation: "range(5, 9) empieza en 5 y se detiene antes de 9.",
     variables: { pagina: "8" },
     iterations: "1, 2, 3, 4",
-  });
+  }, "RANGE");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByTestId("summary-transfer-evidence")).toContainText("no demuestra");
@@ -78,4 +82,9 @@ test("RANGE: recorrido PACT completo con ejecución real y transferencia", async
   expect(exported.session.stage).toBe("completed");
   expect(exported.summary.supported).toContain("H-RANGE-02");
   expect(exported.summary.contradicted).toContain("H-RANGE-01");
+
+  await page.reload();
+  await expect(page.getByTestId("session-summary")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Tu recorrido por/ })).toBeVisible();
+  expect((await storedSession(page))?.["stage"]).toBe("completed");
 });

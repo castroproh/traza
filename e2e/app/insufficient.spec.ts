@@ -31,7 +31,7 @@ test("evidencia insuficiente: se reconoce sin forzar una conclusión", async ({ 
     explanation: "Aplico el mismo límite superior exclusivo.",
     variables: { pagina: "8" },
     iterations: "1, 2, 3, 4",
-  });
+  }, "RANGE");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByText(/Sin resolver:.*H-RANGE-01/)).toBeVisible();

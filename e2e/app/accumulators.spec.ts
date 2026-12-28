@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   chooseContrastOption,
   completeTransfer,
+  expectTutorContext,
   startPattern,
   submitAccumulatorMainPrediction,
   waitForContrastEvidence,
@@ -16,10 +17,12 @@ test("ACUMULADORES: recorrido PACT completo y separación de hipótesis", async 
   await page.getByTestId("run-main").click();
   await expect(page.getByTestId("main-output")).toBeVisible({ timeout: 120_000 });
   await expect(page.getByTestId("main-output")).toHaveText(/6/);
+  await expectTutorContext(page, "ACUMULADORES", "Análisis");
   await expect(page.getByText("La predicción coincide con la ejecución observada.")).toBeVisible();
 
   await page.getByTestId("go-contrast").click();
   await expect(page.getByTestId("contrast-stage")).toBeVisible();
+  await expectTutorContext(page, "ACUMULADORES", "Contraste");
 
   // Primera microprueba: valor final del acumulador.
   await chooseContrastOption(page, "6");
@@ -40,7 +43,7 @@ test("ACUMULADORES: recorrido PACT completo y separación de hipótesis", async 
     explanation: "Cada mes se suma al ahorro anterior: 50+10, 60+20, 80+30, 110+40.",
     variables: { ahorro: "150", mes: "4" },
     iterations: "1, 2, 3, 4",
-  });
+  }, "ACUMULADORES");
 
   await expect(page.getByTestId("session-summary")).toBeVisible();
   await expect(page.getByTestId("summary-transfer-evidence")).toContainText("no demuestra");

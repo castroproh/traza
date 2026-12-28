@@ -19,15 +19,62 @@ const START_BUTTONS = {
   FUNCIONES: "start-funciones",
 } as const;
 
+const PATTERN_LABELS = {
+  RANGE: "Límite superior de range()",
+  ACUMULADORES: "Acumulación de estado",
+  CONDICIONALES: "Evaluación de condiciones",
+  FUNCIONES: "Funciones, parámetros y ámbito",
+} as const;
+
+const TUTOR_PROMPT_MARKERS: Readonly<Record<E2EPattern, Readonly<Record<"Predicción" | "Análisis" | "Contraste" | "Transferencia", string>>>> = {
+  RANGE: {
+    "Predicción": "límite final",
+    "Análisis": "último número observado",
+    "Contraste": "salida de las micropruebas",
+    "Transferencia": "dato del rango cambia",
+  },
+  ACUMULADORES: {
+    "Predicción": "conservará total",
+    "Análisis": "estados consecutivos de total",
+    "Contraste": "valores observados",
+    "Transferencia": "qué valor se conserva",
+  },
+  CONDICIONALES: {
+    "Predicción": "cada parte de la condición",
+    "Análisis": "valores booleanos",
+    "Contraste": "una condición o si deben cumplirse ambas",
+    "Transferencia": "qué condición basta",
+  },
+  FUNCIONES: {
+    "Predicción": "valor devolverá la función",
+    "Análisis": "evento de retorno",
+    "Contraste": "return de lo que print muestra",
+    "Transferencia": "qué recibe el parámetro",
+  },
+};
+
+export async function expectTutorContext(
+  page: Page,
+  pattern: E2EPattern,
+  stage: "Predicción" | "Análisis" | "Contraste" | "Transferencia",
+): Promise<void> {
+  const panel = page.getByTestId("pedagogical-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText(PATTERN_LABELS[pattern]);
+  await expect(panel).toContainText(`Etapa actual: ${stage}`);
+  await expect(panel).toContainText(TUTOR_PROMPT_MARKERS[pattern][stage]);
+}
+
 export type E2EPattern = keyof typeof START_BUTTONS;
 
-export async function startPattern(page: Page, pattern: E2EPattern): Promise<void> {
-  await page.goto("/");
+export async function startPattern(page: Page, pattern: E2EPattern, protocol: "v1" | "v2" = "v1"): Promise<void> {
+  await page.goto(protocol === "v2" ? "/?engine=v2" : "/");
   await expect(page.getByRole("heading", { name: /Tu primer programa empieza/ })).toBeVisible();
   await page.getByRole("button", { name: "Experimentar", exact: true }).click();
   await page.locator(".pact-practices > summary").click();
   await page.getByTestId(START_BUTTONS[pattern]).click();
   await expect(page.getByTestId("prediction-stage")).toBeVisible();
+  await expectTutorContext(page, pattern, "Predicción");
 }
 
 export async function submitConditionalMainPrediction(page: Page): Promise<void> {
@@ -97,6 +144,8 @@ export async function submitRangeMainPrediction(page: Page): Promise<void> {
   });
   await page.getByTestId("prediction-submit").click();
   await expect(page.getByTestId("analysis-summary-range-principal")).toBeVisible();
+  await expect(page.getByTestId("prediction-locked")).toBeVisible();
+  await expect(page.getByTestId("prediction-saved-output")).toHaveText("2, 3, 4, 5");
 }
 
 export async function submitAccumulatorMainPrediction(page: Page): Promise<void> {
@@ -109,6 +158,8 @@ export async function submitAccumulatorMainPrediction(page: Page): Promise<void>
   await page.getByTestId("prediction-submit").click();
   // Espera la transición después de guardar la predicción.
   await page.waitForSelector('[data-testid="analysis-summary-suma-1-3"]', { state: 'visible', timeout: 10000 });
+  await expect(page.getByTestId("prediction-locked")).toBeVisible();
+  await expect(page.getByTestId("prediction-saved-output")).toHaveText("6");
 }
 
 export async function chooseContrastOption(page: Page, name: string): Promise<void> {
@@ -132,7 +183,9 @@ export async function completeTransfer(
     variables: Record<string, string>;
     iterations?: string;
   },
+  pattern?: E2EPattern,
 ): Promise<void> {
+  if (pattern) await expectTutorContext(page, pattern, "Transferencia");
   await fillPrediction(page, "transfer", input);
   await page.getByTestId("transfer-submit").click();
   await expect(page.getByTestId("run-transfer")).toBeVisible();
