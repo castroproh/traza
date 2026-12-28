@@ -52,6 +52,10 @@ const fallbackLabel = computed(() => {
       <h2 id="pedagogical-panel-title" class="panel-title">Acompañamiento pedagógico</h2>
     </header>
 
+    <p class="panel-transparency" data-testid="pedagogical-transparency">
+      Tutor local y determinista: aplica reglas locales sin red; no es un modelo de IA generativa ni una IA conectada.
+    </p>
+
     <p class="panel-pattern">{{ assistant.suggestion.value.patternName }}</p>
     <p class="panel-text">{{ assistant.suggestion.value.text }}</p>
 
@@ -59,6 +63,20 @@ const fallbackLabel = computed(() => {
     <p v-if="assistant.usedFallback.value" class="panel-fallback" data-testid="pedagogical-fallback">
       {{ fallbackLabel }}
     </p>
+
+    <div
+      v-if="assistant.suggestion.value.limitations.length > 0"
+      class="panel-limitations"
+      data-testid="pedagogical-limitations"
+    >
+      <h3 class="panel-limitations-title">Limitaciones del tutor</h3>
+      <ul class="panel-limitations-list">
+        <li v-for="(limitation, index) in assistant.suggestion.value.limitations" :key="index">
+          {{ limitation }}
+        </li>
+      </ul>
+    </div>
+
     <p class="panel-stage">Etapa actual: {{ stageLabel }}</p>
   </section>
 
@@ -99,6 +117,7 @@ const fallbackLabel = computed(() => {
   font-size: var(--fs-14, 0.875rem);
 }
 
+.panel-transparency,
 .panel-pattern,
 .panel-evidence,
 .panel-fallback,
@@ -109,13 +128,44 @@ const fallbackLabel = computed(() => {
   font-size: var(--fs-12, 0.75rem);
 }
 
+.panel-transparency {
+  margin-top: var(--space-2, 0.5rem);
+  line-height: var(--leading-relaxed, 1.5);
+}
+
 .panel-text {
   margin: var(--space-2, 0.5rem) 0 0;
   color: var(--ink, #17242b);
   line-height: var(--leading-relaxed, 1.5);
 }
 
+.panel-limitations {
+  margin-top: var(--space-3, 1rem);
+  padding-top: var(--space-2, 0.5rem);
+  border-top: 1px solid var(--line, #d8d5ce);
+  color: var(--ink-2, #40515b);
+  font-size: var(--fs-12, 0.75rem);
+  line-height: var(--leading-relaxed, 1.5);
+}
+
+.panel-limitations-title {
+  margin: 0;
+  color: var(--ink, #17242b);
+  font-size: var(--fs-12, 0.75rem);
+  font-weight: 600;
+}
+
+.panel-limitations-list {
+  margin: var(--space-1, 0.25rem) 0 0;
+  padding-left: 1.15rem;
+}
+
+.panel-limitations-list li + li {
+  margin-top: var(--space-1, 0.25rem);
+}
+
 .panel-stage {
+  margin-top: var(--space-3, 1rem);
   text-align: right;
 }
 

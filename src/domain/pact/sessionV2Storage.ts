@@ -1,8 +1,7 @@
 /**
  * Procedencia Fase 0:
- * [HECHO] Clave v2 separada, migración explícita reversible y descarte seguro;
- * cubiertos por pruebas unitarias y por la exportación real 0.8.0.
- * [PROPUESTA] Frontera de almacenamiento v2 para fases posteriores; aún sin UI.
+ * [HECHO] Clave v2 separada, migración explícita reversible, recuperación y
+ * descarte seguro; cubiertos por pruebas unitarias, E2E y la exportación real 0.8.0.
  * [LÍMITE] No garantiza persistencia si el navegador bloquea o desaloja localStorage.
  * [NO VERIFICADO] Migración en navegadores reales con datos de usuarios y cuotas llenas.
  */
@@ -11,8 +10,9 @@
  *
  * `traza:pact-session` sigue siendo exclusivamente v1. El deserializador v1
  * reconstruye la sesión campo por campo y descarta campos desconocidos, por lo
- * que v2 no puede añadirse dentro de ese objeto. Este módulo no se integra aún
- * en la interfaz: expone la frontera y la migración explícita para probarla.
+ * que v2 no puede añadirse dentro de ese objeto. La interfaz usa esta copia
+ * para recuperar sesiones y descartar instantáneas inválidas mediante acciones
+ * explícitas; la migración v1→v2 sigue siendo una operación explícita.
  */
 
 import {
@@ -396,6 +396,30 @@ export function clearPactSessionV2Snapshot(
   if (!storage) return false;
   const loaded = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
   if (loaded.status !== "ok" || loaded.record.data.sessionId !== sessionId) return false;
+  try {
+    storage.removeItem(PACT_V2_STORAGE_KEY);
+    return storage.getItem(PACT_V2_STORAGE_KEY) === null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Descarta explícitamente una instantánea v2 corrupta o incompatible.
+ * No elimina una copia v2 válida ni otras claves, y no intenta borrar si la
+ * lectura o la verificación del borrado fallan.
+ */
+export function discardInvalidPactSessionV2Snapshot(storage: StorageLike | null): boolean {
+  if (!storage) return false;
+  let raw: string | null;
+  try {
+    raw = storage.getItem(PACT_V2_STORAGE_KEY);
+  } catch {
+    return false;
+  }
+  if (!raw) return false;
+  const parsed = deserializePactSessionV2<PactSession>(raw, isValidPactSessionData);
+  if (parsed.status !== "corrupt" && parsed.status !== "incompatible") return false;
   try {
     storage.removeItem(PACT_V2_STORAGE_KEY);
     return storage.getItem(PACT_V2_STORAGE_KEY) === null;

@@ -1,7 +1,7 @@
 /**
  * Procedencia Fase 0:
- * [HECHO] 8 pruebas Vitest con almacenamiento en memoria ejecutadas en el estado actual.
- * [PROPUESTA] Cobertura de clave separada, migración explícita, conflictos y descarte.
+ * [HECHO] Pruebas Vitest con almacenamiento en memoria ejecutadas en el estado actual.
+ * [PROPUESTA] Cobertura de clave separada, migración explícita, conflictos, recuperación y descarte seguro.
  * [LÍMITE] No usa localStorage real ni cuotas reales de navegador.
  * [NO VERIFICADO] Comportamiento en navegadores con almacenamiento bloqueado/lleno.
  */
@@ -13,6 +13,7 @@ import {
 } from "../../../src/domain/pact/session";
 import {
   PACT_V2_STORAGE_KEY,
+  discardInvalidPactSessionV2Snapshot,
   discardPactSessionV2MigrationCopy,
   deserializePactSessionV2,
   clearPactSessionV2Snapshot,
@@ -310,5 +311,75 @@ describe("almacenamiento v2 separado y migración explícita (Fase 0)", () => {
       removeItem: () => undefined,
     };
     expect(discardPactSessionV2MigrationCopy(unreadable)).toBe(false);
+  });
+
+  it("descarta solo una instantánea v2 corrupta o incompatible sin tocar copias válidas ni otras claves", () => {
+    for (const rawInvalid of ["{json roto", JSON.stringify({ schemaVersion: 3 })]) {
+      const storage = memoryStorage({
+        [PACT_V2_STORAGE_KEY]: rawInvalid,
+        "traza:otra-clave": "se-conserva",
+      });
+      expect(discardInvalidPactSessionV2Snapshot(storage)).toBe(true);
+      expect(storage.getItem(PACT_V2_STORAGE_KEY)).toBeNull();
+      expect(storage.getItem("traza:otra-clave")).toBe("se-conserva");
+    }
+
+    const invalidData = serializePactSessionV2({
+      schemaVersion: 2,
+      sourceSchemaVersion: 1,
+      sourceStorageKey: "traza:pact-session",
+      migratedFromSessionId: "local-1",
+      migratedAt: now.toISOString(),
+      data: { noEsUnaSesion: true },
+    });
+    const damagedData = memoryStorage({ [PACT_V2_STORAGE_KEY]: invalidData });
+    expect(discardInvalidPactSessionV2Snapshot(damagedData)).toBe(true);
+    expect(damagedData.getItem(PACT_V2_STORAGE_KEY)).toBeNull();
+
+    const validStorage = memoryStorage();
+    const session = completedRangeSession();
+    expect(savePactSessionV2Snapshot(session, validStorage, now).status).toBe("saved");
+    const rawValid = validStorage.getItem(PACT_V2_STORAGE_KEY);
+    expect(discardInvalidPactSessionV2Snapshot(validStorage)).toBe(false);
+    expect(validStorage.getItem(PACT_V2_STORAGE_KEY)).toBe(rawValid);
+
+    expect(discardInvalidPactSessionV2Snapshot(null)).toBe(false);
+    expect(discardInvalidPactSessionV2Snapshot(memoryStorage())).toBe(false);
+
+    const unreadable: StorageLike = {
+      getItem: () => {
+        throw new Error("bloqueado");
+      },
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    };
+    expect(discardInvalidPactSessionV2Snapshot(unreadable)).toBe(false);
+
+    const readOnly = memoryStorage({ [PACT_V2_STORAGE_KEY]: "{json roto" });
+    readOnly.removeItem = () => {
+      throw new Error("no se puede borrar");
+    };
+    expect(discardInvalidPactSessionV2Snapshot(readOnly)).toBe(false);
+    expect(readOnly.getItem(PACT_V2_STORAGE_KEY)).toBe("{json roto");
+
+    const noopRemove = memoryStorage({ [PACT_V2_STORAGE_KEY]: "{json roto" });
+    noopRemove.removeItem = () => undefined;
+    expect(discardInvalidPactSessionV2Snapshot(noopRemove)).toBe(false);
+    expect(noopRemove.getItem(PACT_V2_STORAGE_KEY)).toBe("{json roto");
+
+    const verificationFails = memoryStorage({ [PACT_V2_STORAGE_KEY]: "{json roto" });
+    const originalRemove = verificationFails.removeItem;
+    const originalGetItem = verificationFails.getItem;
+    let failVerification = false;
+    verificationFails.getItem = (key) => {
+      if (failVerification) throw new Error("verificación bloqueada");
+      return originalGetItem(key);
+    };
+    verificationFails.removeItem = (key) => {
+      originalRemove(key);
+      failVerification = true;
+    };
+    expect(discardInvalidPactSessionV2Snapshot(verificationFails)).toBe(false);
+    expect(verificationFails.data.has(PACT_V2_STORAGE_KEY)).toBe(false);
   });
 });

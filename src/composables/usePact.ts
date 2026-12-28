@@ -12,8 +12,8 @@ import { getMicrotest, type DiagnosticMicrotest } from "../domain/diagnosis/micr
 import type { SelectionResult } from "../domain/diagnosis/selection";
 import { buildSessionExportJson, buildSessionSummary, type SessionSummary } from "../domain/pact/summary";
 import {
+  PACT_STORAGE_KEY,
   canCompleteContrast as domainCanCompleteContrast,
-  clearPactSession,
   completeContrast,
   completeSession,
   contrastSelection,
@@ -30,6 +30,7 @@ import {
 } from "../domain/pact/session";
 import {
   clearPactSessionV2Snapshot,
+  discardInvalidPactSessionV2Snapshot,
   isValidPactSessionData,
   loadPactSessionV2,
   migratePactSessionV1ToV2Explicit,
@@ -56,6 +57,18 @@ function browserStorage(): StorageLike | null {
     return globalThis.localStorage ?? null;
   } catch {
     return null;
+  }
+}
+
+const DISCARD_SESSION_ERROR =
+  "No se pudo descartar la sesión guardada. Comprueba el almacenamiento del navegador e inténtalo de nuevo.";
+
+function removeStoredPactSession(storage: StorageLike): boolean {
+  try {
+    storage.removeItem(PACT_STORAGE_KEY);
+    return storage.getItem(PACT_STORAGE_KEY) === null;
+  } catch {
+    return false;
   }
 }
 
@@ -154,15 +167,39 @@ export function usePact() {
   }
 
   /** Descarta solo la sesión PACT; no toca otras claves del navegador. */
-  function discardSavedSession(): void {
-    const sessionId = session.value?.sessionId;
-    clearPactSession();
-    if (sessionId) clearPactSessionV2Snapshot(sessionId, storage);
+  function discardSavedSession(): boolean {
+    error.value = null;
+    if (storage) {
+      if (!removeStoredPactSession(storage)) {
+        error.value = DISCARD_SESSION_ERROR;
+        return false;
+      }
+
+      const sessionId = session.value?.sessionId;
+      const snapshotBefore = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
+      if (
+        sessionId &&
+        snapshotBefore.status === "ok" &&
+        snapshotBefore.record.data.sessionId === sessionId &&
+        !clearPactSessionV2Snapshot(sessionId, storage)
+      ) {
+        error.value = DISCARD_SESSION_ERROR;
+        return false;
+      }
+
+      discardInvalidPactSessionV2Snapshot(storage);
+      const snapshotAfter = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
+      if (snapshotAfter.status === "corrupt" || snapshotAfter.status === "incompatible") {
+        error.value = DISCARD_SESSION_ERROR;
+        return false;
+      }
+    }
     session.value = null;
     loadState.value = "none";
     resumed.value = false;
     loadMessage.value = null;
     error.value = null;
+    return true;
   }
 
   /** Solicita explícitamente la copia v2 de la sesión v1 actual. */
