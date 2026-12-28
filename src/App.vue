@@ -481,7 +481,7 @@ function handleRestartSession(): void {
 }
 
 function handleBackToPatterns(): void {
-  pact.discardSavedSession();
+  if (!pact.discardSavedSession()) return;
   showResume.value = false;
   setScreen("home");
 }
