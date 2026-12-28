@@ -69,6 +69,7 @@ const guardCancel = ref<HTMLButtonElement | null>(null);
 const ONBOARDING_KEY = "traza:onboarding:v1";
 const demoOpen = ref(false);
 const onboardingOpen = ref(false);
+const revealGuidedPractices = ref(false);
 
 function hasSeenOnboarding(): boolean {
   try {
@@ -101,7 +102,12 @@ function closeOnboarding(): void {
 function startDemoPractice(): void {
   demoOpen.value = false;
   markOnboardingSeen();
+  revealGuidedPractices.value = true;
   handleNav("experiment");
+}
+
+function guidedPracticesReady(): void {
+  revealGuidedPractices.value = false;
 }
 
 const session = pact.session;
@@ -892,7 +898,11 @@ function dismissResume(): void {
 
         <!-- ═══ EXPERIMENTAR ═══════════════════════════════════ -->
         <section v-else-if="screen === 'experiment'" class="view view-experiment" aria-label="Experimentar">
-          <ExperimentView @start-pact="startSession" />
+          <ExperimentView
+            :reveal-guided-practices="revealGuidedPractices"
+            @guided-practices-ready="guidedPracticesReady"
+            @start-pact="startSession"
+          />
         </section>
 
         <!-- ═══ RECORRIDO ═════════════════════════════════════ -->
@@ -2408,19 +2418,13 @@ function dismissResume(): void {
   min-width: 0;
 }
 .stage-swap-enter-active {
-  transition:
-    opacity var(--dur-base) var(--ease-enter),
-    transform var(--dur-base) var(--ease-enter);
+  transition: transform var(--dur-base) var(--ease-enter);
 }
 .stage-swap-leave-active {
   transition: none;
 }
 .stage-swap-enter-from {
-  opacity: 0;
   transform: translateY(6px);
-}
-.stage-swap-leave-to {
-  opacity: 0;
 }
 .stage-shell {
   display: grid;

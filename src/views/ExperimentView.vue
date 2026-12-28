@@ -92,6 +92,21 @@ const pactPractices: Array<{ id: DiagnosisPatternId; title: string; explanation:
 ];
 
 const selectedExercise = ref<ExerciseId | null>(null);
+const guidedPractices = ref<HTMLDetailsElement | null>(null);
+
+watch(
+  () => props.revealGuidedPractices,
+  async (reveal) => {
+    if (!reveal) return;
+    await nextTick();
+    if (!guidedPractices.value) return;
+    guidedPractices.value.open = true;
+    guidedPractices.value.scrollIntoView({ block: "start", behavior: "auto" });
+    guidedPractices.value.querySelector("summary")?.focus();
+    emit("guided-practices-ready");
+  },
+  { immediate: true },
+);
 
 const currentSnapshot = computed<TraceSnapshot | null>(
   () => snapshots.value[currentStep.value] ?? null,
@@ -518,8 +533,8 @@ function cancelExecution(): void {
       </div>
     </details>
 
-    <details class="pact-practices">
-      <summary class="pact-practices__summary">Prácticas guiadas PACT para profundizar</summary>
+    <details ref="guidedPractices" class="pact-practices" data-testid="guided-practices">
+      <summary class="pact-practices__summary">Prácticas guiadas PACT · elige uno de cuatro patrones</summary>
       <div class="pact-practices-intro">
         <h2>¿Ya probaste tus primeras instrucciones?</h2>
         <p>

@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
                   <span><i></i> Sin servidores</span>
                   <span><i></i> Datos en tu dispositivo</span>
                 </div>
-                <p class="close-note">El botón <strong>Comenzar práctica</strong> abre el laboratorio sin crear cuenta.</p>
+                <p class="close-note">El botón abre las cuatro prácticas PACT disponibles en el laboratorio.</p>
               </div>
             </div>
           </Transition>
@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
               class="btn btn-primary btn-sm demo-finish"
               @click="finish"
             >
-              Comenzar práctica
+              Elegir una práctica PACT
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>

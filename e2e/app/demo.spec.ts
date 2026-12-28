@@ -84,7 +84,7 @@ test("El recorrido guiado avanza, se pausa y sale con Escape", async ({ page }) 
   await expect(openDemo).toBeFocused();
 });
 
-test("El recorrido termina en la última escena y abre el laboratorio", async ({ page }) => {
+test("El recorrido termina y abre/enfoca las cuatro prácticas PACT", async ({ page }) => {
   await page.addInitScript((key) => window.localStorage.setItem(key, "seen"), ONBOARDING_KEY);
   await page.goto("/");
 
@@ -96,10 +96,18 @@ test("El recorrido termina en la última escena y abre el laboratorio", async ({
     await page.keyboard.press("ArrowRight");
   }
   await expect(page.locator("#demo-title")).toHaveText("Predecir, ejecutar, comparar y transferir.");
-  await expect(page.getByRole("button", { name: "Comenzar práctica" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Elegir una práctica PACT" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Comenzar práctica" }).click();
+  await page.getByRole("button", { name: "Elegir una práctica PACT" }).click();
   await expect(tour).toBeHidden();
   await expect(page.locator("h1").first()).toHaveText("Laboratorio libre");
+  const guidedPractices = page.getByTestId("guided-practices");
+  await expect(guidedPractices).toHaveAttribute("open", "");
+  await expect(guidedPractices.locator("summary")).toBeFocused();
+  await expect(guidedPractices.getByRole("button", { name: "Abrir práctica guiada" })).toHaveCount(4);
+  await expect(guidedPractices).toContainText("Recorrer una secuencia");
+  await expect(guidedPractices).toContainText("Actualizar un total");
+  await expect(guidedPractices).toContainText("Elegir qué hacer según una situación");
+  await expect(guidedPractices).toContainText("Crear una instrucción reutilizable");
   expect(await page.evaluate((key) => window.localStorage.getItem(key), SESSION_KEY)).toBeNull();
 });

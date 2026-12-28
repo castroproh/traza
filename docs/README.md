@@ -6,6 +6,7 @@ Este índice separa documentación vigente, expediente académico y evidencia hi
 
 | Tema | Documentos |
 |---|---|
+| Presentación y demo reproducible | [Paquete técnico y ejecución](presentacion/README.md), [guion por patrón](presentacion/GUION_DEMOSTRACION.md), [ficha técnica](presentacion/FICHA_TECNICA.md), [validación P1.3](presentacion/VALIDACION_P1_3.md) |
 | Arquitectura y desarrollo | [Arquitectura](arquitectura/ARQUITECTURA.md), [Pruebas](arquitectura/PRUEBAS.md), [inventario de módulos](arquitectura/MODULOS_SIN_IMPORTADORES.md) |
 | Diseño | [Sistema visual Doble Trazo](diseno/DISENO_UI.md), [movimiento](diseno/MOTION.md) |
 | Seguridad | [Modelo de amenazas y límites](seguridad/SEGURIDAD.md) |

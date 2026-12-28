@@ -79,6 +79,7 @@ El recorrido pedagógico se conserva en los módulos `src/domain/pact/` y en `sr
 ## Documentación
 
 - [Índice y guía de documentación](docs/README.md)
+- [Paquete técnico de presentación y guion de demostración](docs/presentacion/README.md)
 - [Arquitectura y pruebas](docs/arquitectura/)
 - [Diseño Doble Trazo y movimiento](docs/diseno/)
 - [Seguridad del motor](docs/seguridad/SEGURIDAD.md)
