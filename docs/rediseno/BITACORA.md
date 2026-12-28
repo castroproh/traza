@@ -364,3 +364,125 @@ sin consolidar y no se declara listo para publicación pública.
   `BITACORA.md`. No se declara la Fase 0 integrada ni autorizada para publicación;
   la integración UI/Worker, adaptadores concretos, proveedor externo y reactivación
   de M3 quedan pendientes.
+
+---
+
+## Fase 1A TRAZA 2.0 — caracterización del motor y adaptador Python aislado (2026-12-18)
+
+- **Punto de partida:** rama `redesign/doble-trazo`, HEAD
+  `39237b6e6d09867b6d698c32cc4c2a1e9741cba6` (Fase 0 con push completado a
+  `origin/redesign/doble-trazo`), `src/python/tracer.py` con SHA-256
+  `d566d500e23354a39df2e5fe84e71f8df2579abed724200c6cf0a4b49d691adf` sin cambios.
+- **Caracterización real:** `tests/characterization/programs.json` (34 programas
+  en 8 categorías) ejecutados con Pyodide `0.27.2` y el motor v1 real mediante
+  `scripts/characterize-tracer.mjs` y `tests/characterization/realTracer.ts`.
+  Evidencia en `docs/rediseno/fase-1/evidencia/caracterizacion-2026-12-18.json`
+  y línea base determinista en `tests/characterization/baseline.json` (excluye
+  `pythonMs`). `tracerCharacterization.test.ts` (22 pruebas) recalcula la
+  ejecución real y compara los 34 programas.
+- **Hallazgos clave:** estados `before`/`after`; condiciones `if`/`elif` adjuntas
+  a `line` con rama `then`/`elif`/`else`/`none`; `iteration` desde 1, acumulativa
+  por bucle/llamada y ausente en la comprobación final del `while`; llamadas con
+  `callId`, `depth`, `globals` y `returnValue`; límites resource de profundidad
+  (8), llamadas (200), eventos (2000), fuente (16 KiB) y salida (64 KiB);
+  bloqueo de importaciones y de nombres de excepción; `funcion_definida_en_bucle`
+  produce `iteration: 0` y el parser v1 lo rechaza; casos que superan el contrato
+  v2 (cadena 201, profundidad 3, 60 variables, claves `constructor`/`prototype`,
+  condición de 554 caracteres, error de 2212).
+- **Adaptador aislado:** `src/engine/adapters/python/pythonV1Projection.ts` y
+  `pythonV1Adapter.ts` (`createPythonV1Adapter`), con mapeo 1:1 snapshot v1 →
+  evento v2, `state.variables` más `state.changes` respecto del estado previo
+  saneado, saneo determinista con `provenance.limitations`/`truncated`,
+  capacidades reales y `limitsApplied`. No se importa desde UI, Worker ni PACT.
+- **Pruebas:** 11 unitarias (`tests/unit/engine/pythonV1Adapter.test.ts`) y 7 de
+  integración con motor real (`tests/integration/pythonV1Adapter.integration.test.ts`).
+  Vitest total: 39 archivos / 384 pruebas aprobadas; typecheck y lint limpios.
+  E2E con `CI=1`: principal 46/46, motor 4/4, preview 7/7 (incluye build). La
+  primera corrida E2E encadenada sin `CI=1` tuvo tres fallos intermitentes de
+  tiempo/interfaz que no se reprodujeron al repetir las suites completas.
+- **Documentación:** `docs/rediseno/fase-1/README.md`,
+  `CARACTERIZACION_TRACER.md` y `SEMANTICA_EVENTOS.md`.
+- **Estado Git:** sin commit, push ni staging; el único archivo rastreado
+  modificado es este `BITACORA.md` y los artefactos de Fase 1A están sin
+  seguimiento. No se declara integración vertical, aislamiento absoluto, WCAG 2.2
+  AA, efectividad pedagógica ni cumplimiento CNPyPE 2027. M3 sigue desactivada y
+  no se añadieron dependencias.
+
+---
+
+## Fase 1B TRAZA 2.0 — integración controlada del Worker v2 y adaptador Python (2026-12-26)
+
+- **Punto de partida:** rama `redesign/doble-trazo`, HEAD
+  `39237b6e6d09867b6d698c32cc4c2a1e9741cba6`; `src/python/tracer.py` sin
+  cambios (SHA-256 `d566d500e23354a39df2e5fe84e71f8df2579abed724200c6cf0a4b49d691adf`).
+  No se añadieron dependencias ni se modificaron contratos v1, adaptador/proyección
+  de Fase 1A, PACT ni la UI de Doble Trazo.
+- **Arquitectura `[HECHO]`:** `TraceEngineV2Client` (`src/engine/clientV2.ts`) →
+  `createBrowserWorkerV2` (`src/engine/browserWorkerV2.ts`) → mismo
+  `pyodide.worker.ts` y única instancia de Pyodide → `isRunV2Candidate` →
+  `createWorkerV2Handler` (`src/engine/workerV2.ts`) → adaptador Python de Fase 1A
+  → `run_traced()` v1 → `TraceEnvelopeV2` validado. El Worker conserva
+  `init`/`run`/`run-source` v1 y añade `run-v2`; `clientV2`/`browserWorkerV2` no se
+  importan aún desde la aplicación.
+- **Protocolo y errores `[HECHO]`:** validación previa con
+  `parseWorkerRequestV2` (sin crear Worker ni consumir `requestId`), correlación
+  estricta `requestId`/`runId`/`languageId`/`sourceId`, descarte de respuestas
+  tardías, duplicadas o cruzadas, `error-v2` correlacionado sin inventar
+  identificadores y recorte de mensajes a 2000 caracteres. El cliente distingue
+  `validation`, `init`, `protocol`, `run`, `timeout`, `worker` y `cancelled`;
+  `cancel()`, `terminate()`, `restart()` y los timeouts terminan el Worker y la
+  siguiente ejecución lo recrea.
+- **Límites `[HECHO]`/`[LÍMITE]`:** `maxSourceBytes` se rechaza antes de ejecutar.
+  `maxOutputBytes` y `maxSnapshots` se aplican después de `run_traced()` (el motor
+  v1 no es interrumpible): recortan, marcan `outputTruncated` y
+  `provenance.truncated`, añaden limitaciones y convierten un éxito en
+  `status: "limit"` con error `resource`. `maxDurationMs` lo hace cumplir el
+  cliente terminando el Worker (`kind: "timeout"`) y el gestor rechaza un
+  resultado cuyo `durationMs` supere el tope; no hay interrupción cooperativa ni
+  envelope `timeout`/`cancelled`.
+- **34 programas `[HECHO]`:** 32 devuelven `result-v2` validado (23 `success`,
+  4 `limit`, 1 `error` de sintaxis y 4 `error` de ejecución).
+  `funcion_definida_en_bucle` devuelve `error-v2` porque el parser v1 rechaza
+  `iteration: 0`; `limite_fuente` devuelve `error-v2` de validación porque su
+  fuente de 17 000 bytes excede `maxSourceBytes`. Ambas discrepancias son
+  explícitas y no producen envelope v2 inventado. La proyección v2→v1 y la
+  regresión v1 real se comprobaron en integración.
+- **Pruebas `[HECHO]`:** Vitest dirigido 3 archivos / 27 pruebas (10 de
+  `workerV2.test.ts`, 12 de `clientV2.test.ts`, 5 de
+  `workerV2.integration.test.ts`); `npm test` 43 archivos / 425 pruebas (incluye
+  14 del archivo ajeno sin seguimiento `tests/unit/ai/incremento-a.test.ts`).
+  ESLint dirigido a archivos de Fase 1B y `playwright.engine.config.ts`: 0
+  errores. E2E reales con Chromium y Pyodide local: motor 6/6 (4 v1 + 2 v2),
+  principal 46/46 y preview 7/7 sobre bundle generado con `vite build` directo.
+  Se instaló Chromium de Playwright `1.65.1` en la caché del usuario, sin tocar
+  dependencias del repo.
+- **Compuertas globales bloqueadas `[LÍMITE]`:** `npm run typecheck` (exit 2; 52
+  errores TS), `npm run lint` (exit 1; 26 errores), `npm run build` (exit 2 en
+  `vue-tsc`) y el script oficial `npm run test:e2e:preview` fallan solo por 5
+  archivos ajenos incompletos ("AI-1 Incremento A"): `src/ai/catalog.ts`,
+  `src/ai/rules/localRules.ts`, `src/components/pedagogical/PedagogicalPanel.vue`,
+  `src/composables/usePedagogicalAssistant.ts` y
+  `tests/unit/ai/incremento-a.test.ts`. Ningún error corresponde a Fase 1B; no se
+  editaron, borraron ni revirtieron esos archivos ajenos.
+- **Seguridad `[HECHO]`/`[LÍMITE]`:** M3 sigue desactivada; sin proveedores
+  externos, red, telemetría ni código libre para usuarios desconocidos. El Worker
+  no es un sandbox y término del Worker no demuestra aislamiento de memoria, red,
+  `importScripts` ni APIs del navegador.
+- **Documentación:** `docs/rediseno/fase-1/README.md` (índice y resumen),
+  `docs/rediseno/fase-1/INTEGRACION_WORKER_V2.md` (detalle de arquitectura,
+  archivos, decisiones, pruebas, bloqueo, riesgos y próximo incremento) y esta
+  entrada. No se duplicó la evidencia de Fase 1A.
+- **Estado Git:** sin commit, push, staging, reset, stash ni checkout. Cambios
+  rastreados de Fase 1B: `src/engine/pyodide.worker.ts`,
+  `playwright.engine.config.ts` y este `BITACORA.md`; el resto de artefactos de
+  Fase 1B está sin seguimiento. Se conservaron los cambios ajenos previos
+  (`docs/rediseno/BITACORA.md` con Fase 1A, `src/ai/rules/localRules.ts` y los
+  archivos sin seguimiento ajenos).
+- **Riesgos y próximo incremento `[PROPUESTA]`/`[NO VERIFICADO]`:** resolver con
+  el dueño del trabajo ajeno el destino de los 5 archivos para desbloquear
+  `npm run build`/`test:e2e:preview` oficiales; decidir con producto si la UI
+  educativa/PACT consumirá el cliente v2 sin rediseñar Doble Trazo; si se exige
+  interrupción cooperativa o envelopes `timeout`/`cancelled`, definir contrato y
+  pruebas antes de afirmar mitigaciones. No verificado: otros lenguajes,
+  navegadores distintos de Chromium, orígenes sin `crypto.subtle`, producción
+  pública, WCAG 2.2 AA, efectividad pedagógica ni cumplimiento normativo.
