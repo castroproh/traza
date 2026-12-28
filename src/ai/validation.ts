@@ -15,6 +15,7 @@
  */
 
 import {
+  PATTERNS,
   isDiagnosisPatternId,
   patternHypotheses,
   type DiagnosisPatternId,
@@ -61,6 +62,8 @@ const DIVERGENCE_KINDS: readonly DivergenceKind[] = [
 const PACKET_KEYS = ["schemaVersion", "patternId", "stage", "evidence"] as const;
 const SUGGESTION_KEYS = [
   "schemaVersion",
+  "patternId",
+  "patternName",
   "id",
   "kind",
   "text",
@@ -520,6 +523,17 @@ export function validateAiSuggestion(
   if (raw["schemaVersion"] !== AI_SCHEMA_VERSION) {
     throw new AiValidationError("Sugerencia IA: schemaVersion no soportada.");
   }
+  const patternId = raw["patternId"];
+  if (!isDiagnosisPatternId(patternId)) {
+    throw new AiValidationError("Sugerencia IA.patternId: patrón desconocido.");
+  }
+  const patternName = requireString(raw["patternName"], "Sugerencia IA.patternName", 120);
+  const canonicalPattern = PATTERNS.find((pattern) => pattern.id === patternId);
+  if (!canonicalPattern || patternName !== canonicalPattern.name) {
+    throw new AiValidationError(
+      "Sugerencia IA.patternName: debe coincidir con el nombre canónico de patternId.",
+    );
+  }
   const id = requireString(raw["id"], "Sugerencia IA.id", 120);
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(id)) {
     throw new AiValidationError("Sugerencia IA.id: formato inválido.");
@@ -594,6 +608,8 @@ export function validateAiSuggestion(
   }
   return freezeDeep({
     schemaVersion: AI_SCHEMA_VERSION,
+    patternId,
+    patternName,
     id,
     kind,
     text,

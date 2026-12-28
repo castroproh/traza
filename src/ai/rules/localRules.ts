@@ -21,6 +21,8 @@ import {
   type AiSuggestion,
   type AiUncertainty,
 } from "../contracts";
+import { PATTERNS } from "../../domain/diagnosis/hypotheses";
+import { getPatternStageQuestion, selectMessageForLevel } from "../catalog";
 import { validateAiSuggestion, validateEvidencePacket } from "../validation";
 import { assessEvidence } from "./evidenceSufficiency";
 
@@ -63,6 +65,37 @@ function uncertaintyFor(
 
 function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
   const assessment = assessEvidence(packet);
+  const pattern = PATTERNS.find((candidate) => candidate.id === packet.patternId);
+  if (!pattern) throw new Error(`Patrón pedagógico desconocido: ${packet.patternId}`);
+
+  const abstention = selectMessageForLevel(assessment, packet.stage, {
+    patternId: packet.patternId,
+    patternName: pattern.name,
+  });
+  if (abstention) {
+    const refs = ["session.context"];
+    if (assessment.contradictoryHypotheses.length > 0) {
+      addRef(refs, "contrast.hypotheses");
+      for (const item of packet.evidence) {
+        if (item.kind !== "contrast_answer") continue;
+        if (item.evaluations.some((evaluation) => assessment.contradictoryHypotheses.includes(evaluation.hypothesisId))) {
+          addRef(refs, item.id);
+        }
+      }
+    }
+    return {
+      id: assessment.contradictoryHypotheses.length > 0
+        ? "rule:contradictory-evidence"
+        : assessment.level === "none"
+          ? "rule:no-evidence"
+          : "rule:partial-evidence",
+      kind: abstention.kind,
+      text: abstention.text,
+      refs,
+      uncertainty: "high",
+    };
+  }
+
   const prediction = finding(packet, "prediction_submitted");
   const analysis = finding(packet, "main_analysis");
   const contrastStatus = finding(packet, "hypothesis_status");
@@ -76,7 +109,7 @@ function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
       kind: "question",
       text:
         "Todavía no hay una predicción registrada. Antes de interpretar la ejecución, " +
-        "escribe qué esperas que haga el programa y por qué.",
+        `escribe qué esperas que haga el programa y por qué. ${getPatternStageQuestion(packet.patternId, packet.stage)}`,
       refs: ["session.context"],
       uncertainty: "high",
     };
@@ -88,7 +121,7 @@ function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
       kind: "question",
       text:
         "Tu predicción está registrada, pero todavía no hay una ejecución observada con la que " +
-        "compararla. Ejecuta el ejercicio para contrastar lo que esperabas con lo que ocurre.",
+        `compararla. Ejecuta el ejercicio para contrastar lo que esperabas con lo que ocurre. ${getPatternStageQuestion(packet.patternId, packet.stage)}`,
       refs: ["session.context", "main.prediction"],
       uncertainty: "high",
     };
@@ -148,6 +181,9 @@ function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
         break;
     }
   }
+    if (packet.stage === "analysis" || packet.stage === "contrast") {
+      sentences.push(getPatternStageQuestion(packet.patternId, packet.stage));
+    }
 
   if (contrastStatus && contrastAnswers.length > 0) {
     addRef(refs, "contrast.hypotheses");
@@ -184,6 +220,7 @@ function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
         ? "La transferencia coincide en este ejercicio puntual; no mide dominio consolidado."
         : "La transferencia no coincide en este ejercicio puntual; es una observación para revisar, no una etiqueta.",
     );
+    sentences.push(getPatternStageQuestion(packet.patternId, packet.stage));
   } else if (transferEvidence) {
     addRef(refs, "transfer.evidence");
     sentences.push(
@@ -191,6 +228,10 @@ function buildDraft(packet: Readonly<AiEvidencePacket>): Draft {
         ? "La evidencia de transferencia registrada es favorable como observación puntual."
         : "La evidencia de transferencia registrada es desfavorable como observación puntual.",
     );
+  } else if (packet.stage === "transfer") {
+    addRef(refs, "session.context");
+    kind = "question";
+    sentences.push(getPatternStageQuestion(packet.patternId, "transfer"));
   }
 
   if (refs.length === 0) {
@@ -217,10 +258,14 @@ export function generateLocalRulesSuggestion(
   packetInput: Readonly<AiEvidencePacket>,
 ): AiSuggestion {
   const packet = validateEvidencePacket(packetInput);
+  const pattern = PATTERNS.find((candidate) => candidate.id === packet.patternId);
+  if (!pattern) throw new Error(`Patrón pedagógico desconocido: ${packet.patternId}`);
   const draft = buildDraft(packet);
   return validateAiSuggestion(
     {
       schemaVersion: AI_SCHEMA_VERSION,
+      patternId: packet.patternId,
+      patternName: pattern.name,
       id: draft.id,
       kind: draft.kind,
       text: draft.text,

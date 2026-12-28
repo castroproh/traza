@@ -20,7 +20,7 @@
 import type { EvidenceState, DiagnosisPatternId } from "../domain/diagnosis/hypotheses";
 import type { DivergenceKind, PactStage } from "../domain/pact/types";
 
-export const AI_SCHEMA_VERSION = 1 as const;
+export const AI_SCHEMA_VERSION = 2 as const;
 export const AI_EVIDENCE_SCHEMA_VERSION = 1 as const;
 export const AI_MAX_TEXT_LENGTH = 600;
 export const AI_MAX_EVIDENCE_ITEMS = 64;
@@ -31,6 +31,19 @@ export type AiLayer = (typeof AI_LAYERS)[number];
 
 export const AI_UNCERTAINTY_LEVELS = ["low", "medium", "high"] as const;
 export type AiUncertainty = (typeof AI_UNCERTAINTY_LEVELS)[number];
+
+export const AI_EVIDENCE_LEVELS = ["none", "partial", "sufficient"] as const;
+export type AiEvidenceLevel = (typeof AI_EVIDENCE_LEVELS)[number];
+
+export const AI_FALLBACK_REASONS = [
+  "adaptive-layer-unavailable",
+  "contextual-adapter-missing",
+  "contextual-adapter-failed",
+  "contextual-output-rejected",
+] as const;
+export type AiFallbackReason = (typeof AI_FALLBACK_REASONS)[number];
+
+export type AiAssistantErrorReason = "orchestration-failed";
 
 export const AI_SUGGESTION_KINDS = ["question", "hint", "summary"] as const;
 export type AiSuggestionKind = (typeof AI_SUGGESTION_KINDS)[number];
@@ -170,6 +183,10 @@ export interface AiEvidencePacket {
 
 export interface AiSuggestion {
   schemaVersion: typeof AI_SCHEMA_VERSION;
+  /** Identificador estable del patrón pedagógico. */
+  patternId: DiagnosisPatternId;
+  /** Nombre canónico legible, validado contra patternId. */
+  patternName: string;
   id: string;
   kind: AiSuggestionKind;
   text: string;

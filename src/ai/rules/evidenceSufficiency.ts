@@ -14,9 +14,9 @@
  * consolidado ni a diagnóstico psicométrico.
  */
 
-import type { AiEvidence, AiEvidencePacket } from "../contracts";
+import type { AiEvidence, AiEvidenceLevel, AiEvidencePacket } from "../contracts";
 
-export type EvidenceLevel = "none" | "partial" | "sufficient";
+export type EvidenceLevel = AiEvidenceLevel;
 
 export interface EvidenceAssessment {
   level: EvidenceLevel;
@@ -26,6 +26,7 @@ export interface EvidenceAssessment {
   hasHypothesisStatus: boolean;
   hasTransfer: boolean;
   unresolvedHypotheses: readonly string[];
+  contradictoryHypotheses: readonly string[];
 }
 
 function hasKind(packet: Readonly<AiEvidencePacket>, kind: AiEvidence["kind"]): boolean {
@@ -44,6 +45,18 @@ export function assessEvidence(packet: Readonly<AiEvidencePacket>): EvidenceAsse
   const status = packet.evidence.find((item) => item.kind === "hypothesis_status");
   const unresolvedHypotheses =
     status?.kind === "hypothesis_status" ? [...status.unresolved] : [];
+  const statesByHypothesis = new Map<string, Set<string>>();
+  for (const answer of packet.evidence) {
+    if (answer.kind !== "contrast_answer") continue;
+    for (const evaluation of answer.evaluations) {
+      const states = statesByHypothesis.get(evaluation.hypothesisId) ?? new Set<string>();
+      states.add(evaluation.state);
+      statesByHypothesis.set(evaluation.hypothesisId, states);
+    }
+  }
+  const contradictoryHypotheses = [...statesByHypothesis]
+    .filter(([, states]) => states.has("supports") && states.has("contradicts"))
+    .map(([hypothesisId]) => hypothesisId);
 
   let level: EvidenceLevel;
   if (!hasMainPrediction && !hasMainAnalysis && !hasContrastAnswers && !hasTransfer) {
@@ -66,5 +79,6 @@ export function assessEvidence(packet: Readonly<AiEvidencePacket>): EvidenceAsse
     hasHypothesisStatus,
     hasTransfer,
     unresolvedHypotheses,
+    contradictoryHypotheses,
   };
 }

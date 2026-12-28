@@ -91,6 +91,8 @@ function collectKeys(value: unknown, out: string[]): void {
 function validContextualSuggestion(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     schemaVersion: AI_SCHEMA_VERSION,
+    patternId: "RANGE",
+    patternName: "Límite superior de range()",
     id: "ctx:hint-1",
     kind: "hint",
     text: "Revisa la comparación registrada en el análisis principal.",
@@ -160,7 +162,7 @@ describe("IA pedagógica Fase 0: configuración y capas (apagada por defecto)", 
     expect(adaptive.status).toBe("ok");
     if (adaptive.status !== "ok") throw new Error("Debía aplicar reglas locales");
     expect(adaptive.usedFallback).toBe(true);
-    expect(adaptive.fallbackReason).toMatch(/capa C/);
+    expect(adaptive.fallbackReason).toBe("adaptive-layer-unavailable");
     expect(adaptive.suggestion.layer).toBe("A");
     expect(adaptive.suggestion.generatedBy).toBe("local-rules");
   });
@@ -209,7 +211,11 @@ describe("IA pedagógica Fase 0: configuración y capas (apagada por defecto)", 
       expect(result.status).toBe("ok");
       if (result.status !== "ok") throw new Error("Debía degradar a reglas locales");
       expect(result.usedFallback).toBe(true);
-      expect(result.fallbackReason).toMatch(/Salida contextual rechazada/);
+      expect(result.fallbackReason).toBe(
+        adapter.adapterId === "lanza-error"
+          ? "contextual-adapter-failed"
+          : "contextual-output-rejected",
+      );
       expect(result.suggestion.layer).toBe("A");
       expect(result.suggestion.generatedBy).toBe("local-rules");
     }
@@ -368,6 +374,7 @@ describe("IA pedagógica Fase 0: lista blanca, privacidad e inmutabilidad", () =
       /referencia inexistente/,
     );
     expect(() => validateAiSuggestion({ ...base, evidenceRefs: [] }, refs)).toThrow(/entre 1 y/);
+    expect(() => validateAiSuggestion({ ...base, patternName: "Otro patrón" }, refs)).toThrow(/nombre canónico/);
     expect(() => validateAiSuggestion({ ...base, readOnly: false }, refs)).toThrow(/readOnly/);
     expect(() => validateAiSuggestion({ ...base, layer: "C" }, refs)).toThrow(/capa A/);
     expect(() =>
@@ -412,7 +419,7 @@ describe("IA pedagógica Fase 0: reglas locales deterministas", () => {
     expect(suggestion.uncertainty).toBe("high");
     expect(suggestion.evidenceRefs).toEqual(["session.context"]);
     expect(suggestion.limitations.length).toBeGreaterThan(0);
-    expect(suggestion.text).toMatch(/Todavía no hay una predicción/);
+    expect(suggestion.text).toMatch(/Aún no hay evidencia registrada/);
   });
 
   it("reconoce evidencia insuficiente sin cerrar conclusiones", () => {
@@ -428,6 +435,31 @@ describe("IA pedagógica Fase 0: reglas locales deterministas", () => {
     expect(suggestion.text).toMatch(/no se puede cerrar/i);
     expect(suggestion.evidenceRefs).toContain("contrast.answer.range-cero-01");
     expect(suggestion.evidenceRefs).toContain("contrast.hypotheses");
+  });
+
+  it("se abstiene si dos micropruebas apoyan y contradicen la misma hipótesis", () => {
+    let session = createPactSession({ patternId: "RANGE", now, sessionId: "local-ai-contradictoria" });
+    session = submitPrediction(session, rangePrediction, now);
+    session = recordAnalysis(session, rangeMainResult, now);
+    session = enterContrast(session, now);
+    session = recordContrastAnswer(session, {
+      microtestId: "range-cero-01",
+      response: "0, 1, 2, 3",
+      observedOutput: "0\n1\n2\n3",
+    }, now);
+    session = recordContrastAnswer(session, {
+      microtestId: "range-valor-inicial-01",
+      response: "2, 3, 4",
+      observedOutput: "2\n3\n4",
+    }, now);
+
+    const packet = buildEvidencePacket(session);
+    const assessment = assessEvidence(packet);
+    const suggestion = generateLocalRulesSuggestion(packet);
+    expect(assessment.contradictoryHypotheses).toContain("H-RANGE-01");
+    expect(suggestion.kind).toBe("question");
+    expect(suggestion.id).toBe("rule:contradictory-evidence");
+    expect(suggestion.text).toMatch(/apoyan y contradicen/i);
   });
 
   it("resume evidencia suficiente con incertidumbre media y sin etiquetar dominio", () => {

@@ -18,6 +18,7 @@ import ExperimentView from "./views/ExperimentView.vue";
 import ProgressView from "./views/ProgressView.vue";
 import DemoTour from "./components/layout/DemoTour.vue";
 import OnboardingCoach from "./components/feedback/OnboardingCoach.vue";
+import PedagogicalPanel from "./components/pedagogical/PedagogicalPanel.vue";
 import { copy } from "./content/interface/copy.es";
 import type { SourceRunReceipt } from "./engine/messages";
 import { describeProgramError } from "./engine/errors";
@@ -991,6 +992,7 @@ function dismissResume(): void {
           </header>
 
           <PACTProgress v-if="stage && stage !== 'completed'" :stage="stage" class="workspace-stepper" />
+          <PedagogicalPanel v-if="stage && stage !== 'completed'" :enabled="true" :session="session" />
 
           <Transition name="stage-swap" mode="out-in">
             <div :key="stage ?? 'pending'" class="workspace-body">

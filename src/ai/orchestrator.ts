@@ -19,7 +19,9 @@
 import type { PactSession } from "../domain/pact/types";
 import {
   DEFAULT_AI_CONFIG,
+  type AiAssistantErrorReason,
   type AiConfig,
+  type AiFallbackReason,
   type AiSuggestion,
   type ContextualAiAdapter,
 } from "./contracts";
@@ -37,17 +39,14 @@ export type PedagogicalAssistantResult =
       status: "ok";
       suggestion: AiSuggestion;
       usedFallback: boolean;
-      fallbackReason?: string;
-    };
+      fallbackReason?: AiFallbackReason;
+    }
+  | { status: "error"; reason: AiAssistantErrorReason };
 
 export interface PedagogicalAssistantInput {
   session: PactSession;
   config?: Partial<AiConfig>;
   contextualAdapter?: ContextualAiAdapter;
-}
-
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : "error desconocido";
 }
 
 export async function runPedagogicalAssistant(
@@ -69,44 +68,60 @@ export async function runPedagogicalAssistant(
     };
   }
 
-  const packet = validateEvidencePacket(buildEvidencePacket(input.session));
-  const runLocalRules = (fallbackReason?: string): PedagogicalAssistantResult => {
-    const result: PedagogicalAssistantResult = {
-      status: "ok",
-      suggestion: generateLocalRulesSuggestion(packet),
-      usedFallback: fallbackReason !== undefined,
-    };
-    if (fallbackReason !== undefined) result.fallbackReason = fallbackReason;
-    return result;
-  };
-
-  if (config.adaptiveLayerEnabled) {
-    return runLocalRules(
-      "La capa C adaptativa no está implementada en Fase 0; se aplican reglas locales.",
-    );
-  }
-
-  if (!config.contextualLayerEnabled) {
-    return runLocalRules();
-  }
-
-  if (!input.contextualAdapter) {
-    return runLocalRules("No se proporcionó adaptador contextual; se aplican reglas locales.");
-  }
-
   try {
-    const candidate = await input.contextualAdapter.generate(packet);
-    const suggestion = validateAiSuggestion(
-      candidate,
-      packet.evidence.map((item) => item.id),
-    );
-    if (suggestion.generatedBy !== "contextual-adapter") {
-      throw new AiValidationError(
-        "El adaptador contextual debe declarar generatedBy=contextual-adapter.",
-      );
+    const packet = validateEvidencePacket(buildEvidencePacket(input.session));
+    const runLocalRules = (
+      fallbackReason?: AiFallbackReason,
+    ): PedagogicalAssistantResult => {
+      try {
+        const result: PedagogicalAssistantResult = {
+          status: "ok",
+          suggestion: generateLocalRulesSuggestion(packet),
+          usedFallback: fallbackReason !== undefined,
+        };
+        if (fallbackReason !== undefined) result.fallbackReason = fallbackReason;
+        return result;
+      } catch {
+        return { status: "error", reason: "orchestration-failed" };
+      }
+    };
+
+    if (config.adaptiveLayerEnabled) {
+      return runLocalRules("adaptive-layer-unavailable");
     }
-    return { status: "ok", suggestion, usedFallback: false };
-  } catch (error) {
-    return runLocalRules(`Salida contextual rechazada: ${errorText(error)}`);
+
+    if (!config.contextualLayerEnabled) {
+      return runLocalRules();
+    }
+
+    if (!input.contextualAdapter) {
+      return runLocalRules("contextual-adapter-missing");
+    }
+
+    let candidate: unknown;
+    try {
+      candidate = await input.contextualAdapter.generate(packet);
+    } catch {
+      return runLocalRules("contextual-adapter-failed");
+    }
+
+    try {
+      const suggestion = validateAiSuggestion(
+        candidate,
+        packet.evidence.map((item) => item.id),
+      );
+      if (suggestion.generatedBy !== "contextual-adapter") {
+        throw new AiValidationError(
+          "El adaptador contextual debe declarar generatedBy=contextual-adapter.",
+        );
+      }
+      return { status: "ok", suggestion, usedFallback: false };
+    } catch {
+      // Mantener el detalle fuera de la UI; el código tipado sirve para
+      // observabilidad y pruebas sin filtrar contenido del adaptador.
+      return runLocalRules("contextual-output-rejected");
+    }
+  } catch {
+    return { status: "error", reason: "orchestration-failed" };
   }
 }
