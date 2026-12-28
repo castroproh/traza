@@ -26,7 +26,17 @@ import {
   savePactSession,
   submitPrediction,
   submitTransferPrediction as submitTransferPredictionDomain,
+  type StorageLike,
 } from "../domain/pact/session";
+import {
+  clearPactSessionV2Snapshot,
+  isValidPactSessionData,
+  loadPactSessionV2,
+  migratePactSessionV1ToV2Explicit,
+  recoverPactSessionReplacement,
+  replacePactSessionSnapshots,
+  savePactSessionV2Snapshot,
+} from "../domain/pact/sessionV2Storage";
 import {
   mainExerciseFor,
   pactExerciseById,
@@ -41,24 +51,68 @@ import type { ExecutionResult } from "../domain/types";
 
 export type LoadState = "none" | "ok" | "legacy" | "incompatible" | "corrupt";
 
+function browserStorage(): StorageLike | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function usePact() {
-  const loaded = loadPactSession();
-  const session = ref<PactSession | null>(loaded.status === "ok" ? loaded.session : null);
-  const loadState = ref<LoadState>(loaded.status);
-  const resumed = ref(loaded.status === "ok");
+  const storage = browserStorage();
+  const replacementRecovery = recoverPactSessionReplacement(storage);
+  const loaded = loadPactSession(storage);
+  const v2Loaded =
+    replacementRecovery.status !== "recovery-required" && (loaded.status === "none" || loaded.status === "corrupt")
+      ? loadPactSessionV2<PactSession>(storage, isValidPactSessionData)
+      : null;
+  const recoveredV2 = v2Loaded?.status === "ok" ? v2Loaded.record.data : null;
+  const initialSession = replacementRecovery.status === "recovery-required"
+    ? null
+    : loaded.status === "ok" ? loaded.session : recoveredV2;
+  const initialLoadState: LoadState =
+    replacementRecovery.status === "recovery-required"
+      ? "corrupt"
+      : loaded.status !== "none"
+      ? loaded.status
+      : v2Loaded?.status === "corrupt"
+        ? "corrupt"
+        : v2Loaded?.status === "incompatible"
+          ? "incompatible"
+          : initialSession
+            ? "ok"
+            : "none";
+  const session = ref<PactSession | null>(initialSession);
+  const loadState = ref<LoadState>(initialLoadState);
+  const resumed = ref(initialSession !== null);
   const loadMessage = ref<string | null>(
-    loaded.status === "legacy" || loaded.status === "incompatible" || loaded.status === "corrupt"
-      ? loaded.message
-      : null,
+    replacementRecovery.status === "recovery-required"
+      ? replacementRecovery.message
+      : loaded.status === "legacy" || loaded.status === "incompatible" || loaded.status === "corrupt"
+      ? recoveredV2 && loaded.status === "corrupt"
+        ? "La copia principal v1 está dañada; se recuperó la sesión desde la copia v2 local. La copia principal original se conserva."
+        : loaded.message
+      : v2Loaded?.status === "corrupt" || v2Loaded?.status === "incompatible"
+          ? v2Loaded.message
+          : null,
   );
+  const recoveredFromV2 = ref(recoveredV2 !== null);
   const error = ref<string | null>(null);
   const persistenceWarning = ref<string | null>(null);
 
   function persist(next: PactSession): void {
-    const saved = savePactSession(next);
-    persistenceWarning.value = saved
-      ? null
-      : "No se pudo guardar la sesión en este navegador. Puedes continuar, pero no se recuperará al recargar.";
+    const saved = savePactSession(next, storage);
+    const savedV2 = savePactSessionV2Snapshot(next, storage);
+    if (!saved) {
+      persistenceWarning.value =
+        "No se pudo guardar la sesión en este navegador. Puedes continuar, pero no se recuperará al recargar.";
+    } else if (savedV2.status !== "saved" && savedV2.status !== "no-storage") {
+      persistenceWarning.value =
+        "La sesión v1 se guardó, pero la copia v2 no se actualizó: " + savedV2.message;
+    } else {
+      persistenceWarning.value = null;
+    }
   }
 
   function apply(action: () => PactSession): boolean {
@@ -74,19 +128,36 @@ export function usePact() {
     }
   }
 
-  function startSession(patternId: DiagnosisPatternId): void {
+  function startSession(patternId: DiagnosisPatternId): boolean {
     const next = createPactSession({ patternId });
+    const replaced = replacePactSessionSnapshots(next, storage);
+    if (replaced.status === "no-storage") {
+      session.value = next;
+      error.value = null;
+      loadState.value = "ok";
+      resumed.value = false;
+      loadMessage.value = null;
+      persistenceWarning.value = replaced.message + " La sesión actual solo estará disponible hasta salir o recargar.";
+      return true;
+    }
+    if (replaced.status !== "saved") {
+      persistenceWarning.value = replaced.message;
+      return false;
+    }
     session.value = next;
     error.value = null;
     loadState.value = "ok";
     resumed.value = false;
     loadMessage.value = null;
-    persist(next);
+    persistenceWarning.value = replaced.warning ?? null;
+    return true;
   }
 
   /** Descarta solo la sesión PACT; no toca otras claves del navegador. */
   function discardSavedSession(): void {
+    const sessionId = session.value?.sessionId;
     clearPactSession();
+    if (sessionId) clearPactSessionV2Snapshot(sessionId, storage);
     session.value = null;
     loadState.value = "none";
     resumed.value = false;
@@ -94,12 +165,36 @@ export function usePact() {
     error.value = null;
   }
 
-  function restartSession(): void {
+  /** Solicita explícitamente la copia v2 de la sesión v1 actual. */
+  function migrateSavedSessionToV2(): boolean {
+    const current = session.value;
+    if (!current) {
+      error.value = "No hay una sesión activa para migrar.";
+      return false;
+    }
+    const existing = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
+    if (existing.status === "ok" && existing.record.data.sessionId === current.sessionId) {
+      return true;
+    }
+    const result = migratePactSessionV1ToV2Explicit({
+      storage,
+      migrate: (source) => source,
+      isValidData: isValidPactSessionData,
+    });
+    if (result.status === "migrated") {
+      error.value = null;
+      return true;
+    }
+    error.value = "No se pudo migrar la sesión a v2: " + ("message" in result ? result.message : result.status);
+    return false;
+  }
+
+  function restartSession(): boolean {
     if (!session.value) {
       discardSavedSession();
-      return;
+      return false;
     }
-    startSession(session.value.patternId);
+    return startSession(session.value.patternId);
   }
 
   function submitMainPrediction(input: PredictionInput): boolean {
@@ -228,11 +323,13 @@ export function usePact() {
     summary,
     loadState,
     resumed,
+    recoveredFromV2,
     loadMessage,
     error,
     persistenceWarning,
     startSession,
     discardSavedSession,
+    migrateSavedSessionToV2,
     restartSession,
     submitMainPrediction,
     recordMainAnalysis,

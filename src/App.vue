@@ -305,14 +305,14 @@ function handleGuardKeydown(event: KeyboardEvent): void {
 }
 
 function performStartSession(patternId: DiagnosisPatternId): void {
-  pact.startSession(patternId);
+  if (!pact.startSession(patternId)) return;
   showResume.value = false;
   pendingPattern.value = null;
   setScreen("session");
 }
 
 function startSession(patternId: DiagnosisPatternId): void {
-  if (session.value && session.value.stage !== "completed") {
+  if (session.value) {
     pendingPattern.value = patternId;
     return;
   }
@@ -471,9 +471,7 @@ function handleRestartEngine(): void {
 }
 
 function handleRestartSession(): void {
-  pact.restartSession();
-  showResume.value = false;
-  setScreen("session");
+  if (session.value) startSession(session.value.patternId);
 }
 
 function handleBackToPatterns(): void {
@@ -519,19 +517,22 @@ function dismissResume(): void {
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
         </div>
-        <h2 id="session-guard-title">Reemplazar la sesión en curso</h2>
+        <h2 id="session-guard-title">Descartar la sesión anterior</h2>
         <p id="session-guard-description">
-          Tienes una sesión de <strong>{{ pattern?.name ?? patternIdLabel }}</strong> en la etapa
-          <strong>{{ stagePresentation.label.toLowerCase() }}</strong>. Si continúas, el progreso
-          actual se reemplaza por una nueva sesión de
+          Existe una sesión anterior de <strong>{{ pattern?.name ?? patternIdLabel }}</strong> en la etapa
+          <strong>{{ stagePresentation.label.toLowerCase() }}</strong>. Descartarla puede eliminar el progreso
+          guardado. Si continúas, se reemplazarán juntas las copias v1 y v2 por una nueva sesión de
           <strong>{{ pendingPatternName }}</strong>.
+        </p>
+        <p v-if="pact.persistenceWarning.value" class="alert-message" role="status">
+          {{ pact.persistenceWarning.value }}
         </p>
         <div class="guard-actions">
           <button ref="guardCancel" type="button" class="btn btn-secondary" data-testid="session-guard-cancel" @click="cancelPendingSession">
-            Cancelar y conservar
+            Conservar sesión anterior
           </button>
           <button type="button" class="btn btn-signal" data-testid="session-guard-confirm" @click="confirmPendingSession">
-            Comenzar otra sesión
+            Descartar y comenzar nueva
           </button>
         </div>
       </div>
@@ -705,7 +706,9 @@ function dismissResume(): void {
             <line x1="12" y1="17" x2="12.01" y2="17" />
           </svg>
           <div class="alert-content">
-            <p class="alert-title">No se pudo recuperar la sesión guardada</p>
+            <p class="alert-title">
+              {{ pact.recoveredFromV2.value ? "La copia principal está dañada" : "No se pudo recuperar la sesión guardada" }}
+            </p>
             <p class="alert-message">{{ sessionWarning }}</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" data-testid="discard-session" @click="handleBackToPatterns">
@@ -720,7 +723,11 @@ function dismissResume(): void {
               <path d="M3 3v5h5" />
             </svg>
           </span>
-          <p><strong>Sesión recuperada.</strong> Continúas en la etapa de {{ stagePresentation.label.toLowerCase() }}.</p>
+          <p>
+            <strong>Sesión recuperada.</strong>
+            <template v-if="pact.recoveredFromV2.value"> Se restauró desde la copia v2 local.</template>
+            Continúas en la etapa de {{ stagePresentation.label.toLowerCase() }}.
+          </p>
           <button type="button" class="btn btn-ghost btn-sm" @click="dismissResume">Ocultar</button>
         </div>
 

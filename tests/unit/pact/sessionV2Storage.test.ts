@@ -15,11 +15,15 @@ import {
   PACT_V2_STORAGE_KEY,
   discardPactSessionV2MigrationCopy,
   deserializePactSessionV2,
+  clearPactSessionV2Snapshot,
+  isValidPactSessionData,
   loadPactSessionV2,
   migratePactSessionV1ToV2Explicit,
+  savePactSessionV2Snapshot,
   serializePactSessionV2,
 } from "../../../src/domain/pact/sessionV2Storage";
 import { completedRangeSession } from "./helpers";
+import type { PactSession } from "../../../src/domain/pact/types";
 
 function memoryStorage(initial: Record<string, string> = {}): StorageLike & {
   data: Map<string, string>;
@@ -47,6 +51,33 @@ const now = new Date("2026-12-18T09:00:00.000Z");
 const isString = (value: unknown): boolean => typeof value === "string";
 
 describe("almacenamiento v2 separado y migración explícita (Fase 0)", () => {
+  it("guarda y actualiza la instantánea de la misma sesión sin cambiar su fecha de origen", () => {
+    const session = completedRangeSession();
+    const storage = memoryStorage();
+    const first = savePactSessionV2Snapshot(session, storage, now);
+    expect(first.status).toBe("saved");
+    const updated = { ...session, updatedAt: "2026-12-18T10:00:00.000Z" };
+    const second = savePactSessionV2Snapshot(updated, storage, new Date("2026-12-18T11:00:00.000Z"));
+    expect(second.status).toBe("saved");
+    const loaded = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
+    expect(loaded.status).toBe("ok");
+    if (loaded.status !== "ok") throw new Error("No cargó la instantánea actualizada");
+    expect(loaded.record.data.updatedAt).toBe(updated.updatedAt);
+    expect(loaded.record.migratedAt).toBe(now.toISOString());
+  });
+
+  it("rechaza sobrescribir una instantánea de otra sesión y permite borrarla por id", () => {
+    const storage = memoryStorage();
+    const session = completedRangeSession();
+    expect(savePactSessionV2Snapshot(session, storage, now).status).toBe("saved");
+    const other = { ...session, sessionId: "local-other-session" };
+    const conflict = savePactSessionV2Snapshot(other, storage, now);
+    expect(conflict.status).toBe("conflict-v2");
+    expect(clearPactSessionV2Snapshot(other.sessionId, storage)).toBe(false);
+    expect(clearPactSessionV2Snapshot(session.sessionId, storage)).toBe(true);
+    expect(loadPactSessionV2(storage)).toEqual({ status: "none" });
+  });
+
   it("usa una clave separada y no toca `traza:pact-session`", () => {
     expect(PACT_STORAGE_KEY).toBe("traza:pact-session");
     expect(PACT_V2_STORAGE_KEY).toBe("traza:pact-session:v2");

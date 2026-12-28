@@ -18,6 +18,7 @@
 import {
   PACT_STORAGE_KEY,
   deserializePactSession,
+  serializePactSession,
   type StorageLike,
 } from "./session";
 import type { PactSession } from "./types";
@@ -25,6 +26,22 @@ import type { PactSession } from "./types";
 export const PACT_V2_STORAGE_KEY = "traza:pact-session:v2";
 export const PACT_V2_SCHEMA_VERSION = 2 as const;
 export const PACT_V2_SOURCE_SCHEMA_VERSION = 1 as const;
+export const PACT_REPLACEMENT_JOURNAL_KEY = "traza:pact-session:replacement-journal:v1";
+
+interface PactReplacementJournal {
+  version: 1;
+  nextSessionId: string;
+  previousV1: string | null;
+  previousV2: string | null;
+}
+
+export type PactSnapshotReplacementResult =
+  | { status: "saved"; warning?: string }
+  | { status: "no-storage" | "invalid-data" | "write-failed" | "recovery-required"; message: string };
+
+export type PactReplacementRecoveryResult =
+  | { status: "none" | "committed" | "restored" }
+  | { status: "recovery-required"; message: string };
 
 export interface PactSessionV2MigrationRecord<T = unknown> {
   schemaVersion: 2;
@@ -51,6 +68,14 @@ export type PactSessionV2MigrationResult<T = unknown> =
   | { status: "storage-error"; message: string }
   | { status: "write-failed"; message: string };
 
+export type PactSessionV2SaveResult =
+  | { status: "saved"; record: PactSessionV2MigrationRecord<PactSession> }
+  | { status: "no-storage" }
+  | { status: "invalid-data"; message: string }
+  | { status: "conflict-v2"; message: string }
+  | { status: "storage-error"; message: string }
+  | { status: "write-failed"; message: string };
+
 const RECORD_KEYS = [
   "schemaVersion",
   "sourceSchemaVersion",
@@ -62,6 +87,16 @@ const RECORD_KEYS = [
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Valida una sesión v1 que llega como `data` dentro del sobre v2. */
+export function isValidPactSessionData(value: unknown): value is PactSession {
+  if (!isRecord(value)) return false;
+  try {
+    return deserializePactSession(JSON.stringify(value)).status === "ok";
+  } catch {
+    return false;
+  }
 }
 
 export function serializePactSessionV2<T>(record: PactSessionV2MigrationRecord<T>): string {
@@ -141,6 +176,232 @@ export function loadPactSessionV2<T = unknown>(
   }
   if (!raw) return { status: "none" };
   return deserializePactSessionV2<T>(raw, isValidData);
+}
+
+/**
+ * Guarda una instantánea v2 de la sesión activa sin reemplazar otra sesión.
+ * La clave v1 continúa siendo la fuente de compatibilidad; esta copia se usa
+ * para recuperar una sesión cuando la clave v1 ya no está disponible.
+ */
+export function savePactSessionV2Snapshot(
+  session: PactSession,
+  storage: StorageLike | null,
+  now = new Date(),
+): PactSessionV2SaveResult {
+  if (!storage) return { status: "no-storage" };
+  if (!isValidPactSessionData(session)) {
+    return { status: "invalid-data", message: "La sesión no supera la validación v1." };
+  }
+  if (Number.isNaN(now.getTime())) {
+    return { status: "invalid-data", message: "La fecha de persistencia v2 no es válida." };
+  }
+
+  let existing: PactSessionV2LoadResult<PactSession>;
+  try {
+    const raw = storage.getItem(PACT_V2_STORAGE_KEY);
+    existing = raw
+      ? deserializePactSessionV2<PactSession>(raw, isValidPactSessionData)
+      : { status: "none" };
+  } catch (error) {
+    return {
+      status: "storage-error",
+      message: error instanceof Error ? error.message : "No se pudo leer la sesión v2.",
+    };
+  }
+
+  if (existing.status !== "none" && existing.status !== "ok") {
+    return { status: "conflict-v2", message: "La clave v2 contiene datos incompatibles; no se sobrescribe." };
+  }
+  if (existing.status === "ok" && existing.record.data.sessionId !== session.sessionId) {
+    return { status: "conflict-v2", message: "La clave v2 pertenece a otra sesión; no se sobrescribe." };
+  }
+
+  const record: PactSessionV2MigrationRecord<PactSession> = {
+    schemaVersion: PACT_V2_SCHEMA_VERSION,
+    sourceSchemaVersion: PACT_V2_SOURCE_SCHEMA_VERSION,
+    sourceStorageKey: "traza:pact-session",
+    migratedFromSessionId: session.sessionId,
+    migratedAt: existing.status === "ok" ? existing.record.migratedAt : now.toISOString(),
+    data: session,
+  };
+  const serialized = serializePactSessionV2(record);
+  try {
+    storage.setItem(PACT_V2_STORAGE_KEY, serialized);
+    if (storage.getItem(PACT_V2_STORAGE_KEY) !== serialized) {
+      return { status: "write-failed", message: "La sesión v2 no se pudo verificar tras escribir." };
+    }
+  } catch (error) {
+    return {
+      status: "write-failed",
+      message: error instanceof Error ? error.message : "No se pudo escribir la sesión v2.",
+    };
+  }
+  return { status: "saved", record };
+}
+
+function writeRawSnapshot(storage: StorageLike, key: string, value: string | null): boolean {
+  try {
+    if (value === null) storage.removeItem(key);
+    else storage.setItem(key, value);
+    return storage.getItem(key) === value;
+  } catch {
+    return false;
+  }
+}
+
+function parseReplacementJournal(raw: string): PactReplacementJournal | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+    const record = value as Record<string, unknown>;
+    if (
+      record["version"] !== 1 ||
+      typeof record["nextSessionId"] !== "string" ||
+      record["nextSessionId"].length === 0 ||
+      !(record["previousV1"] === null || typeof record["previousV1"] === "string") ||
+      !(record["previousV2"] === null || typeof record["previousV2"] === "string")
+    ) return null;
+    return record as unknown as PactReplacementJournal;
+  } catch {
+    return null;
+  }
+}
+
+/** Completa o revierte un reemplazo interrumpido antes de cargar una sesión. */
+export function recoverPactSessionReplacement(
+  storage: StorageLike | null,
+): PactReplacementRecoveryResult {
+  if (!storage) return { status: "none" };
+  let rawJournal: string | null;
+  try {
+    rawJournal = storage.getItem(PACT_REPLACEMENT_JOURNAL_KEY);
+  } catch {
+    return { status: "recovery-required", message: "No se pudo leer el registro de reemplazo PACT." };
+  }
+  if (rawJournal === null) return { status: "none" };
+  const journal = parseReplacementJournal(rawJournal);
+  if (!journal) {
+    return { status: "recovery-required", message: "El registro de reemplazo PACT está dañado; se conservaron las copias guardadas." };
+  }
+
+  try {
+    const v1Raw = storage.getItem(PACT_STORAGE_KEY);
+    const v2Raw = storage.getItem(PACT_V2_STORAGE_KEY);
+    const v1 = v1Raw === null ? { status: "none" as const } : deserializePactSession(v1Raw);
+    const v2 = v2Raw === null
+      ? { status: "none" as const }
+      : deserializePactSessionV2<PactSession>(v2Raw, isValidPactSessionData);
+    if (
+      v1.status === "ok" && v1.session.sessionId === journal.nextSessionId &&
+      v2.status === "ok" && v2.record.data.sessionId === journal.nextSessionId
+    ) {
+      try { storage.removeItem(PACT_REPLACEMENT_JOURNAL_KEY); } catch { /* se limpiará al volver a cargar */ }
+      return { status: "committed" };
+    }
+  } catch {
+    return { status: "recovery-required", message: "No se pudo comprobar el reemplazo; las copias anteriores siguen en el registro local." };
+  }
+
+  const restoredV1 = writeRawSnapshot(storage, PACT_STORAGE_KEY, journal.previousV1);
+  const restoredV2 = writeRawSnapshot(storage, PACT_V2_STORAGE_KEY, journal.previousV2);
+  if (!restoredV1 || !restoredV2) {
+    return { status: "recovery-required", message: "No se pudo restaurar automáticamente la sesión anterior. Su registro de recuperación se conserva para otro intento." };
+  }
+  try {
+    storage.removeItem(PACT_REPLACEMENT_JOURNAL_KEY);
+    if (storage.getItem(PACT_REPLACEMENT_JOURNAL_KEY) !== null) {
+      return { status: "recovery-required", message: "La sesión anterior se restauró, pero no se pudo cerrar el registro de recuperación." };
+    }
+  } catch {
+    return { status: "recovery-required", message: "La sesión anterior se restauró, pero no se pudo cerrar el registro de recuperación." };
+  }
+  return { status: "restored" };
+}
+
+/** Sustituye ambas versiones con journal y verificación; nunca sobrescribe en silencio. */
+export function replacePactSessionSnapshots(
+  session: PactSession,
+  storage: StorageLike | null,
+  now = new Date(),
+): PactSnapshotReplacementResult {
+  if (!storage) return { status: "no-storage", message: "El almacenamiento local no está disponible." };
+  if (!isValidPactSessionData(session) || Number.isNaN(now.getTime())) {
+    return { status: "invalid-data", message: "La nueva sesión no superó la validación para guardar." };
+  }
+
+  let previousV1: string | null;
+  let previousV2: string | null;
+  try {
+    previousV1 = storage.getItem(PACT_STORAGE_KEY);
+    previousV2 = storage.getItem(PACT_V2_STORAGE_KEY);
+  } catch {
+    return { status: "write-failed", message: "No se pudieron leer las sesiones actuales; no se reemplazó ningún dato." };
+  }
+  let existingJournal: string | null;
+  try { existingJournal = storage.getItem(PACT_REPLACEMENT_JOURNAL_KEY); } catch {
+    return { status: "write-failed", message: "No se pudo comprobar el registro de recuperación; no se reemplazó ningún dato." };
+  }
+  if (existingJournal !== null) {
+    return { status: "recovery-required", message: "Hay un reemplazo anterior pendiente de recuperación. Recarga la aplicación antes de iniciar otra sesión." };
+  }
+
+  const journal: PactReplacementJournal = {
+    version: 1,
+    nextSessionId: session.sessionId,
+    previousV1,
+    previousV2,
+  };
+  const journalRaw = JSON.stringify(journal);
+  if (!writeRawSnapshot(storage, PACT_REPLACEMENT_JOURNAL_KEY, journalRaw)) {
+    return { status: "write-failed", message: "No se pudo preparar una copia reversible; la sesión anterior sigue intacta." };
+  }
+
+  const nextV1 = serializePactSession(session);
+  const nextV2 = serializePactSessionV2({
+    schemaVersion: PACT_V2_SCHEMA_VERSION,
+    sourceSchemaVersion: PACT_V2_SOURCE_SCHEMA_VERSION,
+    sourceStorageKey: PACT_STORAGE_KEY,
+    migratedFromSessionId: session.sessionId,
+    migratedAt: now.toISOString(),
+    data: session,
+  });
+  const savedV2 = writeRawSnapshot(storage, PACT_V2_STORAGE_KEY, nextV2);
+  const savedV1 = savedV2 && writeRawSnapshot(storage, PACT_STORAGE_KEY, nextV1);
+  if (!savedV2 || !savedV1) {
+    const restoredV1 = writeRawSnapshot(storage, PACT_STORAGE_KEY, previousV1);
+    const restoredV2 = writeRawSnapshot(storage, PACT_V2_STORAGE_KEY, previousV2);
+    if (restoredV1 && restoredV2) {
+      try { storage.removeItem(PACT_REPLACEMENT_JOURNAL_KEY); } catch { /* journal puede cerrar recuperación al iniciar */ }
+      return { status: "write-failed", message: "No se pudo guardar la nueva sesión. Se conservó la sesión anterior." };
+    }
+    return { status: "recovery-required", message: "Falló el guardado y la restauración inmediata. La sesión anterior permanece en el registro local para recuperarse al recargar." };
+  }
+
+  try {
+    storage.removeItem(PACT_REPLACEMENT_JOURNAL_KEY);
+    if (storage.getItem(PACT_REPLACEMENT_JOURNAL_KEY) !== null) {
+      return { status: "saved", warning: "La sesión nueva se guardó en v1 y v2; queda pendiente cerrar su registro de recuperación." };
+    }
+  } catch {
+    return { status: "saved", warning: "La sesión nueva se guardó en v1 y v2; queda pendiente cerrar su registro de recuperación." };
+  }
+  return { status: "saved" };
+}
+
+/** Borra solo la instantánea v2 que corresponde a la sesión indicada. */
+export function clearPactSessionV2Snapshot(
+  sessionId: string,
+  storage: StorageLike | null,
+): boolean {
+  if (!storage) return false;
+  const loaded = loadPactSessionV2<PactSession>(storage, isValidPactSessionData);
+  if (loaded.status !== "ok" || loaded.record.data.sessionId !== sessionId) return false;
+  try {
+    storage.removeItem(PACT_V2_STORAGE_KEY);
+    return storage.getItem(PACT_V2_STORAGE_KEY) === null;
+  } catch {
+    return false;
+  }
 }
 
 /**
